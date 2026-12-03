@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VeloGrid — Modular Urban Electric Bike Studio</title>
+<style>
+  :root{
+    --bg:#f4f2ec;
+    --bg-2:#ebe8df;
+    --surface:#fbfaf6;
+    --surface-2:#ffffff;
+    --ink:#111418;
+    --muted:#5d6670;
+    --line:#d8d3c7;
+    --line-strong:#b9b2a4;
+    --accent:#e45d2f;
+    --accent-2:#1d6f5c;
+    --accent-ink:#ffffff;
+    --shadow:0 18px 60px rgba(31,28,22,.14);
+    --shadow-soft:0 8px 28px rgba(31,28,22,.10);
+    --nav-bg:rgba(244,242,236,.82);
+    --grid:rgba(17,20,24,.06);
+    --pill:#e7e3d8;
+    --btn-ink:#111418;
+  }
+  html[data-theme="dark"]{
+    --bg:#101215;
+    --bg-2:#15181c;
+    --surface:#181c21;
+    --surface-2:#1f242b;
+    --ink:#f3eee5;
+    --muted:#a8b0b8;
+    --line:#2b3139;
+    --line-strong:#3c4550;
+    --accent:#ff7a47;
+    --accent-2:#4fd1a4;
+    --accent-ink:#111418;
+    --shadow:0 20px 70px rgba(0,0,0,.45);
+    --shadow-soft:0 10px 30px rgba(0,0,0,.32);
+    --nav-bg:rgba(16,18,21,.78);
+    --grid:rgba(243,238,229,.055);
+    --pill:#242a31;
+    --btn-ink:#f3eee5;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 12% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 34%),
+      radial-gradient(circle at 92% 4%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 32%),
+      var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    line-height:1.5;
+    transition:background .35s ease,color .35s ease;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:44px 44px;
+    mask-image:linear-gradient(to bottom, #000 0%, transparent 78%);
+    opacity:.9;
+    z-index:0;
+  }
+  main,header,footer{position:relative;z-index:1}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;cursor:pointer;border:0}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .container{width:min(1240px,92vw);margin:0 auto}
+  .section-title{
+    font-size:clamp(2rem,4.4vw,3.6rem);
+    letter-spacing:-.055em;
+    line-height:.98;
+    margin:0 0 .8rem;
+    font-weight:760;
+  }
+  .section-kicker{
+    text-transform:uppercase;
+    letter-spacing:.18em;
+    font-size:.72rem;
+    font-weight:800;
+    color:var(--accent);
+    margin:0 0 .65rem;
+  }
+  .lead{color:var(--muted);font-size:1.06rem;max-width:68ch}
+  .pill{
+    display:inline-flex;align-items:center;gap:.45rem;
+    border:1px solid var(--line);
+    background:var(--surface);
+    border-radius:999px;
+    padding:.45rem .72rem;
+    font-size:.78rem;
+    color:var(--muted);
+    box-shadow:var(--shadow-soft);
+    white-space:nowrap;
+  }
+  .pill b{color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:.55rem;
+    border-radius:14px;padding:.86rem 1.18rem;font-weight:750;letter-spacing:-.02em;
+    transition:transform .18s ease, box-shadow .18s ease, background .18s ease, color .18s ease;
+    border:1px solid transparent;
+    text-decoration:none;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:translateY(0) scale(.98)}
+  .btn-primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 14px 34px color-mix(in srgb,var(--accent) 34%, transparent)}
+  .btn-secondary{background:var(--surface);color:var(--btn-ink);border-color:var(--line);box-shadow:var(--shadow-soft)}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  .nav{
+    position:sticky;top:0;z-index:50;
+    border-bottom:1px solid var(--line);
+    background:var(--nav-bg);
+    backdrop-filter:blur(18px) saturate(1.2);
+    -webkit-backdrop-filter:blur(18px) saturate(1.2);
+  }
+  .nav-inner{height:70px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .brand{display:flex;align-items:center;gap:.68rem;font-weight:820;letter-spacing:-.05em;font-size:1.12rem}
+  .brand-mark{width:36px;height:36px;flex:0 0 auto}
+  .nav-links{display:flex;gap:.25rem;align-items:center}
+  .nav-links a{
+    padding:.58rem .72rem;border-radius:12px;color:var(--muted);font-size:.9rem;font-weight:650;
+    transition:color .15s ease,background .15s ease;
+  }
+  .nav-links a:hover{color:var(--ink);background:color-mix(in srgb,var(--surface-2) 78%, transparent)}
+  .nav-actions{display:flex;align-items:center;gap:.55rem}
+  .icon-btn{
+    width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);display:grid;place-items:center;box-shadow:var(--shadow-soft);
+    transition:transform .15s ease,border-color .15s ease;
+  }
+  .icon-btn:hover{transform:translateY(-1px);border-color:var(--line-strong)}
+  .reserve-btn{padding:.66rem .95rem;border-radius:13px}
+  .hero{
+    min-height:calc(100vh - 70px);
+    padding:clamp(3rem,7vw,5.5rem) 0 clamp(2.4rem,5vw,4rem);
+    display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(1.4rem,3vw,3rem);align-items:center;
+  }
+  .hero h1{font-size:clamp(3.1rem,6.7vw,5.9rem);line-height:.92;letter-spacing:-.075em;margin:0 0 1.15rem;font-weight:820}
+  .hero h1 .amp{color:var(--accent)}
+  .hero-copy p{color:var(--muted);font-size:1.18rem;max-width:34rem;margin:0 0 1.25rem}
+  .hero-pills{display:flex;flex-wrap:wrap;gap:.55rem;margin:0 0 1.55rem}
+  .hero-cta{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+  .hero-note{margin-top:1rem;font-size:.82rem;color:var(--muted)}
+  .bike-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);
+    padding:clamp(.8rem,1.8vw,1.25rem);position:relative;overflow:hidden
+  }
+  .bike-card::after{
+    content:"LIVE TELEMETRY";position:absolute;top:1rem;right:1.1rem;font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:.68rem;letter-spacing:.16em;color:var(--muted);display:flex;align-items:center;gap:.45rem
+  }
+  .bike-card::before{
+    content:"";position:absolute;top:1.28rem;right:2.75rem;width:8px;height:8px;border-radius:50%;
+    background:var(--accent-2);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent-2) 60%, transparent);
+    animation:pulse 1.6s infinite
+  }
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent-2) 55%, transparent)}70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .bike-svg-wrap{border-radius:20px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface-2) 76%, transparent), color-mix(in srgb,var(--bg-2) 82%, transparent));border:1px solid var(--line);overflow:hidden}
+  svg.bike{display:block;width:100%;height:auto}
+  .spokes{transform-box:fill-box;transform-origin:center;animation:spin 8s linear infinite}
+  .spokes.fast{animation-duration:6s}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hero-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:.9rem}
+  .hero-meta div{background:var(--surface);padding:.72rem;text-align:center}
+  .hero-meta small{display:block;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-size:.62rem;margin-bottom:.25rem}
+  .hero-meta b{font-family:ui-monospace,Menlo,Consolas,monospace}
+  section.block{padding:clamp(3rem,6vw,5.2rem) 0}
+  .block-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1.2rem;margin-bottom:1.4rem}
+  .grid-2{display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(1.2rem,2.6vw,2rem);align-items:start}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-soft);padding:clamp(1rem,2vw,1.35rem)}
+  .control-group{margin-bottom:1.25rem}
+  .control-label{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.55rem}
+  .control-label h3{font-size:.88rem;margin:0;letter-spacing:-.02em}
+  .control-label span{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.72rem;color:var(--muted)}
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem}
+  .swatch{border:1px solid var(--line);background:var(--surface-2);border-radius:16px;padding:.65rem;text-align:left;transition:transform .16s ease,border-color .16s ease, box-shadow .16s ease}
+  .swatch:hover{transform:translateY(-2px)}
+  .swatch.active{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%, transparent)}
+  .swatch .color{height:34px;border-radius:10px;border:1px solid rgba(0,0,0,.12);margin-bottom:.45rem}
+  .swatch b{display:block;font-size:.78rem;line-height:1.2}
+  .swatch small{color:var(--muted);font-size:.68rem}
+  .battery-list{display:grid;gap:.55rem}
+  .battery{display:grid;grid-template-columns:auto 1fr auto;gap:.75rem;align-items:center;border:1px solid var(--line);border-radius:16px;padding:.75rem;background:var(--surface-2);transition:transform .15s ease,border-color .15s ease, box-shadow .15s ease}
+  .battery.active{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 17%, transparent)}
+  .battery:hover{transform:translateY(-2px)}
+  .battery .kwh{width:46px;height:52px;border-radius:9px;border:2px solid var(--ink);position:relative;background:linear-gradient(180deg,var(--accent-2) 0 65%, transparent 65%)}
+  .battery .kwh::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:16px;height:5px;border-radius:3px 3px 0 0;background:var(--ink)}
+  .battery b{display:block;font-size:.9rem}
+  .battery small{color:var(--muted);font-size:.72rem}
+  .price-tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;color:var(--muted)}
+  .segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+  .seg{border:1px solid var(--line);background:var(--surface-2);border-radius:13px;padding:.62rem .4rem;color:var(--ink);font-weight:700;font-size:.82rem;transition:all .16s ease}
+  .seg:hover{transform:translateY(-1px)}
+  .seg.active{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:var(--shadow-soft)}
+  .seg small{display:block;font-weight:500;color:inherit;opacity:.72;font-size:.65rem;margin-top:.18rem}
+  input[type="range"]{
+    width:100%;appearance:none;height:12px;border-radius:999px;background:linear-gradient(90deg,var(--accent) var(--fill,45%), var(--pill) var(--fill,45%));outline:none;border:1px solid var(--line)
+  }
+  input[type="range"]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);border:3px solid var(--accent);box-shadow:var(--shadow-soft)}
+  input[type="range"]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--surface-2);border:3px solid var(--accent)}
+  .range-readout{display:flex;justify-content:space-between;gap:1rem;align-items:end}
+  .readout{margin-top:1.1rem;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:var(--shadow-soft);overflow:hidden}
+  .gauge{padding:1.1rem;border-bottom:1px solid var(--line)}
+  .gauge-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.7rem}
+  .gauge-top b{font-size:clamp(2.1rem,4.5vw,3.25rem);letter-spacing:-.06em;line-height:1;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .gauge-track{height:18px;border-radius:999px;background:var(--pill);border:1px solid var(--line);overflow:hidden}
+  .gauge-fill{height:100%;width:40%;border-radius:inherit;background:linear-gradient(90deg,var(--accent-2),var(--accent));transition:width .65s cubic-bezier(.18,.8,.2,1)}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line)}
+  .stat{background:var(--surface);padding:.85rem;text-align:center}
+  .stat small{display:block;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-size:.6rem;margin-bottom:.35rem}
+  .stat b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.02rem}
+  .mini-summary{padding:.9rem;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface-2) 65%, transparent);display:grid;gap:.5rem}
+  .mini-options{display:flex;gap:.4rem;flex-wrap:wrap}
+  .chip{font-size:.72rem;border:1px solid var(--line);padding:.35rem .55rem;border-radius:999px;color:var(--muted);background:var(--surface)}
+  .filters{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:1rem}
+  .filter{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:.55rem .85rem;font-weight:750;transition:all .16s ease}
+  .filter.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .bike-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-soft);padding:1rem;display:flex;flex-direction:column;gap:.75rem;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+  .card:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+  .card.hidden{display:none}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem}
+  .icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 12%, var(--surface-2));border:1px solid var(--line)}
+  .tag{font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .card h3{margin:0;font-size:1rem;letter-spacing:-.03em}
+  .card p{margin:0;color:var(--muted);font-size:.83rem;min-height:3.4em}
+  .specs{display:flex;gap:.45rem;flex-wrap:wrap;font-size:.72rem;color:var(--muted)}
+  .specs span{border:1px dashed var(--line-strong);border-radius:999px;padding:.2rem .45rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .add-btn{margin-top:auto;border-radius:13px;padding:.62rem .8rem;border:1px solid var(--line);background:var(--surface-2);font-weight:780;color:var(--ink);transition:all .15s ease}
+  .add-btn.added{background:var(--accent-2);border-color:var(--accent-2);color:#071611}
+  .faq{display:grid;gap:.75rem;max-width:900px}
+  .faq-item{border:1px solid var(--line);background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:var(--shadow-soft)}
+  .faq-q{width:100%;display:flex;justify-content:space-between;gap:1rem;align-items:center;text-align:left;padding:1.05rem 1.1rem;background:transparent;color:var(--ink);font-weight:760;letter-spacing:-.02em}
+  .faq-icon{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);display:grid;place-items:center;transition:transform .28s ease,background .28s ease}
+  .faq-item.open .faq-icon{transform:rotate(45deg);background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .faq-panel{max-height:0;overflow:hidden;transition:max-height .36s ease}
+  .faq-a{padding:0 1.1rem 1.05rem;color:var(--muted)}
+  footer{border-top:1px solid var(--line);background:var(--bg-2);padding:2.4rem 0 2rem;color:var(--muted)}
+  .footer-grid{display:flex;justify-content:space-between;gap:1.4rem;flex-wrap:wrap;align-items:center}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(8,9,11,.55);backdrop-filter:blur(7px);z-index:100;display:none;align-items:center;justify-content:center;padding:1rem}
+  .modal-backdrop.open{display:flex}
+  .modal{width:min(620px,100%);max-height:90vh;overflow:auto;border-radius:24px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);padding:1.15rem;position:relative}
+  .modal h2{margin:0 0 .35rem;letter-spacing:-.045em;font-size:1.65rem}
+  .modal-sub{color:var(--muted);margin-bottom:1rem}
+  .modal-close{position:absolute;top:.85rem;right:.85rem;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2)}
+  .summary-rows{display:grid;gap:.55rem;margin:1rem 0}
+  .summary-row{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px dashed var(--line);padding-bottom:.48rem}
+  .summary-row span:first-child{color:var(--muted)}
+  .summary-row span:last-child{font-family:ui-monospace,Menlo,Consolas,monospace;text-align:right}
+  .modal-actions{display:flex;gap:.65rem;flex-wrap:wrap;margin-top:1rem}
+  .modal-actions .btn{flex:1}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr;min-height:auto}
+    .grid-2{grid-template-columns:1fr}
+    .bike-grid{grid-template-columns:repeat(2,1fr)}
+    .stats-grid{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:680px){
+    .nav-links{display:none}
+    .nav-inner{height:64px}
+    .hero{padding-top:2rem}
+    .hero h1{font-size:clamp(2.7rem,15vw,4.3rem)}
+    .hero-meta{grid-template-columns:1fr}
+    .swatches{grid-template-columns:repeat(2,1fr)}
+    .bike-grid{grid-template-columns:1fr}
+    .block-head{align-items:flex-start;flex-direction:column}
+    .segmented{grid-template-columns:1fr}
+    .reserve-btn{display:none}
+    .stats-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="#overview" aria-label="VeloGrid home">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="11" fill="none" stroke="currentColor" stroke-width="3"/>
+        <path d="M10 34h28M14 34V18h20v16M18 18v16M30 18v16M18 25h12" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <span>VeloGrid</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#overview">Overview</a>
+      <a href="#configurator">Configurator</a>
+      <a href="#accessories">Accessories</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-actions">
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+      </button>
+      <button id="open-reserve" class="btn btn-primary reserve-btn" type="button">Reserve Build</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="overview" class="hero container">
+    <div class="hero-copy">
+      <p class="section-kicker">Flagship studio / modular e-bike</p>
+      <h1>Ride in<br><span class="amp">grid</span> light.</h1>
+      <p>An urban e-bike engineered as a precise living system — carbon frame, sealed traction drive, and a battery architecture that grows with the route.</p>
+      <div class="hero-pills" aria-label="Key hardware metrics">
+        <span class="pill"><b>140 km</b> max range</span>
+        <span class="pill"><b>14.8 kg</b> carbon frame</span>
+        <span class="pill"><b>2.5 h</b> fast charge</span>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#configurator">Configure build <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-secondary" href="#accessories">Browse hardware</a>
+      </div>
+      <p class="hero-note mono">01 mono trace · site-calibrated light</p>
+    </div>
+
+    <div class="bike-card" aria-label="Live interactive e-bike illustration">
+      <div class="bike-svg-wrap">
+        <svg class="bike" viewBox="0 0 760 430" role="img" aria-label="Side profile of the VeloGrid e-bike with rotating wheels">
+          <defs>
+            <linearGradient id="framePaint" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="var(--paint)"/>
+              <stop offset="1" stop-color="color-mix(in srgb,var(--paint) 62%, black)"/>
+            </linearGradient>
+            <linearGradient id="batteryGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="var(--battery)"/>
+              <stop offset="1" stop-color="color-mix(in srgb,var(--battery) 45%, black)"/>
+            </linearGradient>
+            <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-opacity=".25"/></filter>
+          </defs>
+
+          <rect x="22" y="18" width="716" height="392" rx="28" fill="transparent"/>
+          <path class="track-line" d="M54 342h652" stroke="var(--line-strong)" stroke-width="3" stroke-dasharray="10 14" stroke-linecap="round"/>
+
+          <g filter="url(#soft)">
+            <!-- rear wheel -->
+            <g>
+              <circle cx="185" cy="315" r="76" fill="none" stroke="var(--ink)" stroke-width="10"/>
+              <circle cx="185" cy="315" r="50" fill="none" stroke="var(--line-strong)" stroke-width="3"/>
+              <g class="spokes" style="transform-origin:185px 315px" stroke="var(--line-strong)" stroke-width="3">
+                <path d="M185 259v112M130 315h110M145 268l80 94M225 268l-80 94"/>
+              </g>
+              <circle cx="185" cy="315" r="12" fill="var(--ink)"/>
+            </g>
+            <!-- front wheel -->
+            <g>
+              <circle cx="580" cy="315" r="76" fill="none" stroke="var(--ink)" stroke-width="10"/>
+              <circle cx="580" cy="315" r="50" fill="none" stroke="var(--line-strong)" stroke-width="3"/>
+              <g class="spokes fast" style="transform-origin:580px 315px" stroke="var(--line-strong)" stroke-width="3">
+                <path d="M580 259v112M525 315h110M540 268l80 94M620 268l-80 94"/>
+              </g>
+              <circle cx="580" cy="315" r="12" fill="var(--ink)"/>
+            </g>
+
+            <!-- frame -->
+            <path d="M185 315 L318 176 L392 315 L188 315" fill="none" stroke="url(#framePaint)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M318 176 L506 190 L580 315" fill="none" stroke="url(#framePaint)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M318 176 L295 104 L222 98" fill="none" stroke="url(#framePaint)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M506 190 L528 94 M528 94 L568 92 M507 190 L528 94" fill="none" stroke="url(#framePaint)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- seat + handlebar -->
+            <path d="M225 96 l-22 -20 M208 76 l-42 -2" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/>
+            <rect x="142" y="70" width="70" height="16" rx="8" fill="var(--ink)"/>
+            <path d="M568 92 l42 -15 l16 -12" fill="none" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/>
+            <path d="M606 65 l31 -7" stroke="var(--accent)" stroke-width="8" stroke-linecap="round"/>
+
+            <!-- motor -->
+            <circle cx="392" cy="315" r="36" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="8"/>
+            <circle cx="392" cy="315" r="13" fill="var(--accent)"/>
+            <path d="M392 279v-23l52-28" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>
+
+            <!-- battery -->
+            <g id="batteryPack">
+              <rect x="323" y="166" width="118" height="78" rx="18" fill="url(#batteryGrad)" stroke="var(--ink)" stroke-width="6"/>
+              <rect x="344" y="178" width="40" height="7" rx="3.5" fill="var(--surface)" opacity=".78"/>
+              <rect x="344" y="194" width="74" height="7" rx="3.5" fill="var(--surface)" opacity=".48"/>
+              <rect x="344" y="210" width="58" height="7" rx="3.5" fill="var(--surface)" opacity=".32"/>
+              <rect x="444" y="179" width="16" height="55" rx="5" fill="var(--surface)" opacity=".52"/>
+            </g>
+
+            <!-- drive cable + crank -->
+            <path d="M392 315 L342 360 L240 363" fill="none" stroke="var(--line-strong)" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="342" cy="358" r="27" fill="none" stroke="var(--ink)" stroke-width="8"/>
+            <path d="M342 358 l-34 31 M342 358 l34 31" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/>
+
+            <!-- telemetry pulse -->
+            <circle cx="506" cy="190" r="8" fill="var(--accent-2)">
+              <animate attributeName="r" values="6;14;6" dur="1.8s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".95;.25;.95" dur="1.8s" repeatCount="indefinite"/>
+            </circle>
+            <path d="M526 116 l40 -20" stroke="var(--accent-2)" stroke-width="3" stroke-dasharray="3 6" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="hero-meta" id="heroSummary">
+        <div><small>Estimated range</small><b id="heroRange">—</b></div>
+        <div><small>Build weight</small><b id="heroWeight">—</b></div>
+        <div><small>Committed</small><b id="heroPrice">—</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="configurator" class="block">
+    <div class="container">
+      <div class="block-head">
+        <div>
+          <p class="section-kicker">Live range simulator</p>
+          <h2 class="section-title">Build the machine.</h2>
+        </div>
+        <p class="lead">Every control repaints the profile, reprices the build and recalculates projected range before the wheels are unboxed.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="control-group">
+            <div class="control-label"><h3>Frame paint</h3><span id="colorLabel">Matte Obsidian</span></div>
+            <div class="swatches" id="swatches" role="radiogroup" aria-label="Frame colors"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><h3>Battery pack</h3><span id="batteryLabel">Standard</span></div>
+            <div class="battery-list" id="batteryList"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><h3>Riding conditions</h3><span> Assist / terrain / speed </span></div>
+            <div class="segmented" id="assistSeg" role="group" aria-label="Assist mode" style="margin-bottom:.5rem">
+              <button class="seg active" data-assist="Eco">Eco<small>long</small></button>
+              <button class="seg" data-assist="City">City<small>balanced</small></button>
+              <button class="seg" data-assist="Sport">Sport<small>fast</small></button>
+            </div>
+            <div class="segmented" id="terrainSeg" role="group" aria-label="Terrain" style="margin-bottom:.8rem">
+              <button class="seg active" data-terrain="Flat">Flat<small>paved</small></button>
+              <button class="seg" data-terrain="Rolling">Rolling<small>mixed</small></button>
+              <button class="seg" data-terrain="Steep Hills">Steep<small>climb</small></button>
+            </div>
+            <div class="control-label"><h3 style="font-size:.78rem">Cruise speed</h3><span id="speedLabel" class="mono">22 km/h</span></div>
+            <input id="speedRange" type="range" min="18" max="32" value="22" step="1" aria-label="Cruise speed in kilometres per hour" />
+          </div>
+        </div>
+
+        <aside class="readout" aria-live="polite">
+          <div class="gauge">
+            <div class="gauge-top"><span class="section-kicker" style="margin:0">Projected range</span><span class="mono" id="rangePercent">0%</span></div>
+            <b id="rangeOut">— km</b>
+            <div class="gauge-track" aria-hidden="true"><div class="gauge-fill" id="gaugeFill"></div></div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat"><small>Total weight</small><b id="weightOut">—</b></div>
+            <div class="stat"><small>Total price</small><b id="priceOut">—</b></div>
+            <div class="stat"><small>Charge time</small><b id="chargeOut">—</b></div>
+            <div class="stat"><small>Accessories</small><b id="accessoryCount">0 add</b></div>
+          </div>
+          <div class="mini-summary">
+            <div class="mini-options" id="miniSummary"></div>
+            <button class="btn btn-primary" id="open-reserve-2" type="button">Reserve this build</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section id="accessories" class="block" style="background:var(--bg-2);border-block:1px solid var(--line)">
+    <div class="container">
+      <div class="block-head">
+        <div>
+          <p class="section-kicker">Modular hardware</p>
+          <h2 class="section-title">Accessories that snap on.</h2>
+        </div>
+        <p class="lead">Filter the catalog, add modules to the live build, and watch weight, price and range shift in real time.</p>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="Accessory categories">
+        <button class="filter active" data-filter="All">All</button>
+        <button class="filter" data-filter="Commuter">Commuter</button>
+        <button class="filter" data-filter="Cargo">Cargo</button>
+        <button class="filter" data-filter="Safety">Safety</button>
+      </div>
+      <div class="bike-grid" id="accessoryGrid"></div>
+    </div>
+  </section>
+
+  <section id="faq" class="block">
+    <div class="container">
+      <div class="block-head">
+        <div>
+          <p class="section-kicker">Before you reserve</p>
+          <h2 class="section-title">Studio FAQ</h2>
+        </div>
+      </div>
+      <div class="faq" id="faqList">
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false"><span>How is the projected range calculated?</span><span class="faq-icon">+</span></button>
+          <div class="faq-panel"><div class="faq-a">Range is a studio estimate from battery capacity, assist mode, terrain, cruise speed and added modules. Real outcomes vary with rider weight, weather, brake drag and elevation.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false"><span>Can the battery be swapped in the field?</span><span class="faq-icon">+</span></button>
+          <div class="faq-panel"><div class="faq-a">Yes. The pack docks with a dual-key collar and can be swapped in minutes. The configurator uses your chosen pack for weight, charge time and range.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false"><span>Do accessories affect range?</span><span class="faq-icon">+</span></button>
+          <div class="faq-panel"><div class="faq-a">They affect total weight and price directly. Heavier loads can trim effective range in hills, so the gauge includes an approximate weight penalty.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false"><span>What does reserving a build do?</span><span class="faq-icon">+</span></button>
+          <div class="faq-panel"><div class="faq-a">It freezes your selected configuration as a reservation summary. No payment is taken; the studio only uses the details to prepare a build slot and preflight checklist.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false"><span>Are frames repairable?</span><span class="faq-icon">+</span></button>
+          <div class="faq-panel"><div class="faq-a">Frames, forks, dropouts and battery rails use service parts. The studio ships a take-apart guide, bolt map and optional service kit with each build.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-grid">
+    <div>
+      <div class="brand" style="font-size:1rem">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 34h28M14 18h20v16H14z" stroke="var(--accent)" stroke-width="3" fill="none"/></svg>
+        <span>VeloGrid Studio</span>
+      </div>
+      <p style="max-width:44ch;margin:.4rem 0 0">Modular urban electric bikes, cared-for in-house. Scandinavian restraint, urban performance, honest specs.</p>
+    </div>
+    <div class="mono" style="font-size:.75rem;text-align:right">
+      <div>47.6062° N / 122.3321° W</div>
+      <div>atelier@velogrid.studio</div>
+      <div>© <span id="year">2025</span> VeloGrid Systems</div>
+    </div>
+  </div>
+</footer>
+
+<div class="modal-backdrop" id="reserveModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+  <div class="modal">
+    <button class="modal-close" id="close-reserve" type="button" aria-label="Close reservation summary">×</button>
+    <p class="section-kicker">Reservation summary</p>
+    <h2 id="modalTitle">Your VeloGrid build</h2>
+    <p class="modal-sub">One reserved slot, no payment yet. Your current selection is summarized below.</p>
+    <div class="summary-rows" id="summaryRows"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancel-reserve" type="button">Keep tweaking</button>
+      <button class="btn btn-primary" id="confirm-reserve" type="button">Confirm reservation</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = (selector, root=document) => root.querySelector(selector);
+  const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
+  const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+
+  const colors = [
+    {name:'Matte Obsidian', hex:'#23262c', bat:'#121419'},
+    {name:'Alpine Sand', hex:'#d4c19a', bat:'#8d7757'},
+    {name:'Signal Terracotta', hex:'#c96145', bat:'#7e3d2b'},
+    {name:'Sage Titanium', hex:'#93a286', bat:'#4f5d49'}
+  ];
+  const batteries = {
+    'Standard 420Wh': {label:'Standard', kwh:420, weight:2.6, charge:2.5, price:620, nominal:122, icon:4.2},
+    'Dual-Core 720Wh': {label:'Dual-Core', kwh:720, weight:3.9, charge:3.1, price:1080, nominal:208, icon:6.8},
+    'Expedition 960Wh': {label:'Expedition', kwh:960, weight:4.8, charge:3.8, price:1500, nominal:279, icon:8.4}
+  };
+  const accessories = [
+    {id:'lights', name:'Lumen Front Array', cat:'Safety', price:89, weight:0.4, icon:'bulb', spec:'600 lumen · IPX6', desc:'Magnetic blade light with sticker-free front harness.'},
+    {id:'helmet', name:'Aerion Trail Helmet', cat:'Safety', price:149, weight:0.55, icon:'helmet', spec:'MIPS · matte weave', desc:'Lightweight sealed helmet with magnetic visor latch.'},
+    {id:'lock', name:'Rail Sentry Lock', cat:'Safety', price:75, weight:0.8, icon:'lock', spec:'Hardened steel', desc:'Shackle lock sized for rail stations and cycle gates.'},
+    {id:'mount', name:'Field Phone Dock', cat:'Commuter', price:59, weight:0.18, icon:'phone', spec:'Magnetic · IPX4', desc:'One-hand phone rail for route telemetry and maps.'},
+    {id:'fenders', name:'Urban Fender Set', cat:'Commuter', price:119, weight:0.9, icon:'fender', spec:'Mud-shedding PEEK', desc:'Low-set front and rear fenders with reflective strips.'},
+    {id:'rack', name:'Front Cargo Rack', cat:'Cargo', price:189, weight:1.9, icon:'rack', spec:'15 kg rated', desc:'Rigid front tray for commute bags, crates and tool rolls.'},
+    {id:'pannier', name:'Twin Pannier Duo', cat:'Cargo', price:240, weight:1.6, icon:'box', spec:'2 × 18 L', desc:'Rear-mounted waterproof panniers with roller latches.'},
+    {id:'tray', name:'Wide Flatbed Tray', cat:'Cargo', price:329, weight:2.7, icon:'tray', spec:'28 kg rated', desc:'Flatbed platform for cargo bicycle loading and stacking.'}
+  ];
+
+  const state = {
+    color: colors[0],
+    batteryKey:'Standard 420Wh',
+    assist:'Eco',
+    terrain:'Flat',
+    speed:22,
+    accessories:new Set(),
+    filter:'All'
+  };
+
+  const assistMod = {Eco:1.0, City:0.78, Sport:0.55};
+  const terrainMod = {Flat:1.0, Rolling:0.78, 'Steep Hills':0.55};
+  const basePrice = 2390;
+  const baseWeight = 12.2;
+  const maxGauge = 330;
+
+  function battery(){ return batteries[state.batteryKey]; }
+  function accessoryWeight(){
+    let w = 0, p = 0;
+    state.accessories.forEach(id => {
+      const a = accessories.find(x => x.id === id);
+      if(a){ w += a.weight; p += a.price; }
+    });
+    return {w, price:p};
+  }
+  function compute(){
+    const b = battery();
+    const acc = accessoryWeight();
+    const speedFactor = 1 + (22 - state.speed) * 0.035;
+    const weightPen = Math.max(0.94, 1 - acc.w * 0.006);
+    const rawRange = b.nominal * assistMod[state.assist] * terrainMod[state.terrain] * speedFactor * weightPen;
+    const range = Math.max(18, Math.round(rawRange));
+    return {
+      range,
+      weight: baseWeight + b.weight + acc.w,
+      price: basePrice + b.price + acc.price,
+      charge: b.charge,
+      accPrice: acc.price,
+      accWeight: acc.w,
+      accCount: state.accessories.size
+    };
+  }
+
+  function updateVisuals(){
+    document.documentElement.style.setProperty('--paint', state.color.hex);
+    document.documentElement.style.setProperty('--battery', state.color.bat);
+    $('#colorLabel').textContent = state.color.name;
+    $('#batteryLabel').textContent = battery().label;
+    $('#speedLabel').textContent = `${state.speed} km/h`;
+    const fill = ((state.speed - 18) / (32 - 18)) * 100;
+    $('#speedRange').style.setProperty('--fill', `${fill}%`);
+
+    const r = compute();
+    $('#rangeOut').textContent = `${r.range} km`;
+    $('#rangePercent').textContent = `${Math.round((r.range / maxGauge) * 100)}%`;
+    $('#gaugeFill').style.width = `${Math.min(100, Math.max(7, (r.range / maxGauge) * 100))}%`;
+    $('#weightOut').textContent = `${r.weight.toFixed(1)} kg`;
+    $('#priceOut').textContent = money.format(r.price);
+    $('#chargeOut').textContent = `${r.charge.toFixed(1)} h`;
+    $('#accessoryCount').textContent = `${r.accCount} add`;
+    $('#heroRange').textContent = `${r.range} km`;
+    $('#heroWeight').textContent = `${r.weight.toFixed(1)} kg`;
+    $('#heroPrice').textContent = money.format(r.price);
+
+    $('#miniSummary').innerHTML = '';
+    [state.color.name, state.batteryKey, state.assist, state.terrain, `${state.speed} km/h`].forEach(text => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = text;
+      $('#miniSummary').appendChild(chip);
+    });
+    if(r.accCount){
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = `+${r.accCount} modules`;
+      $('#miniSummary').appendChild(chip);
+    }
+  }
+
+  function renderSwatches(){
+    const wrap = $('#swatches');
+    wrap.innerHTML = '';
+    colors.forEach((c, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch' + (state.color.name === c.name ? ' active' : '');
+      btn.setAttribute('aria-pressed', state.color.name === c.name);
+      btn.innerHTML = `<span class="color" style="background:${c.hex}"></span><b>${c.name}</b><small>${idx === 0 ? 'Signature' : 'Edition'}</small>`;
+      btn.addEventListener('click', () => {
+        state.color = c;
+        renderSwatches();
+        updateVisuals();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderBatteries(){
+    const wrap = $('#batteryList');
+    wrap.innerHTML = '';
+    Object.entries(batteries).forEach(([key, b]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'battery' + (state.batteryKey === key ? ' active' : '');
+      btn.setAttribute('aria-pressed', state.batteryKey === key);
+      btn.innerHTML = `<span class="kwh" style="background:linear-gradient(180deg, var(--accent-2) 0 ${Math.min(92, b.icon*10)}%, transparent ${Math.min(92, b.icon*10)}%)"></span><span><b>${key}</b><small>${b.kwh} Wh · +${b.weight.toFixed(1)} kg · ${b.charge.toFixed(1)} h charge</small></span><span class="price-tag">${money.format(b.price)}</span>`;
+      btn.addEventListener('click', () => {
+        state.batteryKey = key;
+        renderBatteries();
+        updateVisuals();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function setSeg(groupId, attr, value){
+    $$(`#${groupId} .seg`).forEach(b => b.classList.toggle('active', b.dataset[attr] === value));
+  }
+
+  $$('#assistSeg .seg').forEach(btn => btn.addEventListener('click', () => {
+    state.assist = btn.dataset.assist;
+    setSeg('assistSeg', 'assist', state.assist);
+    updateVisuals();
+  }));
+  $$('#terrainSeg .seg').forEach(btn => btn.addEventListener('click', () => {
+    state.terrain = btn.dataset.terrain === 'Steep' ? 'Steep Hills' : btn.dataset.terrain;
+    setSeg('terrainSeg', 'terrain', btn.dataset.terrain === 'Steep' ? 'Steep Hills' : btn.dataset.terrain);
+    updateVisuals();
+  }));
+
+  $('#speedRange').addEventListener('input', (e) => {
+    state.speed = Number(e.target.value);
+    updateVisuals();
+  });
+
+  const iconSVG = {
+    bulb:'<path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.6 1 2.5V17h6v-1c0-.9.3-1.8 1-2.5A6 6 0 0 0 12 3Z"/><path d="M9 20h6"/>',
+    helmet:'<path d="M4 17a8 8 0 0 1 16 0v1H4v-1Z"/><path d="M7 11c2-2 8-2 10 0"/><path d="M4 18h16"/>',
+    lock:'<rect x="6" y="10" width="12" height="9" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 13v3"/>',
+    phone:'<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M11 18h2"/>',
+    fender:'<path d="M4 18c2-5 6-8 10-8s6 3 8 8"/><path d="M5 21h14"/>',
+    rack:'<path d="M5 7h14v10H5z"/><path d="M8 17v3M16 17v3"/><path d="M5 12h14"/>',
+    box:'<path d="M4 8l8-4 8 4v8l-8 4-8-4V8Z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
+    tray:'<rect x="4" y="12" width="16" height="5" rx="2"/><path d="M6 17l-2 4M18 17l2 4M8 12V8h8v4"/>'
+  };
+
+  function renderAccessories(){
+    const grid = $('#accessoryGrid');
+    grid.innerHTML = '';
+    accessories.filter(a => state.filter === 'All' || a.cat === state.filter).forEach(a => {
+      const added = state.accessories.has(a.id);
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="icon"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${iconSVG[a.icon]}</svg></div>
+          <span class="tag">${a.cat}</span>
+        </div>
+        <h3>${a.name}</h3>
+        <p>${a.desc}</p>
+        <div class="specs"><span>${a.spec}</span><span>${a.weight.toFixed(2)} kg</span><span>${money.format(a.price)}</span></div>
+        <button type="button" class="add-btn ${added ? 'added' : ''}" data-id="${a.id}" aria-pressed="${added}">${added ? '✓ Added' : '+ Add'}</button>`;
+      grid.appendChild(card);
+    });
+    $$('.add-btn', grid).forEach(btn => btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      if(state.accessories.has(id)) state.accessories.delete(id);
+      else state.accessories.add(id);
+      renderAccessories();
+      updateVisuals();
+    }));
+  }
+
+  $$('#filters .filter').forEach(btn => btn.addEventListener('click', () => {
+    state.filter = btn.dataset.filter;
+    $$('#filters .filter').forEach(b => b.classList.toggle('active', b === btn));
+    renderAccessories();
+  }));
+
+  function toggleFaq(item){
+    const btn = $('.faq-q', item);
+    const panel = $('.faq-panel', item);
+    const isOpen = item.classList.toggle('open');
+    btn.setAttribute('aria-expanded', isOpen);
+    panel.style.maxHeight = isOpen ? panel.scrollHeight + 'px' : '0px';
+  }
+  $$('#faqList .faq-item').forEach(item => {
+    $('.faq-q', item).addEventListener('click', () => toggleFaq(item));
+  });
+  window.addEventListener('resize', () => $$('#faqList .faq-item.open .faq-panel').forEach(p => p.style.maxHeight = p.scrollHeight + 'px'));
+
+  function summaryRows(){
+    const r = compute();
+    const acc = [...state.accessories].map(id => accessories.find(a => a.id === id)).filter(Boolean);
+    const rows = [
+      ['Frame finish', state.color.name],
+      ['Battery pack', state.batteryKey],
+      ['Assist / terrain', `${state.assist} / ${state.terrain}`],
+      ['Cruise speed', `${state.speed} km/h`],
+      ['Accessories', acc.length ? `${acc.length} module${acc.length > 1 ? 's' : ''} · ${acc.map(a => a.name).join(', ')}` : 'None'],
+      ['Estimated range', `${r.range} km`],
+      ['Total weight', `${r.weight.toFixed(1)} kg`],
+      ['Charge time', `${r.charge.toFixed(1)} h`],
+      ['Total price', money.format(r.price)]
+    ];
+    $('#summaryRows').innerHTML = rows.map(([k,v]) => `<div class="summary-row"><span>${k}</span><span>${v}</span></div>`).join('');
+  }
+
+  const modal = $('#reserveModal');
+  function openModal(){
+    summaryRows();
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden','false');
+    document.body.style.overflow = 'hidden';
+    $('#close-reserve').focus();
+  }
+  function closeModal(){
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden','true');
+    document.body.style.overflow = '';
+  }
+  $('#open-reserve').addEventListener('click', openModal);
+  $('#open-reserve-2').addEventListener('click', openModal);
+  $('#close-reserve').addEventListener('click', closeModal);
+  $('#cancel-reserve').addEventListener('click', closeModal);
+  $('#confirm-reserve').addEventListener('click', () => {
+    const btn = $('#confirm-reserve');
+    btn.textContent = 'Reserved ✓';
+    setTimeout(() => { btn.textContent = 'Confirm reservation'; closeModal(); }, 650);
+  });
+  modal.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+
+  const themeBtn = $('#theme-toggle');
+  themeBtn.addEventListener('click', () => {
+    const html = document.documentElement;
+    html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('velogrid-theme', html.dataset.theme); } catch(err) {}
+  });
+  try {
+    const saved = localStorage.getItem('velogrid-theme');
+    if(saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+  } catch(err) {}
+
+  $('#year').textContent = new Date().getFullYear().toString();
+
+  renderSwatches();
+  renderBatteries();
+  renderAccessories();
+  updateVisuals();
+})();
+</script>
+</body>
+</html>

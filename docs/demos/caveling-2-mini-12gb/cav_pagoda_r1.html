@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pagoda Sky Island</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    display:flex; flex-direction:column; background:#0b0d12; overflow:hidden;
+  }
+  #view { flex:1; position:relative; min-height:0; }
+  #view canvas { display:block; width:100%; height:100%; }
+  #bar {
+    height:60px; background:#101318; color:#ffffff;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; font-weight:600; letter-spacing:0.22em; text-transform:uppercase;
+    border-top:1px solid rgba(255,255,255,0.08); flex:0 0 auto;
+  }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="bar">Pagoda Sky Island</div>
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- renderer / scene / camera ---------- */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(view.clientWidth, view.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xffd9a3, 55, 190);
+
+const camera = new THREE.PerspectiveCamera(45, view.clientWidth/view.clientHeight, 0.1, 500);
+
+/* ---------- golden-hour sky ---------- */
+const skyGeo = new THREE.SphereGeometry(320, 32, 24);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite:false, fog:false,
+  vertexShader:`
+    varying vec3 vPos;
+    void main(){
+      vPos = position;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+    }`,
+  fragmentShader:`
+    varying vec3 vPos;
+    void main(){
+      float h = normalize(vPos).y;
+      vec3 horizon = vec3(1.00, 0.80, 0.50);
+      vec3 mid     = vec3(0.94, 0.46, 0.34);
+      vec3 top     = vec3(0.23, 0.20, 0.38);
+      vec3 below   = vec3(0.55, 0.34, 0.38);
+      vec3 col;
+      if(h < 0.0){
+        col = mix(horizon, below, smoothstep(0.0, -0.55, h));
+      } else {
+        col = mix(horizon, mid, smoothstep(0.0, 0.28, h));
+        col = mix(col, top, smoothstep(0.28, 0.85, h));
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+/* ---------- lights ---------- */
+const hemi = new THREE.HemisphereLight(0xffe3b0, 0x4a3557, 0.85);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffd9a0, 2.2);
+sun.position.set(-26, 20, -18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
+sun.shadow.camera.top = 12;  sun.shadow.camera.bottom = -12;
+sun.shadow.camera.near = 4;  sun.shadow.camera.far = 80;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffe0c8, 0.35);
+fill.position.set(18, 8, 20);
+scene.add(fill);
+const lanternLight = new THREE.PointLight(0xffa050, 14, 16, 2);
+lanternLight.position.set(0, 5.2, 0);
+scene.add(lanternLight);
+
+/* sun disc */
+const sunMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(7, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, fog:false })
+);
+sunMesh.position.set(-95, 42, -80);
+scene.add(sunMesh);
+
+/* ---------- deterministic pseudo-noise ---------- */
+function n3(x,y,z){
+  return Math.sin(x*1.7 + z*2.3) * Math.cos(y*2.1 + x*0.9) + 0.4*Math.sin(x*3.1 + y*2.7 + z*1.3);
+}
+
+/* ---------- materials ---------- */
+const rockMat   = new THREE.MeshStandardMaterial({ color:0x6d5a4c, roughness:1.0, flatShading:true });
+const grassMat  = new THREE.MeshStandardMaterial({ color:0x5d9a4e, roughness:1.0, flatShading:true });
+const grassDark = new THREE.MeshStandardMaterial({ color:0x477a3d, roughness:1.0 });
+const wallMat   = new THREE.MeshStandardMaterial({ color:0xf6e7c4, roughness:0.85 });
+const pillarMat = new THREE.MeshStandardMaterial({ color:0xc03a2e, roughness:0.6, metalness:0.15 });
+const roofMat   = new THREE.MeshStandardMaterial({ color:0x2e4a4a, roughness:0.55, metalness:0.25, flatShading:true });
+const goldMat   = new THREE.MeshStandardMaterial({ color:0xd9a844, roughness:0.35, metalness:0.75 });
+const stoneMat  = new THREE.MeshStandardMaterial({ color:0x8d8578, roughness:1.0, flatShading:true });
+const trunkMat  = new THREE.MeshStandardMaterial({ color:0x5a4126, roughness:1.0 });
+const pineMat   = new THREE.MeshStandardMaterial({ color:0x2e6b3f, roughness:0.95, flatShading:true });
+const pineMat2  = new THREE.MeshStandardMaterial({ color:0x3a7d4c, roughness:0.95, flatShading:true });
+const lanternMatBase = new THREE.MeshStandardMaterial({ color:0xff7a3a, emissive:0xff6a20, emissiveIntensity:2.0, roughness:0.5 });
+const cloudMat  = new THREE.MeshStandardMaterial({ color:0xfff0e2, roughness:1, transparent:true, opacity:0.92, emissive:0xffc890, emissiveIntensity:0.18 });
+
+/* ---------- floating island ---------- */
+const island = new THREE.Group();
+scene.add(island);
+
+function makeRock(topR, tipR, h, sides){
+  const geo = new THREE.CylinderGeometry(topR, tipR, h, sides, 5, false);
+  const pos = geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const d = n3(x*0.7+10, y*0.9, z*0.7) * 0.32 * (1.0 - Math.abs(y)/(h*0.9));
+    const len = Math.hypot(x,z) || 1;
+    pos.setXYZ(i, x + (x/len)*d, y + n3(x, z*1.3, 5)*0.15, z + (z/len)*d);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+const rock = new THREE.Mesh(makeRock(4.0, 1.3, 3.6, 16), rockMat);
+rock.position.y = -1.9;
+rock.castShadow = true; rock.receiveShadow = true;
+island.add(rock);
+
+const tip = new THREE.Mesh(new THREE.ConeGeometry(1.35, 2.0, 12), rockMat);
+tip.rotation.x = Math.PI;
+tip.position.y = -4.85;
+tip.castShadow = true;
+island.add(tip);
+
+const grass = new THREE.Mesh(new THREE.CylinderGeometry(4.18, 4.05, 0.55, 28), grassMat);
+grass.position.y = -0.02;
+grass.receiveShadow = true;
+island.add(grass);
+
+const grassTop = new THREE.Mesh(new THREE.CylinderGeometry(4.0, 4.0, 0.14, 28), grassDark);
+grassTop.position.y = 0.29;
+grassTop.receiveShadow = true;
+island.add(grassTop);
+
+/* ---------- pagoda ---------- */
+const pagoda = new THREE.Group();
+pagoda.position.y = 0.36;
+island.add(pagoda);
+
+const baseBox = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.45, 3.5), stoneMat);
+baseBox.position.y = 0.22; baseBox.castShadow = baseBox.receiveShadow = true;
+pagoda.add(baseBox);
+const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.16, 3.7), goldMat);
+baseTrim.position.y = 0.48; baseTrim.castShadow = true;
+pagoda.add(baseTrim);
+
+function makeRoof(halfW, height){
+  const geo = new THREE.CylinderGeometry(halfW*0.24, halfW*1.4142, height, 4, 6, false, Math.PI/4, Math.PI*2);
+  geo.computeBoundingBox();
+  const minY = geo.boundingBox.min.y, maxY = geo.boundingBox.max.y;
+  const pos = geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const t = (y - minY)/(maxY - minY);           // 0 bottom (eaves), 1 top
+    const curl = Math.pow(1 - t, 2.4);
+    const s = 1 + curl * 0.20;
+    pos.setXYZ(i, x*s, y + curl*0.42, z*s);
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, roofMat);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+const lanterns = [];
+const widths = [3.0, 2.66, 2.32, 2.00, 1.70];
+let y = 0.55;
+const bodyH = 1.0, roofH = 0.82;
+for(let i=0;i<5;i++){
+  const w = widths[i];
+  // body
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w-0.28, bodyH, w-0.28), wallMat);
+  body.position.y = y + bodyH/2; body.castShadow = true; body.receiveShadow = true;
+  pagoda.add(body);
+  // red corner pillars
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, bodyH, 10), pillarMat);
+    p.position.set(sx*(w/2-0.18), y + bodyH/2, sz*(w/2-0.18));
+    p.castShadow = true;
+    pagoda.add(p);
+  }
+  // red base trim
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(w-0.05, 0.12, w-0.05), pillarMat);
+  trim.position.y = y + 0.06; trim.castShadow = true;
+  pagoda.add(trim);
+  // eave + roof
+  const eaveY = y + bodyH;
+  const eave = new THREE.Mesh(new THREE.BoxGeometry(w*1.28, 0.12, w*1.28), goldMat);
+  eave.position.y = eaveY + 0.06; eave.castShadow = true;
+  pagoda.add(eave);
+  const roof = makeRoof(w*0.70, roofH);
+  roof.position.y = eaveY + 0.12 + roofH/2;
+  pagoda.add(roof);
+  // hanging lanterns at 4 corners
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    const lm = lanternMatBase.clone();
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), lm);
+    lantern.scale.y = 1.25;
+    lantern.position.set(sx*(w*0.62), eaveY - 0.08, sz*(w*0.62));
+    pagoda.add(lantern);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 8), goldMat);
+    cap.position.set(sx*(w*0.62), eaveY + 0.06, sz*(w*0.62));
+    pagoda.add(cap);
+    lanterns.push(lm);
+  }
+  y += bodyH + roofH;
+}
+// spire
+const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 8), goldMat);
+spire.position.y = y + 0.85; spire.castShadow = true;
+pagoda.add(spire);
+const spireBall = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), goldMat);
+spireBall.position.y = y + 1.65; pagoda.add(spireBall);
+lanternLight.position.set(0, 0.36 + y*0.5, 0);
+
+/* ---------- pine trees ---------- */
+function makeTree(s){
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.55, 8), trunkMat);
+  trunk.position.y = 0.28; trunk.castShadow = true; g.add(trunk);
+  const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.0, 1.0, 10), pineMat);
+  c1.position.y = 1.0; c1.castShadow = true; g.add(c1);
+  const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.8, 10), pineMat2);
+  c2.position.y = 1.55; c2.castShadow = true; g.add(c2);
+  const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.62, 10), pineMat);
+  c3.position.y = 2.0; c3.castShadow = true; g.add(c3);
+  g.scale.setScalar(s);
+  return g;
+}
+const treeSpots = [[-2.6, 1.7, 1.05], [2.7, -1.1, 1.2], [-1.9, -2.7, 0.9], [2.3, 2.5, 0.8]];
+for(const [tx, tz, s] of treeSpots){
+  const t = makeTree(s);
+  t.position.set(tx, 0.36, tz);
+  t.rotation.y = tx * 1.3 + tz;
+  island.add(t);
+}
+
+/* ---------- stone path ---------- */
+const pathPts = [];
+for(let i=0;i<7;i++){
+  const z = 3.6 - i*0.42;
+  const x = (i%2===0 ? 0.14 : -0.14) + Math.sin(i*2.1)*0.08;
+  pathPts.push([x, z]);
+}
+for(const [px, pz] of pathPts){
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.34, 0.13, 9), stoneMat);
+  st.position.set(px, 0.36 + 0.065, pz);
+  st.rotation.y = px*3 + pz;
+  st.receiveShadow = true; st.castShadow = true;
+  island.add(st);
+}
+
+/* ---------- waterfall ---------- */
+const waterfallGeo = new THREE.PlaneGeometry(1.5, 7.0, 1, 24);
+const waterfallMat = new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false, side:THREE.DoubleSide,
+  uniforms:{ uTime:{ value:0 } },
+  vertexShader:`
+    uniform float uTime;
+    varying vec2 vUv;
+    void main(){
+      vUv = uv;
+      vec3 p = position;
+      p.x += sin(uv.y*10.0 + uTime*4.5) * 0.07 * (1.0 - uv.y);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }`,
+  fragmentShader:`
+    uniform float uTime;
+    varying vec2 vUv;
+    void main(){
+      float edge = 1.0 - smoothstep(0.30, 0.5, abs(vUv.x - 0.5));
+      float stripes = 0.6 + 0.4*sin(vUv.y*46.0 - uTime*7.0 + sin(vUv.x*12.0)*1.6);
+      float bottomFade = smoothstep(0.0, 0.16, vUv.y);
+      vec3 col = mix(vec3(0.72, 0.88, 1.0), vec3(1.0), stripes);
+      float alpha = edge * bottomFade * (0.45 + 0.4*stripes);
+      gl_FragColor = vec4(col, alpha);
+    }`
+});
+const waterfall = new THREE.Mesh(waterfallGeo, waterfallMat);
+waterfall.rotation.y = Math.PI/2;
+waterfall.position.set(-4.05, -3.35, 0.6);
+island.add(waterfall);
+
+/* droplet veins */
+const veinMat = new THREE.MeshBasicMaterial({ color:0xeaf7ff, transparent:true, opacity:0.75 });
+const veins = [];
+for(const dz of [-0.4, 0, 0.4]){
+  const v = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 6.4), veinMat);
+  v.rotation.y = Math.PI/2;
+  v.position.set(-4.06, -3.30, 0.6 + dz);
+  island.add(v); veins.push(v);
+}
+
+/* mist puffs at base */
+const mistMat = new THREE.MeshStandardMaterial({ color:0xffffff, transparent:true, opacity:0.35, roughness:1, depthWrite:false });
+const mists = [];
+for(let i=0;i<4;i++){
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), mistMat.clone());
+  m.position.set(-4.05 + Math.sin(i*2.4)*0.45, -5.9 + (i%2)*0.3, 0.6 + Math.cos(i*1.7)*0.45);
+  m.scale.y = 0.6;
+  island.add(m); mists.push(m);
+}
+
+/* ---------- clouds ---------- */
+const clouds = [];
+function makeCloud(x, y, z, s){
+  const g = new THREE.Group();
+  const puffs = [[0,0,0,1.6],[1.5,-0.2,0.3,1.15],[-1.4,-0.25,-0.2,1.05],[0.7,0.35,-0.6,0.95],[-0.7,0.3,0.6,0.9],[2.7,-0.35,-0.4,0.8],[-2.6,-0.4,0.5,0.75]];
+  for(const [px,py,pz,ps] of puffs){
+    const p = new THREE.Mesh(new THREE.SphereGeometry(ps, 12, 10), cloudMat);
+    p.position.set(px, py, pz);
+    p.scale.y = 0.62;
+    g.add(p);
+  }
+  g.position.set(x, y, z);
+  g.scale.setScalar(s);
+  scene.add(g);
+  clouds.push({ g, speed: 0.15 + Math.random()*0.2, phase: Math.random()*Math.PI*2, baseX:x });
+}
+makeCloud(0, -5.6, 0, 3.6);
+makeCloud(7.5, -6.4, -5, 2.0);
+makeCloud(-8.5, -6.0, 3.5, 1.9);
+makeCloud(13, -5.6, 6, 2.4);
+makeCloud(-13, -6.8, -6, 2.3);
+makeCloud(0, -7.6, -15, 3.2);
+makeCloud(3, -8.2, 13, 2.6);
+makeCloud(-4, -8.6, 9, 2.2);
+
+/* ---------- distant rocky islands ---------- */
+const farIslands = [];
+function makeMiniIsland(scale, hasTree){
+  const g = new THREE.Group();
+  const rock = new THREE.Mesh(makeRock(1.9*scale, 0.6*scale, 1.6*scale, 11), rockMat);
+  rock.position.y = -0.8*scale; rock.castShadow = true;
+  g.add(rock);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.62*scale, 1.0*scale, 9), rockMat);
+  tip.rotation.x = Math.PI; tip.position.y = -2.0*scale;
+  g.add(tip);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.95*scale, 1.9*scale, 0.3*scale, 18), grassMat);
+  cap.position.y = 0.02*scale; cap.castShadow = true;
+  g.add(cap);
+  if(hasTree){
+    const tr = makeTree(0.62*scale);
+    tr.position.set(0.3*scale, 0.2*scale, 0.2*scale);
+    g.add(tr);
+    const small = makeTree(0.42*scale);
+    small.position.set(-0.7*scale, 0.2*scale, -0.3*scale);
+    g.add(small);
+  }
+  return g;
+}
+const miniData = [
+  [ 13.5, 4.0, -9.5, 1.30, true ],
+  [-15.0, 5.2, -6.0, 1.05, true ],
+  [-12.0, 3.0,  9.0, 0.85, false],
+  [ 14.5, 2.6,  7.5, 1.10, false],
+  [  6.5, 6.0, 13.5, 0.80, true ],
+  [-6.5, 6.8, -13.5, 0.95, false]
+];
+for(const [x,y,z,s,tr] of miniData){
+  const m = makeMiniIsland(s, tr);
+  m.position.set(x, y, z);
+  m.rotation.y = x * 0.7;
+  scene.add(m);
+  farIslands.push({ g:m, baseY:y, phase:Math.random()*Math.PI*2, speed:0.35 + Math.random()*0.35 });
+}
+
+/* ---------- animation ---------- */
+const clock = new THREE.Clock();
+
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const dt = clock.getDelta();
+
+  waterfallMat.uniforms.uTime.value = t;
+
+  // island gentle bob
+  island.position.y = Math.sin(t*0.55) * 0.28;
+  island.rotation.z = Math.sin(t*0.4) * 0.012;
+  island.rotation.x = Math.cos(t*0.33) * 0.010;
+
+  // clouds drift
+  for(const c of clouds){
+    c.g.position.x = c.baseX + Math.sin(t*c.speed + c.phase) * 1.4;
+    c.g.position.y += Math.sin(t*0.6 + c.phase) * 0.0012;
+  }
+
+  // distant islands bob
+  for(const m of farIslands){
+    m.g.position.y = m.baseY + Math.sin(t*m.speed + m.phase) * 0.55;
+    m.g.rotation.y += 0.0009;
+  }
+
+  // lanterns flicker
+  for(let i=0;i<lanterns.length;i++){
+    lanterns[i].emissiveIntensity = 1.7 + Math.sin(t*3.2 + i*1.7) * 0.55 + Math.sin(t*7.4 + i*0.9) * 0.2;
+  }
+  lanternLight.intensity = 13 + Math.sin(t*3.2) * 2.5;
+
+  // waterfall mist pulses
+  for(let i=0;i<mists.length;i++){
+    const mm = mists[i];
+    const s = 1.0 + Math.sin(t*2.2 + i*1.9) * 0.35;
+    mm.scale.set(s, 0.55*s, s);
+    mm.material.opacity = 0.22 + Math.sin(t*2.2 + i*1.9) * 0.14;
+  }
+  for(let i=0;i<veins.length;i++){
+    veins[i].material = veinMat; // shared
+    veins[i].position.y = -3.30 + Math.sin(t*5 + i*2) * 0.08;
+  }
+
+  // orbit camera
+  const ang = t * 0.085;
+  camera.position.set(Math.sin(ang)*17.5, 6.4 + Math.sin(t*0.24)*0.5, Math.cos(ang)*17.5);
+  camera.lookAt(0, 3.6, 0);
+
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  const w = view.clientWidth, h = view.clientHeight;
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+});
+</script>
+</body>
+</html>

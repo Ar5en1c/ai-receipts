@@ -1,0 +1,1138 @@
+window.__AI_RECEIPTS_DATA__ = {
+  "channel": "@AIReceiptsShow",
+  "channel_url": "https://www.youtube.com/@AIReceiptsShow",
+  "episode_count": 5,
+  "demo_count": 17,
+  "episodes": [
+    {
+      "slug": "inkling2-mini-engine-race-12gb",
+      "title": "Inkling 2 Mini Engine Race on 12 GB (Basalt vs Strata vs llama.cpp)",
+      "short_title": "Engine Race: Basalt vs Strata vs llama.cpp",
+      "date": "2026-12-02",
+      "status": "staged",
+      "youtube_url": "https://www.youtube.com/@AIReceiptsShow",
+      "youtube_id": null,
+      "hardware": "NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM, Blackwell sm_120), 32 GB DDR5 RAM, Windows 11",
+      "tags": [
+        "12GB VRAM",
+        "RTX 5070",
+        "Inkling 2 Mini",
+        "Basalt",
+        "Strata",
+        "llama.cpp",
+        "DSpark",
+        "NVFP4",
+        "Three.js",
+        "Web Configurator"
+      ],
+      "headline": "2.45x faster decode (122.5 vs 50.3 tok/s) and 10.7x faster prefill (5,416 vs 501 tok/s) at 32K context on the same 12 GB RTX 5070.",
+      "summary": "Same RTX 5070 12 GB GPU, same Inkling 2 Mini model, three engines raced head-to-head on speed ladders plus two live visual builds (Pagoda Sky Island 3D and VeloGrid interactive website).",
+      "best_decode_tok_s": 122.5,
+      "best_prefill_tok_s": 5416,
+      "peak_vram_mib": 11527,
+      "commands": [
+        {
+          "label": "Basalt v0.6.2 + DSpark (Winner, 64K NVFP4 KV)",
+          "engine": "Basalt v0.6.2",
+          "model": "Inkling-2-Mini-NVFP4-MX8.basalt (19.6 GB)",
+          "command": "basalt serve Inkling-2-Mini-NVFP4-MX8.basalt --alias inkling-2-mini-basalt --host 127.0.0.1 --port 8096 --max-context 65536 --kv nvfp4 --vram-reserve-mib 512"
+        },
+        {
+          "label": "Basalt v0.6.2 (No Draft, FP8 KV)",
+          "engine": "Basalt v0.6.2",
+          "model": "Inkling-2-Mini-NVFP4-MX8.basalt (19.6 GB)",
+          "command": "basalt serve Inkling-2-Mini-NVFP4-MX8.basalt --alias inkling-2-mini-basalt --host 127.0.0.1 --port 8096 --max-context 65536 --kv fp8 --spec 1"
+        },
+        {
+          "label": "Strata 0.1.72 Tuned vram65 (3.6x 32K Fix)",
+          "engine": "Strata v0.2.24 (strata-inkling 0.1.72)",
+          "model": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (10.64 GiB)",
+          "command": "strata-inkling --serve --native Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --kv auto --vram-experts-gb 6.5 --max-context 131072 --kv-offload off --draft off"
+        },
+        {
+          "label": "llama.cpp b12864 Baseline (128K q8_0 KV)",
+          "engine": "llama.cpp b12864 (CUDA 13.5)",
+          "model": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (10.64 GiB)",
+          "command": "llama-server -m Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --host 127.0.0.1 --port 8096 -c 131072 -fa on -ctk q8_0 -ctv q8_0 --parallel 1 --jinja --n-gpu-layers 99 -ub 256 -ot \"blk\\.([0-5]|1[89]|2[0-3])\\.ffn_.*_exps\\.weight=CPU\""
+        },
+        {
+          "label": "llama.cpp b12864 + pi-adapted LoRA (26.8 MB)",
+          "engine": "llama.cpp b12864 (CUDA 13.5)",
+          "model": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf + Inkling-2-Mini-pi-adapted-lora-F16.gguf",
+          "command": "llama-server -m Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --lora Inkling-2-Mini-pi-adapted-lora-F16.gguf --host 127.0.0.1 --port 8096 -c 131072 -fa on -ctk q8_0 -ctv q8_0 --parallel 1 --jinja --n-gpu-layers 99 -ub 256 -ot \"blk\\.([0-5]|1[89]|2[0-3])\\.ffn_.*_exps\\.weight=CPU\""
+        }
+      ],
+      "scoreboard": [
+        {
+          "arm": "Basalt v0.6.2 + DSpark",
+          "engine": "Basalt v0.6.2",
+          "model": "NVFP4-MX8 (19.6 GB)",
+          "short_tok_s": "111.4",
+          "tok_s_8k": "127.2",
+          "tok_s_32k": "122.5",
+          "ttft_32k": "5.22s (5,416 pp)",
+          "vram": "11,527 MiB",
+          "notes": "Winner: 144.3 peak tok/s, 73% DSpark accept on 3D code, 93.8% GPU expert cache hit"
+        },
+        {
+          "arm": "Basalt v0.6.2 (no draft)",
+          "engine": "Basalt v0.6.2",
+          "model": "NVFP4-MX8 (19.6 GB)",
+          "short_tok_s": "96.4",
+          "tok_s_8k": "95.9",
+          "tok_s_32k": "88.2",
+          "ttft_32k": "5.50s (5,153 pp)",
+          "vram": "11,342 MiB",
+          "notes": "10.1x faster prefill than llama.cpp; 94.3% GPU expert cache hit, 0.0% PCIe stall"
+        },
+        {
+          "arm": "Strata 0.1.72 (vram65 tuned)",
+          "engine": "Strata 0.1.72",
+          "model": "ISTA IQ3_S GGUF",
+          "short_tok_s": "85.1",
+          "tok_s_8k": "79.8",
+          "tok_s_32k": "73.0",
+          "ttft_32k": "30.9s (897 pp)",
+          "vram": "10,554 MiB",
+          "notes": "3.6x 32K fix via --vram-experts-gb 6.5 --kv-offload off; +45% faster decode than llama.cpp"
+        },
+        {
+          "arm": "Strata 0.1.72 (default)",
+          "engine": "Strata 0.1.72",
+          "model": "ISTA IQ3_S GGUF",
+          "short_tok_s": "86.2",
+          "tok_s_8k": "79.6",
+          "tok_s_32k": "20.3",
+          "ttft_32k": "33.7s (822 pp)",
+          "vram": "11,062 MiB",
+          "notes": "32K cliff: packs 2,697/3,072 experts in VRAM, leaving only 7,424 GPU KV tokens"
+        },
+        {
+          "arm": "llama.cpp b12864 baseline",
+          "engine": "llama.cpp b12864",
+          "model": "ISTA IQ3_S GGUF",
+          "short_tok_s": "54.8",
+          "tok_s_8k": "53.2",
+          "tok_s_32k": "50.3",
+          "ttft_32k": "55.3s (501 pp)",
+          "vram": "10,043 MiB",
+          "notes": "Lowest VRAM across 128K; 12/24 layers experts offloaded to CPU"
+        },
+        {
+          "arm": "llama.cpp + pi-adapted LoRA",
+          "engine": "llama.cpp b12864",
+          "model": "ISTA IQ3_S + F16 LoRA",
+          "short_tok_s": "52.0",
+          "tok_s_8k": "50.5",
+          "tok_s_32k": "48.3",
+          "ttft_32k": "56.2s (493 pp)",
+          "vram": "10,093 MiB",
+          "notes": "Loads in 4.1s; ~4% LoRA compute overhead; -27% tokens on Pagoda but cloud clipping drift"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Live Visual Build #1: Pagoda Sky Island 3D (High Effort, Headless Chrome CDP)",
+          "columns": [
+            "Arm",
+            "Wall Time",
+            "Tokens Out",
+            "Sustained Decode",
+            "HTML Size",
+            "Console Errors",
+            "Visual Notes"
+          ],
+          "rows": [
+            [
+              "Basalt v0.6.2 + DSpark",
+              "4.76 min (285.7s)",
+              "33,208",
+              "116.5 tok/s (~145 code, 73% accept)",
+              "24,862 B",
+              "0",
+              "Cleanest framing: golden sun, 5-tier pagoda, lanterns, waterfall, 4 orbiting islands"
+            ],
+            [
+              "Strata 0.1.72 (vram65)",
+              "3.93 min (235.6s)",
+              "18,707",
+              "79.7 tok/s",
+              "23,384 B",
+              "0",
+              "Rich pagoda + mini-pagoda floating island + pines + purple-gold sunset"
+            ],
+            [
+              "llama.cpp + pi-adapted LoRA",
+              "7.11 min (426.5s)",
+              "21,516 (-27%)",
+              "50.6 tok/s",
+              "21,390 B",
+              "0",
+              "Real token cut, but oversized cloud bank clips island base on 3.5-bit base"
+            ],
+            [
+              "llama.cpp baseline (ref)",
+              "8.7-11.8 min (10.25m avg)",
+              "25,213-33,878",
+              "48.9-49.7 tok/s",
+              "20-26 KB",
+              "0",
+              "2.48x slower wall-clock than Basalt on equal ~33K builds"
+            ]
+          ]
+        },
+        {
+          "title": "Live Visual Build #2: VeloGrid Studio Interactive Website (Medium Effort, 60K Cap)",
+          "columns": [
+            "Arm",
+            "Wall Time",
+            "Tokens Out",
+            "Sustained Decode",
+            "HTML Size",
+            "Console Errors",
+            "Peak VRAM"
+          ],
+          "rows": [
+            [
+              "Basalt v0.6.2 + DSpark",
+              "2.70 min (162.2s)",
+              "21,211",
+              "131.3 tok/s",
+              "46,549 B",
+              "0",
+              "11,628 MiB"
+            ],
+            [
+              "Strata 0.1.72 (vram65)",
+              "4.99 min (299.3s)",
+              "23,697",
+              "79.6 tok/s",
+              "46,344 B",
+              "0",
+              "10,330 MiB"
+            ],
+            [
+              "llama.cpp b12864 baseline",
+              "7.98 min (478.5s)",
+              "25,848",
+              "54.2 tok/s",
+              "50,667 B",
+              "0",
+              "9,950 MiB"
+            ]
+          ]
+        }
+      ],
+      "catches_and_fixes": [
+        {
+          "title": "Basalt + DSpark on 32 GB RAM: switch --kv fp8 to --kv nvfp4 --vram-reserve-mib 512",
+          "detail": "Default --kv fp8 + DSpark tripped Basalt's 2048 MiB free-RAM guard on our 32 GB system (1,945 MiB free). Switching to --kv nvfp4 --vram-reserve-mib 512 cleared the guard and unlocked 122.5 tok/s at 32K."
+        },
+        {
+          "title": "Strata 32K Context Cliff: pass --vram-experts-gb 6.5 --kv-offload off",
+          "detail": "Default Strata packed 2,697/3,072 experts into VRAM, leaving only 7,424 GPU KV tokens and spilling KV to host RAM (20.3 tok/s at 32K). Capping expert VRAM at 6.5 GB and disabling KV offload jumped 32K decode 3.6x to 73.0 tok/s."
+        },
+        {
+          "title": "RightNow-Mini 729.6 tok/s audit",
+          "detail": "RightNowAI/RightNow-Mini requires vLLM Docker + 20.19 GB safetensors + DFlash2 in VRAM. Verified incompatible with 12 GB consumer cards."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Basalt (MIT)",
+          "url": "https://github.com/jesdga95/basalt"
+        },
+        {
+          "label": "Inkling-2-Mini-Basalt Pack",
+          "url": "https://huggingface.co/jesdga/Inkling-2-Mini-Basalt"
+        },
+        {
+          "label": "Strata (MIT)",
+          "url": "https://github.com/Niko1221/Strata"
+        },
+        {
+          "label": "ISTA-DASLab GSQ-RCO GGUF",
+          "url": "https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF"
+        },
+        {
+          "label": "llama.cpp",
+          "url": "https://github.com/ggml-org/llama.cpp"
+        },
+        {
+          "label": "pi-adapted LoRA",
+          "url": "https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted-GGUF"
+        }
+      ],
+      "demos": [
+        {
+          "title": "Pagoda Sky Island 3D (Basalt + DSpark)",
+          "file": "basalt_dspark_pagoda.html",
+          "kind": "3D Scene",
+          "engine": "Basalt v0.6.2 + DSpark",
+          "metrics": "4.76 min | 33,208 tok | 116.5 tok/s | 0 errors",
+          "notes": "Cleanest framing: golden sun, 5-tier upturned pagoda, lanterns, waterfall, 4 orbiting islands."
+        },
+        {
+          "title": "Pagoda Sky Island 3D (Strata vram65)",
+          "file": "strata_vram65_pagoda.html",
+          "kind": "3D Scene",
+          "engine": "Strata 0.1.72 (vram65)",
+          "metrics": "3.93 min | 18,707 tok | 79.7 tok/s | 0 errors",
+          "notes": "Rich pagoda plus secondary mini-pagoda floating island and purple-gold sunset."
+        },
+        {
+          "title": "Pagoda Sky Island 3D (llama.cpp + pi-adapted LoRA)",
+          "file": "llamacpp_pi_lora_pagoda.html",
+          "kind": "3D Scene",
+          "engine": "llama.cpp b12864 + pi-adapted LoRA",
+          "metrics": "7.11 min | 21,516 tok | 50.6 tok/s | 0 errors",
+          "notes": "27% fewer tokens, shows cloud-bank visual drift clipping lower pagoda tiers."
+        },
+        {
+          "title": "VeloGrid Studio Website (Basalt + DSpark, Medium)",
+          "file": "basalt_dspark_website_m.html",
+          "kind": "Interactive Web",
+          "engine": "Basalt v0.6.2 + DSpark",
+          "metrics": "2.70 min | 21,211 tok | 131.3 tok/s | 0 errors",
+          "notes": "2.95x faster wall-clock than llama.cpp; warm editorial hero, live SVG bike configurator, filters, modal."
+        },
+        {
+          "title": "VeloGrid Studio Website (Strata vram65, Medium)",
+          "file": "strata_vram65_website_m.html",
+          "kind": "Interactive Web",
+          "engine": "Strata 0.1.72 (vram65)",
+          "metrics": "4.99 min | 23,697 tok | 79.6 tok/s | 0 errors",
+          "notes": "1.60x faster wall-clock than llama.cpp on the exact same IQ3_S GGUF."
+        },
+        {
+          "title": "VeloGrid Studio Website (Strata vram65, High 66KB)",
+          "file": "strata_vram65_website.html",
+          "kind": "Interactive Web",
+          "engine": "Strata 0.1.72 (vram65)",
+          "metrics": "7.63 min | 35,527 tok | 77.8 tok/s | 0 errors",
+          "notes": "1,186-line single-shot high-effort build with cleanest SVG bike frame."
+        },
+        {
+          "title": "VeloGrid Studio Website (llama.cpp b12864, Medium)",
+          "file": "llamacpp_ista_website_m.html",
+          "kind": "Interactive Web",
+          "engine": "llama.cpp b12864",
+          "metrics": "7.98 min | 25,848 tok | 54.2 tok/s | 0 errors",
+          "notes": "Dark-mode stealth industrial layout, lowest VRAM (9,950 MiB)."
+        }
+      ]
+    },
+    {
+      "slug": "cortheon-v2-12gb",
+      "title": "Cortheon v2 on 12 GB: 2-Bit Local Model From 26.7% to 80.0% on AIME 2025",
+      "short_title": "Cortheon v2: 26.7% to 80.0% on 2-Bit Math",
+      "date": "2026-12-01",
+      "status": "published",
+      "youtube_url": "https://youtu.be/p1F9Mg2RPeE",
+      "youtube_id": "p1F9Mg2RPeE",
+      "hardware": "NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), Windows 11",
+      "tags": [
+        "12GB VRAM",
+        "RTX 5070",
+        "Cortheon v2",
+        "Qwen 3.8 27B",
+        "IQ2_S",
+        "AIME 2025",
+        "llama.cpp",
+        "Windows Sandbox"
+      ],
+      "headline": "Turns frozen 2-bit Qwen3.8-27B-UD-IQ2_S from 4/15 (26.7%) to 12/15 (80.0%, McNemar p = 0.00781) on AIME 2025 Part I, at a 4.62x latency cost.",
+      "summary": "Independent Windows 11 + RTX 5070 12 GB + llama-server b12864 verification of ashhart/Cortheon v2 on MathArena AIME 2025 Part I, cortheon showdown, PR #13 reasoning_budget_tokens, and native Windows sandbox security.",
+      "best_decode_tok_s": 51.8,
+      "best_prefill_tok_s": null,
+      "peak_vram_mib": 10307,
+      "commands": [
+        {
+          "label": "llama.cpp b12864 (4 Parallel Slots x 8K ctx for Cortheon B=4)",
+          "engine": "llama.cpp b12864 (CUDA 13.5)",
+          "model": "Qwen3.8-27B-UD-IQ2_S.gguf (7.84 GB)",
+          "command": "llama-server -m Qwen3.8-27B-UD-IQ2_S.gguf -ngl 99 -c 32768 -np 4 -fa on -ctk q8_0 -ctv q8_0 --reasoning-budget -1"
+        }
+      ],
+      "scoreboard": [
+        {
+          "arm": "Cortheon v2 (ReasonForge W1+W2)",
+          "engine": "llama.cpp b12864 (np=4)",
+          "model": "Qwen3.8-27B-UD-IQ2_S",
+          "short_tok_s": "32.3/slot (~129 agg)",
+          "tok_s_8k": "12/15 AIME (80.0%)",
+          "tok_s_32k": "363.0s avg/prob",
+          "ttft_32k": "33,078 tok avg",
+          "vram": "9,973-10,307 MiB",
+          "notes": "+8/-0 vs Vanilla (p=0.00781), +6/-0 vs Maj@4 (p=0.03125), 6/9 on hardest #7-#15"
+        },
+        {
+          "arm": "Maj@4 Parallel Prose Voting",
+          "engine": "llama.cpp b12864 (np=4)",
+          "model": "Qwen3.8-27B-UD-IQ2_S",
+          "short_tok_s": "32.3/slot",
+          "tok_s_8k": "6/15 AIME (40.0%)",
+          "tok_s_32k": "81.4s avg/prob",
+          "ttft_32k": "8,972 tok avg",
+          "vram": "9,973-10,307 MiB",
+          "notes": "+3/-1 vs Vanilla (p=0.625 ns), 0/9 on hardest half #7-#15"
+        },
+        {
+          "arm": "Vanilla Single Prose Call",
+          "engine": "llama.cpp b12864",
+          "model": "Qwen3.8-27B-UD-IQ2_S",
+          "short_tok_s": "51.8 (1-slot)",
+          "tok_s_8k": "4/15 AIME (26.7%)",
+          "tok_s_32k": "78.5s avg/prob",
+          "ttft_32k": "4,160 tok avg",
+          "vram": "9,973-10,307 MiB",
+          "notes": "Baseline: 1/9 on hardest half #7-#15"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Official MathArena/aime_2025 Part I Summary (15/15 Paired Problems)",
+          "columns": [
+            "Arm",
+            "Accuracy [95% Wilson CI]",
+            "Avg Wall",
+            "Avg Calls",
+            "Avg Tokens",
+            "Total Wall",
+            "McNemar p"
+          ],
+          "rows": [
+            [
+              "vanilla_b1 (tb=1500)",
+              "4/15 (26.7%) [10.9, 52.0]",
+              "78.5 s",
+              "1.00",
+              "4,160",
+              "19.6 min",
+              "Baseline"
+            ],
+            [
+              "maj4_prose (B=4)",
+              "6/15 (40.0%) [19.8, 64.2]",
+              "81.4 s",
+              "4.00",
+              "8,972",
+              "20.3 min",
+              "0.6250 vs Vanilla"
+            ],
+            [
+              "cortheon_full (Wave 1+2)",
+              "12/15 (80.0%) [54.8, 93.0]",
+              "363.0 s",
+              "9.53",
+              "33,078",
+              "90.7 min",
+              "0.00781 vs Vanilla / 0.03125 vs Maj@4"
+            ]
+          ]
+        },
+        {
+          "title": "Live cortheon showdown (3 Built-In Knockout Duels)",
+          "columns": [
+            "Duel",
+            "Vanilla (Qwen3.8-27B-UD-IQ2_S)",
+            "Cortheon v2 (B=4, Same Weights)"
+          ],
+          "rows": [
+            [
+              "1. Automaton Combinatorics (L=14)",
+              "FAIL (1773, 34.6 s)",
+              "PASS (54662, 52.1 s)"
+            ],
+            [
+              "2. Weighted Constrained 4-Coloring",
+              "FAIL (82, 40.0 s)",
+              "PASS (88, 39.0 s)"
+            ],
+            [
+              "3. Exact Rational Parser",
+              "PASS (45.8 s)",
+              "PASS (204.6 s)"
+            ],
+            [
+              "Total",
+              "1/3 (120.4 s)",
+              "3/3 (295.7 s)"
+            ]
+          ]
+        }
+      ],
+      "catches_and_fixes": [
+        {
+          "title": "4.62x Latency and 7.95x Token Tax",
+          "detail": "Cortheon averaged 363.0 s, 33,078 tokens, and 9.53 LLM calls per problem, including a 17.1-min (1,023.5 s, 20 calls, 91,005 tok) failure spiral on AIME25_11."
+        },
+        {
+          "title": "Zero OS Sandbox on Native Windows (commit 193971e)",
+          "detail": "Stock sandbox_backend() reported POSIX rlimit on Windows where Python's resource module does not exist. Sandboxed scripts read ~/.gitconfig (237 bytes), wrote outside tempdir, and bound TCP sockets once SYSTEMROOT was restored. Run inside WSL2 with bwrap or Docker."
+        },
+        {
+          "title": "Stock Windows Timeout Crash (flash_forge/sandbox.py:99,413)",
+          "detail": "Stock timeout cleanup calls Unix os.killpg(proc.pid, signal.SIGKILL) inside except OSError:, raising AttributeError on Windows and crashing TemporaryDirectory cleanup with WinError 32. Changing both blocks to except (AttributeError, OSError): proc.kill() fixes timeouts."
+        }
+      ],
+      "sources": [
+        {
+          "label": "ashhart/Cortheon (MIT, commit 193971e)",
+          "url": "https://github.com/ashhart/Cortheon"
+        },
+        {
+          "label": "YouTube Episode",
+          "url": "https://youtu.be/p1F9Mg2RPeE"
+        }
+      ],
+      "demos": []
+    },
+    {
+      "slug": "caveling-2-mini-12gb",
+      "title": "Caveling 2 Mini 3-Bit Surgical Graft on 12 GB (50.8 Min Faster on MiniLisp)",
+      "short_title": "Caveling 2 Mini: 168-Layer Graft on 12 GB",
+      "date": "2026-12-01",
+      "status": "published",
+      "youtube_url": "https://youtu.be/BmXTF40eCSE",
+      "youtube_id": "BmXTF40eCSE",
+      "hardware": "NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB RAM, Windows 11",
+      "tags": [
+        "12GB VRAM",
+        "RTX 5070",
+        "Caveling 2 Mini",
+        "Inkling 2 Mini",
+        "llama.cpp",
+        "128K Context",
+        "Three.js",
+        "MiniLisp"
+      ],
+      "headline": "Half the thinking tokens (41-70% reduction), 57/57 on MiniLisp 50.8 min faster, and 6/6 solvable ARC logic at full 128K context on 12 GB.",
+      "summary": "Head-to-head test of jimbothigpen's 10.87 GB 168-layer Caveling-GSQ-RCO-IQ3_XXS-attnQ8_0 surgical GGUF splice against ISTA 3.5-bit IQ3_S on mainline llama.cpp b12864 at 128K context.",
+      "best_decode_tok_s": 53.28,
+      "best_prefill_tok_s": 547.4,
+      "peak_vram_mib": 9790,
+      "commands": [
+        {
+          "label": "Caveling 2 Mini IQ3_XXS-attnQ8_0 (128K, Loop Layers on GPU)",
+          "engine": "llama.cpp b12864 (CUDA 13.5, inkling2_loop)",
+          "model": "Inkling-2-Mini-Caveling-GSQ-RCO-IQ3_XXS-attnQ8_0.gguf (10.87 GB)",
+          "command": "llama-server -m Inkling-2-Mini-Caveling-GSQ-RCO-IQ3_XXS-attnQ8_0.gguf --jinja -fa on -ctk q8_0 -ctv q8_0 --parallel 1 --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --n-gpu-layers 99 --ctx-size 131072 -ub 256 -ot \"blk\\.([0-5]|1[89]|2[0-3])\\.ffn_.*_exps\\.weight=CPU\""
+        },
+        {
+          "label": "Baseline ISTA 3.5-bit IQ3_S (128K, Identical Flags)",
+          "engine": "llama.cpp b12864 (CUDA 13.5, inkling2_loop)",
+          "model": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (11.43 GB)",
+          "command": "llama-server -m Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --jinja -fa on -ctk q8_0 -ctv q8_0 --parallel 1 --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --n-gpu-layers 99 --ctx-size 131072 -ub 256 -ot \"blk\\.([0-5]|1[89]|2[0-3])\\.ffn_.*_exps\\.weight=CPU\""
+        }
+      ],
+      "scoreboard": [
+        {
+          "arm": "Caveling IQ3_XXS-attnQ8_0",
+          "engine": "llama.cpp b12864",
+          "model": "10.87 GB (168 Q8_0/BF16 attn)",
+          "short_tok_s": "53.28",
+          "tok_s_8k": "51.17",
+          "tok_s_32k": "47.57",
+          "ttft_32k": "539.4 tok/s pp",
+          "vram": "9,790 MiB",
+          "notes": "128K clean (2,220 MiB free); 57/57 MiniLisp in 72.2 min (-41.7% tok)"
+        },
+        {
+          "arm": "ISTA GSQ-RCO IQ3_S",
+          "engine": "llama.cpp b12864",
+          "model": "11.43 GB (base attn)",
+          "short_tok_s": "54.52",
+          "tok_s_8k": "52.77",
+          "tok_s_32k": "49.48",
+          "ttft_32k": "506.7 tok/s pp",
+          "vram": "9,510 MiB",
+          "notes": "128K clean (1,948 MiB free); 57/57 MiniLisp in 123.0 min; richer 3D Pagoda visuals"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Real-World Task Comparison (Same 128K Window, Same Engine)",
+          "columns": [
+            "Benchmark",
+            "ISTA 3.5-bit Baseline",
+            "Caveling IQ3_XXS-attnQ8_0",
+            "Delta"
+          ],
+          "rows": [
+            [
+              "Pagoda Sky Island 3D",
+              "8.7 min (14,407 think tok)",
+              "4.6 min (6,451 think tok, 219 meshes)",
+              "1.89x faster (-55.2% think tok), simpler scene"
+            ],
+            [
+              "Harbor Cup 3D Kart",
+              "15.3 min R1 (29,553 think tok) / 23.6 min R2",
+              "9.5 min total (5,093 think tok, 38-96 km/h)",
+              "-82.8% think tok vs R1, 2.48x faster vs R2"
+            ],
+            [
+              "2-Round Scheduler Debug (14 tests)",
+              "12.6 min (0/14 -> 14/14, 35,103 think tok)",
+              "4.8 min (13/14 -> 14/14, 10,667 think tok)",
+              "2.65x faster (-69.6% think tok)"
+            ],
+            [
+              "3-Seed ARC Grid Logic (6 solvable)",
+              "5/6 pass (45,374 think tok, 873.8s)",
+              "6/6 pass (30,157 think tok, 586.9s)",
+              "+1 pass, -33.6% think tok"
+            ],
+            [
+              "MiniLisp 57-Test Compiler Suite",
+              "57/57 in 123.0 min (355,050 tok)",
+              "57/57 in 72.2 min (207,151 tok)",
+              "50.8 min faster (-41.7% total tok)"
+            ]
+          ]
+        },
+        {
+          "title": "12 GB VRAM Context Ladder (Caveling IQ3_XXS-attnQ8_0)",
+          "columns": [
+            "Context",
+            "Load Time",
+            "nvidia-smi Used",
+            "Free VRAM",
+            "Short Decode",
+            "Fits 12 GB?"
+          ],
+          "rows": [
+            [
+              "8K",
+              "5.1 s",
+              "7,198 MiB",
+              "4,746 MiB",
+              "51.12 tok/s",
+              "YES"
+            ],
+            [
+              "32K",
+              "3.5 s",
+              "7,642 MiB",
+              "4,302 MiB",
+              "50.62 tok/s",
+              "YES"
+            ],
+            [
+              "64K",
+              "3.5 s",
+              "8,284 MiB",
+              "3,660 MiB",
+              "52.15 tok/s",
+              "YES"
+            ],
+            [
+              "128K",
+              "3.5 s",
+              "9,724 MiB",
+              "2,220 MiB",
+              "51.92 tok/s",
+              "YES (128K clean)"
+            ]
+          ]
+        }
+      ],
+      "catches_and_fixes": [
+        {
+          "title": "Unsolvable spirals are not cured",
+          "detail": "On arc_gravity_swap (above both models' ceiling), Caveling still burned all 11,998 thinking tokens across all 3 seeds (0/3), tying ISTA (0/3)."
+        },
+        {
+          "title": "Visual polish trade-off on 3D scenes",
+          "detail": "ISTA 3.5-bit Pagoda looks visibly richer (deeper sunset sky, dark-eave tower, waterfall), whereas Caveling builds simpler scenes in roughly half the wall time."
+        },
+        {
+          "title": "+250 MiB VRAM for Q8_0/BF16 attention tensors",
+          "detail": "Keeping all 168 attention tensors at Q8_0/BF16 adds ~250 MiB VRAM at 128K (9,724 vs 9,474 MiB) and ~1.5 tok/s lower raw decode, in exchange for 41-70% fewer thinking tokens."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Surgical 3-bit GGUF Graft",
+          "url": "https://huggingface.co/jimbothigpen/Inkling-2-Mini-Caveling-GSQ-RCO-GGUF"
+        },
+        {
+          "label": "Original Caveling 2 Mini",
+          "url": "https://huggingface.co/caveman-so/caveling-2-mini"
+        },
+        {
+          "label": "YouTube Episode",
+          "url": "https://youtu.be/BmXTF40eCSE"
+        }
+      ],
+      "demos": [
+        {
+          "title": "Harbor Cup 3D Kart (Caveling R1 + 1-Line Fix)",
+          "file": "cav_kart_r1_fix.html",
+          "kind": "3D Game",
+          "engine": "llama.cpp b12864",
+          "metrics": "9.5 min total | 5,093 think tok | 0 errors | up to 96 km/h",
+          "notes": "Playable Three.js kart racer with WASD/arrow controls, boost, and 3-lap counter."
+        },
+        {
+          "title": "Pagoda Sky Island 3D (Caveling 1-Shot)",
+          "file": "cav_pagoda_r1.html",
+          "kind": "3D Scene",
+          "engine": "llama.cpp b12864",
+          "metrics": "4.6 min | 6,451 think tok | 219 meshes | 0 errors",
+          "notes": "1-shot floating sky island with pagoda and orbiting scene controls."
+        }
+      ]
+    },
+    {
+      "slug": "inkling2-mini-ista-12gb",
+      "title": "Inkling 2 Mini at 3.5 Bits on 12 GB (ISTA-DASLab GSQ-RCO vs Unsloth 3-Bit)",
+      "short_title": "ISTA 3.5-Bit GSQ-RCO vs Unsloth 3-Bit on 12 GB",
+      "date": "2026-11-30",
+      "status": "published",
+      "youtube_url": "https://youtu.be/NcEcRrpAFfk",
+      "youtube_id": "NcEcRrpAFfk",
+      "hardware": "NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB system RAM, Windows 11",
+      "tags": [
+        "12GB VRAM",
+        "RTX 5070",
+        "Inkling 2 Mini",
+        "ISTA-DASLab",
+        "GSQ-RCO",
+        "IQ3_S",
+        "llama.cpp",
+        "128K Context",
+        "MiniLisp",
+        "Three.js"
+      ],
+      "headline": "Mainline b12864 + ISTA 3.5-bit cuts the CUDA compute buffer 5.9x, unlocking full 128K context, +26% faster decode, and 57/57 on MiniLisp.",
+      "summary": "Head-to-head comparison of ISTA-DASLab's 3.5-bit Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (11.43 GB, inkling2_loop) on mainline llama.cpp b12864 vs Unsloth UD-IQ3_XXS (11.66 GB) on b12588.",
+      "best_decode_tok_s": 54.52,
+      "best_prefill_tok_s": 527.61,
+      "peak_vram_mib": 9510,
+      "commands": [
+        {
+          "label": "New ISTA 3.5-bit IQ3_S (Mainline b12864, 128K Context)",
+          "engine": "llama.cpp b12864 (CUDA 13.5, inkling2_loop)",
+          "model": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (11.43 GB)",
+          "command": "llama-server -m Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --jinja -fa on -ctk q8_0 -ctv q8_0 --parallel 1 --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --n-gpu-layers 99 --ctx-size 131072 -ot \"blk\\.[0-5]\\.ffn_.*_exps\\.weight=CPU,blk\\.(1[89]|2[0-3])\\.ffn_.*_exps\\.weight=CPU\" -ub 256"
+        },
+        {
+          "label": "Old Unsloth 3-bit UD-IQ3_XXS (Unsloth b12588, 64K Max)",
+          "engine": "llama.cpp Unsloth b12588 (inkling2)",
+          "model": "Inkling-2-Mini-UD-IQ3_XXS.gguf (11.66 GB)",
+          "command": "llama-server -m Inkling-2-Mini-UD-IQ3_XXS.gguf --jinja -fa on -ctk q8_0 -ctv q8_0 --parallel 1 --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --n-gpu-layers 99 --ctx-size 65536 -ot \"blk\\.[0-5]\\.ffn_.*_exps\\.weight=CPU,blk\\.(1[89]|2[0-3])\\.ffn_.*_exps\\.weight=CPU\" -ub 256"
+        }
+      ],
+      "scoreboard": [
+        {
+          "arm": "ISTA 3.5-bit IQ3_S (128K)",
+          "engine": "llama.cpp b12864",
+          "model": "11.43 GB (inkling2_loop)",
+          "short_tok_s": "54.52",
+          "tok_s_8k": "52.77",
+          "tok_s_32k": "49.48",
+          "ttft_32k": "506.68 tok/s pp",
+          "vram": "9,510 MiB",
+          "notes": "5.9x smaller CUDA compute buffer (574 vs 3,368 MiB at 64K); 57/57 MiniLisp in 123.0 min"
+        },
+        {
+          "arm": "Unsloth 3-bit IQ3_XXS (64K)",
+          "engine": "Unsloth b12588",
+          "model": "11.66 GB (inkling2)",
+          "short_tok_s": "43.54",
+          "tok_s_8k": "41.68",
+          "tok_s_32k": "39.30",
+          "ttft_32k": "432.43 tok/s pp",
+          "vram": "11,106 MiB",
+          "notes": "Spills past 64K; 56/57 MiniLisp in 161.1 min; kart builds hit 64K context wall"
+        }
+      ],
+      "tables": [
+        {
+          "title": "3D Builds in Llama Chat (High Effort, 2 Runs Per Prompt Per File)",
+          "columns": [
+            "Build",
+            "Arm",
+            "Rounds",
+            "Wall Time",
+            "Tokens Out",
+            "Decode tok/s",
+            "Peak VRAM",
+            "Result"
+          ],
+          "rows": [
+            [
+              "ista_kart_r1",
+              "New ista_128k",
+              "1",
+              "15.3 min",
+              "43,454",
+              "48.40",
+              "9,729 MiB",
+              "Clean pass, moved (1-shot, 0 errors, 151 meshes)"
+            ],
+            [
+              "ista_kart_r2",
+              "New ista_128k",
+              "2 (1 fix)",
+              "23.6 min",
+              "62,361",
+              "48.85",
+              "10,285 MiB",
+              "Clean pass, moved (0 errors after fix, 215 meshes)"
+            ],
+            [
+              "ista_pagoda_r1",
+              "New ista_128k",
+              "1",
+              "8.7 min",
+              "25,213",
+              "49.68",
+              "9,750 MiB",
+              "Clean pass (1-shot, 0 errors)"
+            ],
+            [
+              "ista_pagoda_r2",
+              "New ista_128k",
+              "1",
+              "11.8 min",
+              "33,878",
+              "48.88",
+              "9,849 MiB",
+              "Clean pass (1-shot, 0 errors, 295 meshes)"
+            ],
+            [
+              "iq3_kart_r1",
+              "Old iq3_64k",
+              "1 (64K wall)",
+              "28.3 min",
+              "64,607",
+              "38.45",
+              "11,261 MiB",
+              "Incomplete (cut off mid-HTML at 65,536 n_ctx)"
+            ],
+            [
+              "iq3_pagoda_r2",
+              "Old iq3_64k",
+              "1",
+              "22.6 min",
+              "52,236",
+              "39.01",
+              "11,361 MiB",
+              "Clean pass (0 errors, 351 meshes)"
+            ]
+          ]
+        },
+        {
+          "title": "MiniLisp 57-Hidden-Test Compiler Suite",
+          "columns": [
+            "Metric",
+            "New ista_128k (b12864)",
+            "Old iq3_64k (b12588)"
+          ],
+          "rows": [
+            [
+              "Hidden tests passed",
+              "57 / 57 (100%)",
+              "56 / 57 (Stage 5: 7/8)"
+            ],
+            [
+              "Wall time",
+              "123.0 min (-23.7%)",
+              "161.1 min"
+            ],
+            [
+              "Tokens out",
+              "355,050",
+              "367,946"
+            ],
+            [
+              "Peak VRAM",
+              "9,644 MiB (-2.22 GB)",
+              "11,866 MiB"
+            ]
+          ]
+        }
+      ],
+      "catches_and_fixes": [
+        {
+          "title": "Engine Split Between Old and New GGUFs",
+          "detail": "Old Inkling-2-Mini-UD-IQ3_XXS.gguf uses pre-merge inkling2 (48-block) and fails on mainline b12864 (tensor blk.24.attn_q.weight not found). New ISTA IQ3_S uses inkling2_loop (24-block) and fails on Unsloth b12588 (unknown model architecture inkling2_loop)."
+        }
+      ],
+      "sources": [
+        {
+          "label": "ISTA-DASLab 3.5-bit GSQ-RCO GGUF",
+          "url": "https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF"
+        },
+        {
+          "label": "Unsloth UD-IQ3_XXS GGUF",
+          "url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF"
+        },
+        {
+          "label": "Inkling 2 Mini Base Model",
+          "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini"
+        },
+        {
+          "label": "YouTube Episode",
+          "url": "https://youtu.be/NcEcRrpAFfk"
+        }
+      ],
+      "demos": [
+        {
+          "title": "Harbor Cup 3D Kart (ISTA 128K R1, 1-Shot)",
+          "file": "ista_kart_r1.html",
+          "kind": "3D Game",
+          "engine": "llama.cpp b12864",
+          "metrics": "15.3 min | 43,454 tok | 48.40 tok/s | 151 meshes | 0 errors",
+          "notes": "1-shot playable Three.js kart racer."
+        },
+        {
+          "title": "Harbor Cup 3D Kart (ISTA 128K R2, Fixed)",
+          "file": "ista_kart_r2_fix.html",
+          "kind": "3D Game",
+          "engine": "llama.cpp b12864",
+          "metrics": "23.6 min | 62,361 tok | 48.85 tok/s | 215 meshes | 0 errors",
+          "notes": "Fixed in-context inside 128K window where 64K old file clipped."
+        },
+        {
+          "title": "Pagoda Sky Island 3D (ISTA 3.5-bit R2)",
+          "file": "ista_pagoda_r2.html",
+          "kind": "3D Scene",
+          "engine": "llama.cpp b12864",
+          "metrics": "11.8 min | 33,878 tok | 48.88 tok/s | 295 meshes | 0 errors",
+          "notes": "Rich sunset sky, dark-eave pagoda, clouds, and waterfall."
+        },
+        {
+          "title": "Pagoda Sky Island 3D (Unsloth 3-bit R2)",
+          "file": "iq3_pagoda_r2.html",
+          "kind": "3D Scene",
+          "engine": "Unsloth llama.cpp b12588",
+          "metrics": "22.6 min | 52,236 tok | 39.01 tok/s | 351 meshes | 0 errors",
+          "notes": "Dense 351-mesh baseline build on old 3-bit file."
+        }
+      ]
+    },
+    {
+      "slug": "bonsai25-27b-12gb",
+      "title": "Ternary Bonsai 2.5 27B on 12 GB (6.23 GB File, MTP 1.68x Speedup, Driven Karts)",
+      "short_title": "Bonsai 2.5 27B: 6 GB Model + MTP on 12 GB",
+      "date": "2026-11-25",
+      "status": "published",
+      "youtube_url": "https://youtu.be/dr2iaJgpcEk",
+      "youtube_id": "dr2iaJgpcEk",
+      "hardware": "NVIDIA GeForce RTX 5070 12 GB, i7-14700KF, 32 GB DDR5, Windows 11",
+      "tags": [
+        "12GB VRAM",
+        "RTX 5070",
+        "Bonsai 2.5 27B",
+        "Ternary LLM",
+        "PrismML",
+        "MTP Speculative",
+        "Claude Code",
+        "Three.js"
+      ],
+      "headline": "119.1 tok/s at 8K and 98.0 tok/s at 32K (1.53x to 1.68x MTP speedup) in 10.08 GB VRAM, plus 21/21 Claude Code unit tests.",
+      "summary": "Standalone RTX 5070 12 GB test of PrismML Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf (6.23 GB) on prism-b12178-03ec600 vs stock llama.cpp b12530, including Claude Code, 4-slot swarm, and driven 3D kart pages.",
+      "best_decode_tok_s": 119.1,
+      "best_prefill_tok_s": 1306,
+      "peak_vram_mib": 10077,
+      "commands": [
+        {
+          "label": "PrismML Fork prism-b12178 + MTP Draft Head (64K, f16/q8 KV)",
+          "engine": "PrismML llama.cpp fork (prism-b12178-03ec600, CUDA 13.3)",
+          "model": "Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf (6.23 GB)",
+          "command": "llama-server -m Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf --host 127.0.0.1 --port 8091 --jinja -ngl 99 -fa on -c 65536 -np 1 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --spec-type draft-mtp --spec-draft-n-min 0 --spec-draft-n-max 3 --spec-draft-p-min 0.1"
+        },
+        {
+          "label": "Stock llama.cpp b12530 + Q2_0 (Reference)",
+          "engine": "llama.cpp b12530",
+          "model": "Ternary-Bonsai-2.5-27B-Q2_0.gguf (7.67 GB)",
+          "command": "llama-server -m Ternary-Bonsai-2.5-27B-Q2_0.gguf --jinja -ngl 99 -fa on -c 65536 -np 1 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0"
+        }
+      ],
+      "scoreboard": [
+        {
+          "arm": "PrismML Fork + MTP on (40K f16 KV)",
+          "engine": "prism-b12178",
+          "model": "PTQ1_0-mtp (6.23 GB)",
+          "short_tok_s": "117.0",
+          "tok_s_8k": "119.1",
+          "tok_s_32k": "98.0",
+          "ttft_32k": "1,181 tok/s pp",
+          "vram": "10,077 MiB",
+          "notes": "1.53x-1.68x MTP speedup (268 MiB shared); 134.0 code card, 100.3 build card"
+        },
+        {
+          "arm": "PrismML Fork, MTP off (40K f16 KV)",
+          "engine": "prism-b12178",
+          "model": "PTQ1_0-mtp (6.23 GB)",
+          "short_tok_s": "76.4",
+          "tok_s_8k": "70.7",
+          "tok_s_32k": "58.7",
+          "ttft_32k": "1,240 tok/s pp",
+          "vram": "9,102 MiB",
+          "notes": "160 MiB shared GPU memory; faster short prefill than MTP on (391 vs 248 tok/s)"
+        },
+        {
+          "arm": "PrismML Fork, MTP off (40K Q8 KV)",
+          "engine": "prism-b12178",
+          "model": "PTQ1_0-mtp (6.23 GB)",
+          "short_tok_s": "71.1",
+          "tok_s_8k": "71.8",
+          "tok_s_32k": "61.1",
+          "ttft_32k": "-",
+          "vram": "-",
+          "notes": "1.28x-1.44x faster than stock llama.cpp Q2_0; 160 MiB shared"
+        },
+        {
+          "arm": "Stock llama.cpp b12530 (40K Q8 KV)",
+          "engine": "llama.cpp b12530",
+          "model": "Q2_0 (7.67 GB)",
+          "short_tok_s": "55.7",
+          "tok_s_8k": "52.7",
+          "tok_s_32k": "42.5",
+          "ttft_32k": "-",
+          "vram": "-",
+          "notes": "224 MiB shared; 1.4 GB larger file than PTQ1_0"
+        }
+      ],
+      "tables": [
+        {
+          "title": "4-Slot Swarm Throughput (196,608 Shared Window = 48K/slot, 4-bit KV, Medium Effort)",
+          "columns": [
+            "Slots",
+            "MTP On (agg / per-slot tok/s)",
+            "MTP Off (agg / per-slot tok/s)"
+          ],
+          "rows": [
+            [
+              "1",
+              "156.8 / 168.5",
+              "79.3 / 81.3"
+            ],
+            [
+              "2",
+              "154.1 / 85.1",
+              "137.4 / 72.2"
+            ],
+            [
+              "4",
+              "214.0 / 64.2",
+              "221.4 / 60.0"
+            ],
+            [
+              "8",
+              "INVALID (24.1 / 3.5, 2,676 MiB shared spill)",
+              "225.0 / 30.7"
+            ]
+          ]
+        },
+        {
+          "title": "Claude Code & Driven 3D Builds",
+          "columns": [
+            "Task",
+            "Result",
+            "Wall Time / Notes"
+          ],
+          "rows": [
+            [
+              "Claude Code todo (empty sandbox)",
+              "21/21 unittest PASS",
+              "2.3 min (Write 2, Bash 3)"
+            ],
+            [
+              "Claude Code fixbug (shop.py)",
+              "8/8 unittest PASS",
+              "1.0 min"
+            ],
+            [
+              "Cherry Island 3D (default)",
+              "Works 1-shot",
+              "5.8 min, 42,207 tok, Judge 11/12"
+            ],
+            [
+              "Pagoda Island 3D (default)",
+              "Works 1-shot",
+              "8.4 min, 58,862 tok, Judge 6/12"
+            ],
+            [
+              "Kart 3D (1 chat, medium, 1 fix)",
+              "Drives 94-130 km/h",
+              "8.0 min, 53,835 tok, Judge 9/12"
+            ],
+            [
+              "Kart 3D (Best of 4, a3)",
+              "Drives up to 130 km/h",
+              "14.9 min all 4 (a3 Judge 7/12)"
+            ]
+          ]
+        }
+      ],
+      "catches_and_fixes": [
+        {
+          "title": "Chat-page get_datetime stall",
+          "detail": "After long thinking in Llama Chat, the model occasionally emitted a get_datetime tool call and paused waiting for user Allow once / Deny. Clicking Allow ran the tool but left the chat idle until the user sent the next message."
+        },
+        {
+          "title": "MTP slows short prefill and spills at 8 slots / 64K f16 KV",
+          "detail": "MTP draft head reduced short prefill (248 vs 391 tok/s) and spilled at 64K f16 KV (380 MiB shared) or 8 parallel slots (2,676 MiB shared). Use 4-bit or 8-bit KV for 64K+ windows."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Ternary-Bonsai-2.5-27B-GGUF",
+          "url": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF"
+        },
+        {
+          "label": "PrismML llama.cpp release (prism-b12178-03ec600)",
+          "url": "https://github.com/PrismML-Eng/llama.cpp/releases/tag/prism-b12178-03ec600"
+        },
+        {
+          "label": "Bonsai-demo repo",
+          "url": "https://github.com/PrismML-Eng/Bonsai-demo"
+        },
+        {
+          "label": "3-Way Follow-up Video (Inkling vs Bonsai vs Saluki)",
+          "url": "https://youtu.be/dr2iaJgpcEk"
+        }
+      ],
+      "demos": [
+        {
+          "title": "Cherry Blossom Sky Island 3D (1-Shot)",
+          "file": "bonsai_cherry_try.html",
+          "kind": "3D Scene",
+          "engine": "PrismML prism-b12178",
+          "metrics": "5.8 min | 42,207 tok | Judge 11/12 | 0 errors",
+          "notes": "1-shot cherry island scene, top-scored Bonsai 2.5 build."
+        },
+        {
+          "title": "Pagoda Sky Island 3D (1-Shot)",
+          "file": "bonsai_pagoda_try.html",
+          "kind": "3D Scene",
+          "engine": "PrismML prism-b12178",
+          "metrics": "8.4 min | 58,862 tok | Judge 6/12 | 0 errors",
+          "notes": "1-shot pagoda sky island build."
+        },
+        {
+          "title": "Harbor Cup 3D Kart (One Chat Medium, Fixed)",
+          "file": "bonsai_kart_single_fix.html",
+          "kind": "3D Game",
+          "engine": "PrismML prism-b12178 (MTP on)",
+          "metrics": "8.0 min | 53,835 tok | Judge 9/12 | 94-130 km/h",
+          "notes": "Red kart racing 1st of 4 with working boost and HUD."
+        },
+        {
+          "title": "Harbor Cup 3D Kart (Best-of-4 Attempt 3)",
+          "file": "bonsai_kart_bestof4_a3.html",
+          "kind": "3D Game",
+          "engine": "PrismML prism-b12178 (4-slot swarm)",
+          "metrics": "14.9 min (4 at once) | Judge 7/12 | up to 130 km/h",
+          "notes": "Harbour scene with shipping containers and cranes."
+        }
+      ]
+    }
+  ]
+};

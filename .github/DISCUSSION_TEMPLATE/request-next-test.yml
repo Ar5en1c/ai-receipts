@@ -1,0 +1,31 @@
+title: "[Test Request] <Model / Engine / Tool>"
+labels: ["test-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggest a model, quant, inference engine, or coding harness to test on consumer GPUs (8 GB to 32 GB VRAM).
+  - type: input
+    id: target_link
+    attributes:
+      label: Model, Engine, or Tool Link
+      description: Hugging Face repo, GitHub repo, or release URL.
+      placeholder: "https://huggingface.co/..."
+    validations:
+      required: true
+  - type: textarea
+    id: why_it_matters
+    attributes:
+      label: Why It Matters for 8 GB to 32 GB Consumer GPUs
+      description: What claim should we verify, or what bottleneck might it solve?
+      placeholder: "Claims 2x faster MoE offload on 12 GB cards without losing coding quality."
+    validations:
+      required: true
+  - type: textarea
+    id: requested_test
+    attributes:
+      label: What Test You Want to See
+      description: Speed ladder (8K/32K/128K), live 3D/web build, MiniLisp coding suite, AIME math, or head-to-head comparison.
+      placeholder: "Compare against llama.cpp b12864 at 32K context + run a live 3D build."
+    validations:
+      required: true

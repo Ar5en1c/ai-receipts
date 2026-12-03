@@ -1,0 +1,62 @@
+# AI Receipts (@AIReceiptsShow)
+
+Real consumer GPU benchmarks, reproducible CLI flags, and playable LLM-generated 3D worlds &amp; web apps from [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow).
+
+- **YouTube Channel:** [https://www.youtube.com/@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow)
+- **Playable Demo Hub (GitHub Pages):** [docs/index.html](docs/index.html)
+- **Community:** Post your GPU + tok/s receipt or vote on tomorrow's test in [GitHub Discussions](../../discussions) using the templates in [.github/DISCUSSION_TEMPLATE/](.github/DISCUSSION_TEMPLATE/).
+
+---
+
+## Hardware Receipts Scoreboard (RTX 5070 12 GB Baseline)
+
+All runs below were measured with strictly 1 GPU job at a time on Windows 11, NVIDIA GeForce RTX 5070 12 GB (`12,227 MiB` VRAM, Blackwell `sm_120`), 32 GB DDR5 RAM.
+
+| Episode / Model | Engine | 8K Decode | 32K Decode | 32K Prefill / TTFT | Peak VRAM | Copy-Paste Flags |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| **Inkling 2 Mini** (`NVFP4-MX8`) | `Basalt v0.6.2 + DSpark` | `127.2 tok/s` | **`122.5 tok/s`** (`144.3` peak) | **`5.22s`** (`5,416 tok/s`) | `11,527 MiB` | `basalt serve Inkling-2-Mini-NVFP4-MX8.basalt --max-context 65536 --kv nvfp4 --vram-reserve-mib 512` |
+| **Inkling 2 Mini** (`IQ3_S`) | `Strata 0.1.72` (`vram65`) | `79.8 tok/s` | **`73.0 tok/s`** | `30.9s` (`897 tok/s`) | `10,554 MiB` | `strata-inkling --serve --native Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --kv auto --vram-experts-gb 6.5 --max-context 131072 --kv-offload off --draft off` |
+| **Inkling 2 Mini** (`IQ3_S`) | `llama.cpp b12864` | `53.2 tok/s` | `50.3 tok/s` | `55.3s` (`501 tok/s`) | `10,043 MiB` | `llama-server -m Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --jinja -fa on -ctk q8_0 -ctv q8_0 --parallel 1 -ngl 99 -c 131072 -ub 256 -ot "blk\.([0-5]\|1[89]\|2[0-3])\.ffn_.*_exps\.weight=CPU"` |
+| **Caveling 2 Mini** (`IQ3_XXS-attnQ8_0`) | `llama.cpp b12864` | `51.2 tok/s` | `47.6 tok/s` | `539 tok/s` | `9,790 MiB` | `llama-server -m Inkling-2-Mini-Caveling-GSQ-RCO-IQ3_XXS-attnQ8_0.gguf --jinja -fa on -ctk q8_0 -ctv q8_0 --parallel 1 -ngl 99 -c 131072 -ub 256 -ot "blk\.([0-5]\|1[89]\|2[0-3])\.ffn_.*_exps\.weight=CPU"` |
+| **Bonsai 2.5 27B** (`PTQ1_0-mtp`) | `PrismML b12178 + MTP` | **`119.1 tok/s`** | `98.0 tok/s` | `1,181 tok/s` | `10,077 MiB` | `llama-server -m Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf --jinja -ngl 99 -fa on -c 65536 -np 1 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --spec-type draft-mtp --spec-draft-n-min 0 --spec-draft-n-max 3 --spec-draft-p-min 0.1` |
+| **Qwen3.8 27B** (`UD-IQ2_S`) + Cortheon v2 | `llama.cpp b12864` (`np=4`) | `32.3/slot` (`~129` agg) | `80.0%` AIME (`12/15`) | `363.0s` avg/prob | `10,307 MiB` | `llama-server -m Qwen3.8-27B-UD-IQ2_S.gguf -ngl 99 -c 32768 -np 4 -fa on -ctk q8_0 -ctv q8_0 --reasoning-budget -1` |
+
+---
+
+## Episode Index
+
+| Date | Episode | Headline Receipt | Video | Playable Demos |
+| --- | --- | --- | --- | --- |
+| 2026-12-02 | [inkling2-mini-engine-race-12gb](episodes/inkling2-mini-engine-race-12gb/README.md) | Basalt + DSpark (`122.5 tok/s`) vs Strata `vram65` (`73.0 tok/s`) vs `llama.cpp` (`50.3 tok/s`) | [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow) | [7 Demos (Pagoda 3D &amp; VeloGrid Web)](docs/index.html?episode=inkling2-mini-engine-race-12gb) |
+| 2026-12-01 | [caveling-2-mini-12gb](episodes/caveling-2-mini-12gb/README.md) | 168-layer surgical graft cuts thinking tokens `41-70%`, hits `57/57` MiniLisp `50.8 min` faster | [Watch](https://youtu.be/BmXTF40eCSE) | [2 Demos (3D Kart &amp; Pagoda)](docs/index.html?episode=caveling-2-mini-12gb) |
+| 2026-12-01 | [cortheon-v2-12gb](episodes/cortheon-v2-12gb/README.md) | 2-bit `Qwen3.8-27B` jumps `26.7% -> 80.0%` on AIME 2025 Part I (`+4.62x` latency, Windows sandbox audit) | [Watch](https://youtu.be/p1F9Mg2RPeE) | Receipt Tables |
+| 2026-11-30 | [inkling2-mini-ista-12gb](episodes/inkling2-mini-ista-12gb/README.md) | ISTA 3.5-bit + mainline `b12864` cuts compute buffer `5.9x`, unlocks `128K` context &amp; `57/57` MiniLisp | [Watch](https://youtu.be/NcEcRrpAFfk) | [4 Demos (3D Kart &amp; Pagoda)](docs/index.html?episode=inkling2-mini-ista-12gb) |
+| 2026-11-25 | [bonsai25-27b-12gb](episodes/bonsai25-27b-12gb/README.md) | `6.23 GB` ternary 27B hits `119.1 tok/s` (`1.68x` MTP speedup) + `21/21` Claude Code unit tests | [Watch](https://youtu.be/dr2iaJgpcEk) | [4 Demos (Cherry, Pagoda &amp; Karts)](docs/index.html?episode=bonsai25-27b-12gb) |
+
+---
+
+## Community: Share Your Receipt or Request Tomorrow's Test
+
+Have an RTX 3060, 4070, 5070, 5090, Radeon, or Apple Silicon machine?
+- **Post your GPU + tok/s receipt:** Use [.github/DISCUSSION_TEMPLATE/submit-your-gpu-receipt.yml](.github/DISCUSSION_TEMPLATE/submit-your-gpu-receipt.yml) in GitHub Discussions.
+- **Vote on or request tomorrow's test:** Use [.github/DISCUSSION_TEMPLATE/request-next-test.yml](.github/DISCUSSION_TEMPLATE/request-next-test.yml) in GitHub Discussions.
+
+---
+
+## Adding a Future Episode (1 Command)
+
+Use `scripts/import_episode.py` to import receipts and HTML builds, sanitize paths, regenerate markdown, update `docs/data/episodes.json`, and run the leak check automatically:
+
+```bash
+python3 scripts/import_episode.py --from-pc-dir "/path/to/episode" --slug my-episode-slug
+```
+
+Validate all receipts, JSON, demos, and privacy rules anytime:
+
+```bash
+python3 scripts/import_episode.py --check
+```
+
+## License
+
+MIT ([LICENSE](LICENSE))

@@ -1,0 +1,82 @@
+title: "[Receipt] <GPU> <VRAM> - <Engine> <Model>"
+labels: ["gpu-receipt"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share a reproducible local AI benchmark from your machine. Real measured numbers only, with exact flags so anyone with the same GPU can verify it.
+  - type: input
+    id: gpu_model
+    attributes:
+      label: GPU Model
+      description: Exact GPU name (for example, RTX 5070, RTX 3060, RX 7900 XTX, M4 Max).
+      placeholder: "NVIDIA GeForce RTX 5070"
+    validations:
+      required: true
+  - type: input
+    id: vram_gb
+    attributes:
+      label: VRAM (GB / MiB)
+      description: Total GPU memory and system RAM.
+      placeholder: "12 GB VRAM (12,227 MiB) / 32 GB DDR5"
+    validations:
+      required: true
+  - type: dropdown
+    id: os_platform
+    attributes:
+      label: Operating System
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: engine_version
+    attributes:
+      label: Engine and Version / Build
+      description: Exact inference engine and commit/build tag.
+      placeholder: "llama.cpp b12864 (CUDA 13.5) / Basalt v0.6.2 / Strata 0.1.72"
+    validations:
+      required: true
+  - type: input
+    id: model_quant
+    attributes:
+      label: Model and Quant / File
+      description: Exact model filename and quant format.
+      placeholder: "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (11.43 GB)"
+    validations:
+      required: true
+  - type: textarea
+    id: exact_flags
+    attributes:
+      label: Exact CLI Flags / Config
+      description: Copy-paste command or flags used (strip any personal usernames or home paths).
+      placeholder: "llama-server -m model.gguf --jinja -fa on -ctk q8_0 -ctv q8_0 -ngl 99 -c 131072 -ub 256"
+    validations:
+      required: true
+  - type: input
+    id: decode_speed
+    attributes:
+      label: Decode Speed (tok/s)
+      description: Measured generation speed at short / 8K / 32K context if tested.
+      placeholder: "54.8 tok/s (short), 53.2 tok/s (8K), 50.3 tok/s (32K)"
+    validations:
+      required: true
+  - type: input
+    id: prefill_speed
+    attributes:
+      label: Prefill Speed (tok/s) or TTFT
+      description: Measured prompt processing speed or time to first token.
+      placeholder: "515 tok/s (8K, 13.8s TTFT), 501 tok/s (32K, 55.3s TTFT)"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes, Catches, and Peak VRAM
+      description: Peak VRAM (nvidia-smi / Task Manager), shared memory spill, console errors, or fixes needed.
+      placeholder: "Peak VRAM 10,043 MiB, 0 MiB spill, 0 console errors."
+    validations:
+      required: false

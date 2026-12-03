@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VeloGrid — Modular Urban Electric Bike Studio</title>
+<style>
+  :root{
+    --radius:14px;
+    --frame-color:#1c1f24;
+    --battery-accent:#2fbf71;
+    --shadow:0 18px 40px -18px rgba(20,22,26,.28);
+  }
+  :root[data-theme="light"]{
+    --bg:#f3f1ec;
+    --bg-2:#e9e6df;
+    --surface:#fbfaf7;
+    --surface-2:#ffffff;
+    --ink:#17191d;
+    --ink-2:#4c5057;
+    --muted:#6f7278;
+    --line:#ddd9d0;
+    --line-2:#e7e3da;
+    --accent:#c96a2b;
+    --accent-2:#1f6a46;
+    --nav-bg:rgba(251,250,247,.82);
+    --pill:#ece9e2;
+    --gauge-track:#e6e2d8;
+    --gauge-fill:linear-gradient(90deg,#1f6a46,#2fbf71);
+    --card-hover:#ffffff;
+    --input-bg:#ffffff;
+    --glow:rgba(201,106,43,.25);
+    --grid-line:rgba(23,25,29,.055);
+    --shadow:0 20px 48px -22px rgba(23,25,29,.30);
+  }
+  :root[data-theme="dark"]{
+    --bg:#0f1114;
+    --bg-2:#15181d;
+    --surface:#171b21;
+    --surface-2:#1d2229;
+    --ink:#eceee9;
+    --ink-2:#b7bcc3;
+    --muted:#8b929c;
+    --line:#2a3038;
+    --line-2:#23282f;
+    --accent:#e08b4e;
+    --accent-2:#4fdf8f;
+    --nav-bg:rgba(15,17,20,.78);
+    --pill:#22272e;
+    --gauge-track:#262c34;
+    --gauge-fill:linear-gradient(90deg,#1f6a46,#4fdf8f);
+    --card-hover:#21262e;
+    --input-bg:#1d2229;
+    --glow:rgba(224,139,78,.28);
+    --grid-line:rgba(236,238,233,.05);
+    --shadow:0 22px 50px -22px rgba(0,0,0,.65);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    transition:background .35s ease,color .35s ease;
+  }
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:.02em}
+  ::selection{background:var(--accent);color:#fff}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+
+  /* ---------- Nav ---------- */
+  .topnav{
+    position:sticky;top:0;z-index:60;
+    display:flex;align-items:center;gap:18px;
+    padding:12px clamp(16px,3vw,34px);
+    background:var(--nav-bg);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+    transition:background .35s ease,border-color .35s ease;
+  }
+  .brand{display:flex;align-items:center;gap:11px;flex-shrink:0}
+  .brand svg{height:34px;width:auto;display:block}
+  .brand-name{display:flex;flex-direction:column;line-height:1.1}
+  .brand-name strong{font-size:15px;font-weight:800;letter-spacing:.01em}
+  .brand-name span{font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+  .nav-links{display:flex;gap:4px;margin-left:auto}
+  .nav-links a{
+    font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+    padding:9px 13px;border-radius:9px;color:var(--ink-2);
+    transition:color .2s ease,background .2s ease;
+  }
+  .nav-links a:hover{color:var(--ink);background:var(--pill)}
+  .nav-cta-row{display:flex;align-items:center;gap:10px}
+  .icon-btn{
+    width:40px;height:40px;border-radius:11px;border:1px solid var(--line);
+    background:var(--surface-2);display:grid;place-items:center;
+    transition:transform .18s ease,background .2s ease,border-color .2s ease;
+  }
+  .icon-btn:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .icon-btn svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .btn-primary{
+    display:inline-flex;align-items:center;gap:9px;
+    background:var(--ink);color:var(--bg);
+    font-weight:700;font-size:13.5px;letter-spacing:.03em;
+    padding:12px 20px;border-radius:12px;
+    transition:transform .2s ease,box-shadow .2s ease,background .25s ease;
+    box-shadow:0 8px 22px -10px var(--glow);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 30px -10px var(--glow);background:var(--accent);color:#fff}
+  .btn-ghost{
+    display:inline-flex;align-items:center;gap:9px;
+    border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
+    font-weight:600;font-size:13px;padding:11px 18px;border-radius:12px;
+    transition:transform .2s ease,border-color .2s ease;
+  }
+  .btn-ghost:hover{transform:translateY(-2px);border-color:var(--accent)}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;
+    border-bottom:1px solid var(--line);
+    padding:clamp(44px,6vw,80px) clamp(16px,4vw,44px) clamp(40px,5vw,64px);
+    background:
+      linear-gradient(var(--bg) 78%,var(--surface) 78%),
+      var(--bg);
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;
+    background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
+    background-size:56px 56px;pointer-events:none;
+    mask-image:linear-gradient(180deg,transparent 0,#000 22%,#000 62%,transparent 100%);
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22%,#000 62%,transparent 100%);
+  }
+  .hero-inner{position:relative;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,4vw,60px);align-items:center}
+  .kicker{display:inline-flex;align-items:center;gap:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:20px}
+  .kicker::before{content:"";width:38px;height:2px;background:var(--accent);display:inline-block}
+  h1{font-size:clamp(2.5rem,4.9vw,4.1rem);line-height:.98;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
+  h1 .accent{color:var(--accent)}
+  .hero-sub{font-size:clamp(1rem,1.25vw,1.14rem);color:var(--ink-2);max-width:46ch;margin:22px 0 26px}
+  .metric-pills{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:30px}
+  .metric-pill{
+    display:flex;align-items:center;gap:9px;padding:9px 14px;
+    background:var(--pill);border:1px solid var(--line);border-radius:999px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;font-weight:600;letter-spacing:.04em;color:var(--ink-2);
+    transition:transform .2s ease,border-color .2s ease;
+  }
+  .metric-pill:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .metric-pill b{color:var(--ink)}
+  .hero-ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .hero-tag{margin-top:26px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+  .hero-art{position:relative}
+  .bike-stage{
+    background:var(--surface);border:1px solid var(--line);border-radius:22px;
+    padding:clamp(14px,1.6vw,24px);box-shadow:var(--shadow);
+    position:relative;
+  }
+  .bike-stage::after{
+    content:"LIVE CONFIGURATION — FRAME / PACK";position:absolute;top:14px;right:18px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9.5px;letter-spacing:.22em;color:var(--muted);
+  }
+  .bike-svg{width:100%;height:auto;display:block}
+  .bike-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;padding:10px 4px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.12em;color:var(--muted)}
+  .legend-chip{display:inline-flex;align-items:center;gap:7px;text-transform:uppercase}
+  .legend-dot{width:11px;height:11px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.18)}
+
+  /* SVG bike parts */
+  .tire{fill:none;stroke:#233036;stroke-width:17}
+  :root[data-theme="dark"] .tire{stroke:#0b0e11}
+  .rim{fill:none;stroke:#9aa1a9;stroke-width:4}
+  .spokes line{stroke:#a9b0b8;stroke-width:2.2;opacity:.75}
+  .hub{fill:var(--ink)}
+  .spoke-rot{animation:wheelSpin 11s linear infinite}
+  @keyframes wheelSpin{to{transform:rotate(360deg)}}
+  .frame-part{stroke:var(--frame-color);fill:none;stroke-linecap:round;transition:stroke .35s ease}
+  .frame-fill{fill:var(--frame-color);transition:fill .35s ease}
+  .battery{fill:var(--battery-accent);stroke:rgba(0,0,0,.22);stroke-width:2;transition:width .3s ease,height .3s ease,fill .3s ease}
+  .battery-text{fill:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;font-weight:700;letter-spacing:.08em;text-anchor:middle;transition:all .3s ease}
+  .pulse-ring{fill:none;stroke:var(--battery-accent);stroke-width:2;animation:pulse 2.4s ease-out infinite}
+  @keyframes pulse{0%{opacity:.9;transform:scale(.45)}100%{opacity:0;transform:scale(2.6)}}
+  .motor{fill:var(--surface-2);stroke:var(--ink);stroke-width:3}
+  .saddle{fill:var(--ink)}
+  .seatstay-chain{stroke:var(--ink-2);stroke-width:5;stroke-linecap:round}
+  .ground{stroke:var(--line);stroke-width:2;stroke-dasharray:4 9}
+  .dash{stroke:#2fbf71;stroke-width:2.5;stroke-dasharray:5 7;animation:dashMove 1.6s linear infinite;opacity:.85}
+  @keyframes dashMove{to{stroke-dashoffset:-24}}
+
+  /* ---------- Sections ---------- */
+  .section{max-width:1240px;margin:0 auto;padding:clamp(52px,6vw,84px) clamp(16px,4vw,44px)}
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:clamp(24px,3vw,38px)}
+  .section-kicker{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h2{font-size:clamp(1.7rem,3vw,2.5rem);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+  .section-note{font-size:14px;color:var(--muted);max-width:34ch}
+
+  /* ---------- Configurator ---------- */
+  .config-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);gap:clamp(18px,2.4vw,26px);align-items:stretch}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,2vw,28px);box-shadow:var(--shadow)}
+  .panel-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .panel-title h3{font-size:15px;letter-spacing:.02em;font-weight:800;text-transform:uppercase}
+  .tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+
+  .ctrl-group{margin-bottom:26px;padding-bottom:24px;border-bottom:1px solid var(--line-2)}
+  .ctrl-group:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+  .ctrl-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .ctrl-label span{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+  .ctrl-label output{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--muted);font-weight:600}
+
+  .swatch-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .swatch{
+    border:2px solid var(--line);border-radius:13px;background:var(--surface-2);
+    padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+    text-align:center;
+  }
+  .swatch:hover{transform:translateY(-2px)}
+  .swatch.active{border-color:var(--ink);box-shadow:0 8px 20px -8px var(--glow)}
+  .swatch .chip{width:44px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.22);box-shadow:inset 0 2px 3px rgba(255,255,255,.25)}
+  .swatch .name{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+  .swatch.active .name{color:var(--ink)}
+
+  .battery-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .battery-card{
+    border:2px solid var(--line);border-radius:13px;background:var(--surface-2);
+    padding:14px 12px;display:flex;flex-direction:column;gap:6px;text-align:left;
+    transition:transform .18s ease,border-color .18s ease,background .2s ease;position:relative;
+  }
+  .battery-card:hover{transform:translateY(-2px)}
+  .battery-card.active{border-color:var(--accent);background:var(--surface)}
+  .battery-card.active::after{content:"✓";position:absolute;top:8px;right:10px;color:var(--accent);font-weight:800;font-size:12px}
+  .battery-kwh{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .battery-meta{font-size:11.5px;color:var(--muted);line-height:1.5}
+
+  .seg-group{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seg{
+    border:1.5px solid var(--line);border-radius:11px;padding:11px 8px;font-size:12.5px;font-weight:700;
+    color:var(--ink-2);background:var(--surface-2);text-align:center;letter-spacing:.04em;text-transform:uppercase;
+    transition:all .2s ease;
+  }
+  .seg:hover{border-color:var(--ink-2)}
+  .seg.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .seg small{display:block;font-size:10px;font-weight:500;letter-spacing:.02em;text-transform:none;opacity:.75;margin-top:3px}
+
+  .slider-wrap{display:flex;flex-direction:column;gap:10px}
+  input[type="range"]{
+    width:100%;-webkit-appearance:none;appearance:none;height:8px;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent) var(--fill,50%),var(--gauge-track) var(--fill,50%));
+    outline:none;cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:4px solid var(--accent);box-shadow:0 4px 12px -4px var(--glow);transition:transform .15s ease}
+  input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+  input[type="range"]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:4px solid var(--accent);box-shadow:0 4px 12px -4px var(--glow)}
+  .slider-foot{display:flex;justify-content:space-between;align-items:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--muted)}
+  .speed-val{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+
+  /* Summary panel */
+  .summary{display:flex;flex-direction:column;background:var(--ink);color:var(--bg);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,2vw,26px);box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .summary::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:42px 42px;pointer-events:none}
+  .summary > *{position:relative}
+  .summary .tag{color:rgba(255,255,255,.55)}
+  .range-readout{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
+  .range-num{font-size:clamp(3rem,4.4vw,4.3rem);font-weight:800;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+  .range-unit{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:rgba(255,255,255,.65);letter-spacing:.2em}
+  .range-gauge{height:12px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:14px 0 8px}
+  .range-gauge-fill{height:100%;width:60%;border-radius:99px;background:linear-gradient(90deg,#3fae62,#7ee08d);transition:width .65s cubic-bezier(.22,1,.36,1);box-shadow:0 0 18px rgba(126,224,141,.45)}
+  .gauge-scale{display:flex;justify-content:space-between;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9.5px;color:rgba(255,255,255,.45);letter-spacing:.1em}
+  .spec-rows{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(255,255,255,.16);border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.16)}
+  .spec-cell{background:var(--surface-2);padding:13px 15px;display:flex;flex-direction:column;gap:4px}
+  .spec-cell .k{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+  .spec-cell .v{font-weight:800;font-size:17px;letter-spacing:-.01em;color:var(--ink)}
+  .spec-cell .v small{font-size:11px;font-weight:600;color:var(--muted)}
+  .price-block{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;gap:8px}
+  .price-line{display:flex;justify-content:space-between;font-size:12.5px;color:rgba(255,255,255,.72)}
+  .price-line b{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--bg)}
+  .price-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.22)}
+  .price-total .lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+  .price-total .val{font-size:clamp(1.5rem,2.2vw,1.9rem);font-weight:800;letter-spacing:-.03em;color:var(--bg);font-variant-numeric:tabular-nums}
+  .btn-reserve{margin-top:18px;background:var(--accent);color:#fff;font-weight:800;font-size:14px;letter-spacing:.05em;padding:15px;border-radius:13px;text-align:center;transition:transform .2s ease,box-shadow .2s ease;text-transform:uppercase;width:100%}
+  .btn-reserve:hover{transform:translateY(-2px);box-shadow:0 12px 30px -8px var(--glow)}
+
+  /* ---------- Accessories ---------- */
+  .filter-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .pill{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 17px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);transition:all .2s ease}
+  .pill:hover{border-color:var(--ink-2);transform:translateY(-1px)}
+  .pill.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .accessory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:18px;
+    display:flex;flex-direction:column;gap:12px;box-shadow:0 4px 14px -8px rgba(0,0,0,.15);
+    transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease,opacity .3s ease;
+    position:relative;
+  }
+  .card:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:var(--ink-2)}
+  .card.hidden{display:none}
+  .card-icon{width:100%;height:86px;border-radius:12px;background:var(--bg-2);border:1px solid var(--line-2);display:grid;place-items:center;overflow:hidden}
+  .card-icon svg{width:74px;height:74px}
+  .card-cat{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9.5px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-weight:700}
+  .card h3{font-size:15px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
+  .card .specs{display:flex;gap:8px;flex-wrap:wrap}
+  .spec-chip{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;border:1px solid var(--line);border-radius:6px;padding:3px 7px;color:var(--ink-2);background:var(--surface-2)}
+  .card-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .card-price{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:14px}
+  .add-btn{
+    border:1.5px solid var(--line);border-radius:9px;padding:7px 12px;font-size:11.5px;font-weight:800;letter-spacing:.05em;
+    text-transform:uppercase;color:var(--ink);background:var(--surface-2);transition:all .2s ease;white-space:nowrap;
+  }
+  .add-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .add-btn.added{background:var(--accent-2);color:#fff;border-color:var(--accent-2)}
+  .accessories-subtotal{
+    margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    background:var(--surface);border:1px dashed var(--line);border-radius:16px;padding:16px 20px;
+  }
+  .accessories-subtotal .lbl{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .subtotal-nums{display:flex;gap:26px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700;color:var(--ink);letter-spacing:-.01em;flex-wrap:wrap}
+  .subtotal-nums b{color:var(--accent-2)}
+
+  /* ---------- FAQ ---------- */
+  .faq-list{max-width:840px;display:flex;flex-direction:column;gap:10px}
+  .faq-item{border:1px solid var(--line);border-radius:15px;background:var(--surface);overflow:hidden;transition:border-color .25s ease,box-shadow .25s ease}
+  .faq-item.open{border-color:var(--accent);box-shadow:var(--shadow)}
+  .faq-q{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;text-align:left;font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+  .faq-q .num{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--accent);font-size:12px;letter-spacing:.1em;margin-right:6px}
+  .faq-q .ic{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;transition:transform .35s cubic-bezier(.22,1,.36,1),background .25s ease,border-color .25s ease}
+  .faq-item.open .ic{transform:rotate(135deg);background:var(--accent);border-color:var(--accent);color:#fff}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.22,1,.36,1);border-top:1px solid transparent}
+  .faq-item.open .faq-a{border-top-color:var(--line-2)}
+  .faq-a-inner{padding:16px 20px 20px;color:var(--ink-2);font-size:14px;max-width:64ch}
+  .faq-a-inner b{color:var(--ink)}
+
+  /* ---------- Footer ---------- */
+  footer{border-top:1px solid var(--line);background:var(--bg-2);margin-top:10px}
+  .footer-inner{max-width:1240px;margin:0 auto;padding:clamp(34px,5vw,54px) clamp(16px,4vw,44px) 30px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}
+  .footer-brand{display:flex;align-items:center;gap:10px}
+  .footer-brand svg{height:30px}
+  footer p{font-size:13px;color:var(--muted);margin-top:12px;max-width:38ch}
+  footer h4{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+  footer ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+  footer ul a{font-size:13.5px;color:var(--ink-2);transition:color .2s}
+  footer ul a:hover{color:var(--accent)}
+  .footer-bottom{border-top:1px solid var(--line);padding:18px clamp(16px,4vw,44px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1240px;margin:0 auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(10,12,16,.55);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s ease}
+  .modal-backdrop.open{opacity:1;pointer-events:auto}
+  .modal{
+    width:min(620px,100%);max-height:88vh;overflow-y:auto;
+    background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
+    transform:translateY(18px) scale(.97);transition:transform .35s cubic-bezier(.22,1,.36,1);
+  }
+  .modal-backdrop.open .modal{transform:translateY(0) scale(1)}
+  .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px 24px 0}
+  .modal-head h3{font-size:22px;letter-spacing:-.02em;line-height:1.15}
+  .modal-head p{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .modal-close{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;transition:all .2s}
+  .modal-close:hover{border-color:var(--accent);transform:rotate(90deg)}
+  .modal-body{padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px}
+  .config-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .config-chip{display:inline-flex;align-items:center;gap:7px;background:var(--pill);border:1px solid var(--line);border-radius:9px;padding:6px 11px;font-size:11.5px;font-weight:700;letter-spacing:.04em}
+  .config-chip i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.25)}
+  .modal-section-title{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .modal-list{display:flex;flex-direction:column;gap:8px;max-height:168px;overflow-y:auto;padding-right:4px}
+  .modal-list-item{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:9px 11px;background:var(--bg-2);border:1px solid var(--line-2);border-radius:10px}
+  .modal-list-item span:last-child{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+  .modal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .modal-stat{background:var(--bg-2);border:1px solid var(--line-2);border-radius:12px;padding:12px;text-align:center}
+  .modal-stat .k{font-size:9.5px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .modal-stat .v{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .modal-foot{border-top:1px solid var(--line);padding:18px 24px 22px;background:var(--surface-2);border-radius:0 0 22px 22px}
+  .modal-foot .row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .modal-foot .row .lbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .modal-foot .row .val{font-size:24px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .btn-confirm{width:100%;background:var(--accent);color:#fff;border-radius:12px;padding:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:13.5px;transition:transform .2s ease,box-shadow .2s ease}
+  .btn-confirm:hover{transform:translateY(-2px);box-shadow:0 12px 26px -8px var(--glow)}
+  .modal-success{display:none;text-align:center;padding:6px 4px 2px}
+  .modal-success.show{display:block}
+  .modal-success .check{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:var(--accent-2);color:#fff;display:grid;place-items:center;animation:pop .45s cubic-bezier(.22,1,.36,1)}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+  .modal-success h4{font-size:17px;margin-bottom:5px;letter-spacing:-.01em}
+  .modal-success p{font-size:12.5px;color:var(--muted)}
+
+  /* ---------- Responsive ---------- */
+  @media(max-width:1060px){
+    .hero-inner{grid-template-columns:1fr;gap:30px}
+    .hero-art{order:-1}
+    .config-grid{grid-template-columns:1fr}
+    .accessory-grid{grid-template-columns:repeat(2,1fr)}
+    .footer-inner{grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:640px){
+    .nav-links{display:none}
+    .brand-name span{display:none}
+    .hero{padding-top:34px}
+    .accessory-grid{grid-template-columns:1fr}
+    .swatch-row{grid-template-columns:repeat(2,1fr)}
+    .battery-row{grid-template-columns:1fr}
+    .seg-group{grid-template-columns:repeat(3,1fr)}
+    .seg small{display:none}
+    .footer-inner{grid-template-columns:1fr}
+    .metric-pills{gap:8px}
+    .metric-pill{font-size:10.5px;padding:8px 11px}
+    .btn-primary span.txt{display:none}
+    .btn-primary{padding:11px 13px}
+  }
+</style>
+</head>
+<body id="top">
+
+<!-- ================= NAV ================= -->
+<header class="topnav">
+  <a class="brand" href="#top" aria-label="VeloGrid home">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="1" y="1" width="38" height="38" rx="10" fill="currentColor" opacity="0" stroke="var(--ink)" stroke-width="2.5"/>
+      <path d="M9 27 L16 15 H37 L28 27" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M9 27 L15 12" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+      <line x1="14" y1="21" x2="34" y2="21" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="11" cy="28" r="3.4" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+    </svg>
+    <span class="brand-name">
+      <strong>VeloGrid</strong>
+      <span>Studio</span>
+    </span>
+  </a>
+
+  <nav class="nav-links" aria-label="Primary">
+    <a href="#overview">Overview</a>
+    <a href="#configurator">Configurator</a>
+    <a href="#accessories">Accessories</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+
+  <div class="nav-cta-row">
+    <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme" title="Toggle theme">
+      <svg viewBox="0 0 24 24" class="ic-sun" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.4"/>
+        <path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>
+      </svg>
+      <svg viewBox="0 0 24 24" class="ic-moon" aria-hidden="true" style="display:none">
+        <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/>
+      </svg>
+    </button>
+    <button class="btn-primary" id="open-reserve">
+      <span class="txt">Reserve Build</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<section class="hero" id="overview">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="kicker">Flagship · Modular Electric Bike</div>
+      <h1>Engineered for<br>the <span class="accent">city loop</span>.</h1>
+      <p class="hero-sub">VeloGrid pairs a sculpted carbon frame with a swappable battery pack and modular accessory system — one bike, endless urban modes: commute, cargo, touring, daily.</p>
+      <div class="metric-pills" aria-label="Key hardware metrics">
+        <span class="metric-pill"><b>140 km</b> max range</span>
+        <span class="metric-pill"><b>14.8 kg</b> carbon frame</span>
+        <span class="metric-pill"><b>2.5 h</b> fast charge</span>
+      </div>
+      <div class="hero-ctas">
+        <a href="#configurator" class="btn-primary" id="hero-cta">Configure your VeloGrid
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <a href="#accessories" class="btn-ghost">Explore accessories</a>
+      </div>
+      <div class="hero-tag">EST. 2019 · COPENHAGEN / KOPENHAVEN · DESIGN–BUILT</div>
+    </div>
+
+    <div class="hero-art">
+      <div class="bike-stage">
+        <svg class="bike-svg" id="bike-svg" viewBox="0 0 920 560" role="img" aria-label="VeloGrid e-bike vector illustration">
+          <defs>
+            <linearGradient id="tireGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2b3842"/>
+              <stop offset="1" stop-color="#161d23"/>
+            </linearGradient>
+          </defs>
+
+          <!-- shadow & ground -->
+          <ellipse cx="470" cy="528" rx="360" ry="18" fill="rgba(0,0,0,.16)"/>
+          <line class="ground" x1="30" y1="532" x2="890" y2="532"/>
+
+          <!-- chain -->
+          <line class="dash" x1="240" y1="430" x2="430" y2="415"/>
+          <path class="dash" opacity=".5" d="M 240 430 L 430 442 L 240 430"/>
+
+          <!-- rear stays -->
+          <line class="frame-part" x1="360" y1="262" x2="240" y2="430" stroke-width="9"/>
+          <line class="frame-part" x1="430" y1="414" x2="240" y2="430" stroke-width="13"/>
+
+          <!-- fork legs -->
+          <line class="frame-part" x1="650" y1="320" x2="700" y2="430" stroke-width="10"/>
+
+          <!-- wheels -->
+          <g id="wheel-rear">
+            <circle class="tire" cx="240" cy="430" r="106"/>
+            <circle class="rim" cx="240" cy="430" r="80"/>
+            <g class="spokes spoke-rot" id="spokes-rear" style="transform-box:view-box;transform-origin:240px 430px"></g>
+            <circle class="hub" cx="240" cy="430" r="9"/>
+          </g>
+          <g id="wheel-front">
+            <circle class="tire" cx="700" cy="430" r="106"/>
+            <circle class="rim" cx="700" cy="430" r="80"/>
+            <g class="spokes spoke-rot" id="spokes-front" style="transform-box:view-box;transform-origin:700px 430px;animation-duration:8.4s"></g>
+            <circle class="hub" cx="700" cy="430" r="9"/>
+          </g>
+
+          <!-- seat tube -->
+          <line class="frame-part" x1="430" y1="414" x2="372" y2="254" stroke-width="13"/>
+          <!-- top tube -->
+          <line class="frame-part" x1="378" y1="262" x2="632" y2="246" stroke-width="16"/>
+          <!-- down tube -->
+          <line class="frame-part" x1="430" y1="414" x2="648" y2="316" stroke-width="20"/>
+          <!-- head tube -->
+          <line class="frame-part" x1="632" y1="238" x2="650" y2="322" stroke-width="21"/>
+
+          <!-- battery cassette -->
+          <g id="battery-group" transform="translate(536 361) rotate(-24)">
+            <rect id="battery-rect" class="battery" x="-78" y="-23" width="156" height="46" rx="13"/>
+            <rect id="battery-cap" x="62" y="-11" width="16" height="22" rx="5" fill="rgba(0,0,0,.35)"/>
+            <text id="battery-text" class="battery-text" x="0" y="5.5">720 Wh</text>
+          </g>
+
+          <!-- motor -->
+          <circle class="motor" cx="430" cy="414" r="27"/>
+          <circle class="motor" cx="430" cy="414" r="10" style="stroke-width:2;stroke:var(--ink-2)"/>
+
+          <!-- seatpost + saddle -->
+          <line x1="372" y1="254" x2="358" y2="212" stroke="var(--ink-2)" stroke-width="9" stroke-linecap="round"/>
+          <rect class="saddle" x="312" y="200" width="76" height="14" rx="7"/>
+
+          <!-- cockpit -->
+          <line x1="632" y1="240" x2="610" y2="198" stroke="var(--ink-2)" stroke-width="9" stroke-linecap="round"/>
+          <line x1="610" y1="198" x2="566" y2="192" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/>
+          <rect x="618" y="206" width="34" height="22" rx="6" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="2.5"/>
+          <circle class="pulse-ring" cx="635" cy="217" r="6" style="transform-box:fill-box;transform-origin:center"/>
+          <circle cx="635" cy="217" r="4" fill="var(--battery-accent)"/>
+
+          <!-- kickstand -->
+          <line x1="330" y1="446" x2="296" y2="528" stroke="var(--ink-2)" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+        <div class="bike-legend">
+          <span class="legend-chip"><i class="legend-dot" id="legend-frame" style="background:#1c1f24"></i>Frame</span>
+          <span class="legend-chip"><i class="legend-dot" id="legend-battery" style="background:#2fbf71"></i>Battery pack</span>
+          <span class="legend-chip" id="legend-pack">720 Wh</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONFIGURATOR ================= -->
+<section class="section" id="configurator">
+  <div class="section-head">
+    <div>
+      <div class="section-kicker">01 — Configurator</div>
+      <h2>Shape your ride.</h2>
+    </div>
+    <p class="section-note">Every control re-renders the studio preview and the live range, weight and price in real time.</p>
+  </div>
+
+  <div class="config-grid">
+    <!-- LEFT: CONTROLS -->
+    <div class="panel">
+      <div class="panel-title"><h3>Build Matrix</h3><span class="tag">LIVE</span></div>
+
+      <!-- Frame color -->
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Frame paint</span><output id="frame-output">Matte Obsidian</output></div>
+        <div class="swatch-row" id="swatch-row">
+          <button class="swatch active" data-color="#1c1f24" data-name="Matte Obsidian" aria-pressed="true">
+            <span class="chip" style="background:#1c1f24"></span><span class="name">Obsidian</span>
+          </button>
+          <button class="swatch" data-color="#d8cdb4" data-name="Alpine Sand" aria-pressed="false">
+            <span class="chip" style="background:#d8cdb4"></span><span class="name">Sand</span>
+          </button>
+          <button class="swatch" data-color="#c96a2b" data-name="Signal Terracotta" aria-pressed="false">
+            <span class="chip" style="background:#c96a2b"></span><span class="name">Terracotta</span>
+          </button>
+          <button class="swatch" data-color="#8FA08C" data-name="Sage Titanium" aria-pressed="false">
+            <span class="chip" style="background:#8FA08C"></span><span class="name">Sage</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Battery -->
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Battery pack</span><output id="battery-output">Dual-Core 720Wh</output></div>
+        <div class="battery-row" id="battery-row">
+          <button class="battery-card" data-pack="standard" data-wh="420" data-weight="2.7" data-charge="2.5" data-price="0" data-name="Standard 420Wh" aria-pressed="false">
+            <span class="battery-kwh">420 Wh</span>
+            <span class="battery-meta">2.7 kg · 2.5 h charge<br>+$0 · city daily</span>
+          </button>
+          <button class="battery-card active" data-pack="dual" data-wh="720" data-weight="4.4" data-charge="3.4" data-price="560" data-name="Dual-Core 720Wh" aria-pressed="true">
+            <span class="battery-kwh">720 Wh</span>
+            <span class="battery-meta">4.4 kg · 3.4 h charge<br>+$560 · city + weekend</span>
+          </button>
+          <button class="battery-card" data-pack="expedition" data-wh="960" data-weight="5.8" data-charge="4.4" data-price="990" data-name="Expedition 960Wh" aria-pressed="false">
+            <span class="battery-kwh">960 Wh</span>
+            <span class="battery-meta">5.8 kg · 4.4 h charge<br>+$990 · long haul</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Assist -->
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Assist mode</span><output id="assist-output">City</output></div>
+        <div class="seg-group" id="assist-group">
+          <button class="seg" data-assist="Eco" data-mult="0.74" aria-pressed="false">Eco<small>long range</small></button>
+          <button class="seg active" data-assist="City" data-mult="1.00" aria-pressed="true">City<small>balanced</small></button>
+          <button class="seg" data-assist="Sport" data-mult="1.28" aria-pressed="false">Sport<small>max output</small></button>
+        </div>
+      </div>
+
+      <!-- Terrain -->
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Terrain</span><output id="terrain-output">Flat</output></div>
+        <div class="seg-group" id="terrain-group">
+          <button class="seg active" data-terrain="Flat" data-mult="1.00" aria-pressed="true">Flat<small>urban</small></button>
+          <button class="seg" data-terrain="Rolling" data-mult="1.22" aria-pressed="false">Rolling<small>hilly commute</small></button>
+          <button class="seg" data-terrain="Steep Hills" data-mult="1.40" aria-pressed="false">Steep<small>hillside</small></button>
+        </div>
+      </div>
+
+      <!-- Speed -->
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Cruise speed</span><output id="slider-output">24 km/h</output></div>
+        <div class="slider-wrap">
+          <input type="range" id="speed-slider" min="18" max="32" step="1" value="24" aria-label="Cruise speed in km/h">
+          <div class="slider-foot">
+            <span>18</span>
+            <span class="speed-val" id="speed-display">24 km/h</span>
+            <span>32</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIVE SUMMARY -->
+    <div class="summary" aria-live="polite">
+      <span class="tag">Estimated Live Spec</span>
+      <div class="range-readout">
+        <span class="range-num" id="range-num">62</span><span class="range-unit">KM</span>
+      </div>
+      <div class="range-gauge"><div class="range-gauge-fill" id="range-gauge-fill"></div></div>
+      <div class="gauge-scale"><span>0</span><span>70</span><span>140</span></div>
+
+      <div class="spec-rows">
+        <div class="spec-cell"><span class="k">Total weight</span><span class="v" id="sum-weight">16.4 <small>kg</small></span></div>
+        <div class="spec-cell"><span class="k">Charge time</span><span class="v" id="sum-charge">3.4 <small>h</small></span></div>
+        <div class="spec-cell"><span class="k">Top speed</span><span class="v">32 <small>km/h</small></span></div>
+        <div class="spec-cell"><span class="k">Torque</span><span class="v">85 <small>Nm</small></span></div>
+      </div>
+
+      <div class="price-block">
+        <div class="price-line"><span>Frame + motor + standard 420Wh</span><b>$3,495</b></div>
+        <div class="price-line"><span id="price-battery-label">Dual-Core 720Wh pack</span><b id="price-battery">+$560</b></div>
+        <div class="price-line"><span>Accessories</span><b id="price-accessories">+$0</b></div>
+        <div class="price-total"><span class="lbl">Total price</span><span class="val" id="price-total">$4,055</span></div>
+      </div>
+
+      <button class="btn-reserve" id="summary-reserve">Reserve this build</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ACCESSORIES ================= -->
+<section class="section" id="accessories">
+  <div class="section-head">
+    <div>
+      <div class="section-kicker">02 — Modular Accessories</div>
+      <h2>Tool-free modules.</h2>
+    </div>
+    <p class="section-note">Toggle modules into your build. They update weight, price and the reservation summary instantly.</p>
+  </div>
+
+  <div class="filter-pills" id="filter-pills" role="group" aria-label="Filter accessories">
+    <button class="pill active" data-filter="All">All</button>
+    <button class="pill" data-filter="Commuter">Commuter</button>
+    <button class="pill" data-filter="Cargo">Cargo</button>
+    <button class="pill" data-filter="Safety">Safety</button>
+  </div>
+
+  <div class="accessory-grid" id="accessory-grid"></div>
+
+  <div class="accessories-subtotal">
+    <span class="lbl">Accessory subtotal</span>
+    <div class="subtotal-nums">
+      <span><b id="sub-count">0</b> modules</span>
+      <span><b id="sub-weight">0.0</b> kg</span>
+      <span><b id="sub-price">$0</b></span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="section" id="faq">
+  <div class="section-head">
+    <div>
+      <div class="section-kicker">03 — Questions</div>
+      <h2>Good to know.</h2>
+    </div>
+  </div>
+  <div class="faq-list">
+    <div class="faq-item">
+      <button class="faq-q" aria-expanded="false"><span><span class="num">Q1</span>How does the battery modular system work?</span><span class="ic" aria-hidden="true">+</span></button>
+      <div class="faq-a"><div class="faq-a-inner">VeloGrid packs are <b>swappable via a keyed dock</b> — no tools, no disassembly. Standard, Dual-Core and Expedition packs interchange on the same frame, so a commuter and a weekend rider can share one bike (and still carry a separate pack).</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" aria-expanded="false"><span><span class="num">Q2</span>What warranty and service does VeloGrid include?</span><span class="ic" aria-hidden="true">+</span></button>
+      <div class="faq-a"><div class="faq-a-inner">Every build ships with a <b>3-year frame warranty</b>, a <b>5-year battery warranty</b> (80% capacity guaranteed at 3 years), and free two-hour service every 5,000 km at any VeloGrid studio or approved workshop.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" aria-expanded="false"><span><span class="num">Q3</span>How does delivery and assembly work?</span><span class="ic" aria-hidden="true">+</span></button>
+      <div class="faq-a"><div class="faq-a-inner">Bikes arrive fully assembled, <b>ready to ride</b>. Reservation books a 2–3 week studio slot; your rider, height and preferred pack fit are confirmed before you collect. Bikes are shipped flat-pack to global studio pickups or courier.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" aria-expanded="false"><span><span class="num">Q4</span>Can I change battery or finish later?</span><span class="ic" aria-hidden="true">+</span></button>
+      <div class="faq-a"><div class="faq-a-inner">Yes — <b>battery, pack and paint are all field-upgradeable</b>. Paint changes, pack swaps and accessory fittings are done in-studio in under an hour, at an annual or one-off fee, and the reservation is yours to renew or cancel.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" aria-expanded="false"><span><span class="num">Q5</span>Is there a return or exchange period?</span><span class="ic" aria-hidden="true">+</span></button>
+      <div class="faq-a"><div class="faq-a-inner">Every reservation includes a <b>30-day trial</b>: ride it anywhere, and return it for an exchange or full refund within 30 days of collection. Deposits credit the exchange immediately.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M9 27 L16 15 H37 L28 27" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9 27 L15 12" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+          <line x1="14" y1="21" x2="34" y2="21" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="11" cy="28" r="3.4" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+        </svg>
+        <strong style="font-size:18px;letter-spacing:-.01em">VeloGrid</strong>
+      </div>
+      <p>A Copenhagen studio building carbon modular e-bikes for the modern urban loop — designed in-house, calibrated in-house, built in-house.</p>
+    </div>
+    <div>
+      <h4>Studio</h4>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#configurator">Configurator</a></li>
+        <li><a href="#accessories">Accessories</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Visit</h4>
+      <ul>
+        <li><a href="#top">Copenhagen — Studio Nørrebro</a></li>
+        <li><a href="#top">Copenhagen — Test track</a></li>
+        <li><a href="#top">support@vegrid.studio</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 VeloGrid Studio. All rights reserved.</span>
+    <span>Copenhagen · Denmark</span>
+  </div>
+</footer>
+
+<!-- ================= MODAL ================= -->
+<div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <div>
+        <h3 id="modal-title">Reserve your VeloGrid</h3>
+        <p>Your build, snapshotted as of now. Confirm to secure a studio slot.</p>
+      </div>
+      <button class="modal-close" id="modal-close" aria-label="Close reservation modal">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="config-chips" id="modal-chips"></div>
+
+      <div>
+        <div class="modal-section-title">Modules & hardware</div>
+        <div class="modal-list" id="modal-list"></div>
+      </div>
+
+      <div class="modal-stats">
+        <div class="modal-stat"><div class="k">Range</div><div class="v" id="modal-range">0 km</div></div>
+        <div class="modal-stat"><div class="k">Weight</div><div class="v" id="modal-weight">0 kg</div></div>
+        <div class="modal-stat"><div class="k">Charge</div><div class="v" id="modal-charge">0 h</div></div>
+      </div>
+
+      <div class="modal-foot" style="border:none;border-radius:0;background:transparent;padding:0">
+        <div class="row"><span class="lbl">Total price</span><span class="val" id="modal-price">$0</span></div>
+        <button class="btn-confirm" id="btn-confirm">Confirm reservation</button>
+        <div class="modal-success" id="modal-success">
+          <div class="check">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>
+          </div>
+          <h4>Reservation received</h4>
+          <p id="modal-success-sub">Our studio will contact you within 24 hours.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Helpers ---------- */
+  const $ = (s, ctx) => (ctx||document).querySelector(s);
+  const $$ = (s, ctx) => Array.from((ctx||document).querySelectorAll(s));
+  const fmt$ = (n) => "$" + Math.round(n).toLocaleString("en-US");
+
+  function tweenNumber(el, to, decimals, suffix){
+    const from = parseFloat(el.dataset.current || "0");
+    const start = performance.now();
+    const dur = 550;
+    function frame(now){
+      const t = Math.min(1, (now - start) / dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const v = from + (to - from) * ease;
+      el.textContent = v.toFixed(decimals) + (suffix || "");
+      if (t < 1) requestAnimationFrame(frame);
+      else el.dataset.current = String(to);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- State ---------- */
+  const FRAME_BASE_PRICE = 3495;
+  const FRAME_WEIGHT = 12.0; // frame + motor
+  const BASE_WH_PER_KM = 14;
+  const RANGE_SCALE = 140; // gauge max
+
+  const state = {
+    frameColor: "#1c1f24",
+    frameName: "Matte Obsidian",
+    battery: { pack: "dual", wh: 720, weight: 4.4, charge: 3.4, price: 560, name: "Dual-Core 720Wh", w: 156, h: 46 },
+    assist: { name: "City", mult: 1.0 },
+    terrain: { name: "Flat", mult: 1.0 },
+    speed: 24,
+    accessories: new Set()
+  };
+
+  const ACCESSORIES = [
+    { id:"rack", cat:"Commuter", name:"Rear Rack", price:89, weight:1.9,
+      icon:'<path d="M12 22 L24 22 L28 18 L20 18 L28 22 L28 26 L12 26" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20 L18 20" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/><rect x="13" y="6" width="10" height="5" rx="2" fill="var(--accent)"/>' },
+    { id:"bag", cat:"Commuter", name:"Handlebar Bag", price:79, weight:1.4,
+      icon:'<rect x="11" y="13" width="14" height="9" rx="3" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="2.4"/><path d="M14 13 L14 9 L20 9 L20 13" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M17 16 L17 20" stroke="var(--accent-2)" stroke-width="2.4" stroke-linecap="round"/>' },
+    { id:"fender", cat:"Commuter", name:"Fender Set", price:74, weight:1.5,
+      icon:'<path d="M8 24 A 10 10 0 0 1 26 24" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="24" r="5.5" fill="none" stroke="var(--accent)" stroke-width="2.2"/><circle cx="17" cy="24" r="1.6" fill="var(--ink)"/>' },
+    { id:"pannier", cat:"Cargo", name:"Pannier Set", price:149, weight:2.7,
+      icon:'<rect x="9" y="10" width="11" height="15" rx="3" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="2.4"/><rect x="22" y="10" width="11" height="15" rx="3" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="2.4"/><path d="M9 16 L20 16" stroke="var(--accent-2)" stroke-width="2"/><path d="M22 16 L33 16" stroke="var(--accent-2)" stroke-width="2"/>' },
+    { id:"trunk", cat:"Cargo", name:"Rear Trunk Box", price:189, weight:3.4,
+      icon:'<rect x="10" y="11" width="20" height="13" rx="4" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="2.4"/><path d="M14 11 L14 8 L26 8 L26 11" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M10 20 L30 20" stroke="var(--accent)" stroke-width="2"/>' },
+    { id:"headlamp", cat:"Safety", name:"LED Headlamp", price:59, weight:0.3,
+      icon:'<circle cx="17" cy="17" r="6" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="2.4"/><circle cx="17" cy="17" r="2.4" fill="var(--accent)"/><path d="M17 6 L17 3 M17 31 L17 28 M6 17 L3 17 M31 17 L28 17 M9.2 9.2 L7 7 M24.8 24.8 L27 27 M24.8 9.2 L27 7 M9.2 24.8 L7 27" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>' },
+    { id:"blinker", cat:"Safety", name:"Rear Blinker", price:45, weight:0.5,
+      icon:'<rect x="13" y="10" width="12" height="14" rx="4" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="2.4"/><circle cx="19" cy="17" r="3.4" fill="var(--accent)"/><path d="M16 26 L16 30 M22 26 L22 30" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>' },
+    { id:"lock", cat:"Safety", name:"V-Lock E-Lock", price:119, weight:1.8,
+      icon:'<rect x="11" y="15" width="18" height="14" rx="5" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="2.4"/><path d="M14 15 L14 10 A 5 5 0 0 1 24 10 L24 15" fill="none" stroke="var(--ink)" stroke-width="2.4"/><circle cx="20" cy="22" r="2.6" fill="var(--accent)"/>' }
+  ];
+
+  const iconSvg = (inner) => `<svg viewBox="0 0 36 36" aria-hidden="true">${inner}</svg>`;
+
+  /* ---------- Render accessories ---------- */
+  const grid = $("#accessory-grid");
+  ACCESSORIES.forEach(a => {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.dataset.cat = a.cat;
+    card.dataset.id = a.id;
+    card.innerHTML = `
+      <div class="card-icon">${iconSvg(a.icon)}</div>
+      <div>
+        <div class="card-cat">${a.cat}</div>
+        <h3>${a.name}</h3>
+      </div>
+      <div class="specs">
+        <span class="spec-chip">+${a.weight.toFixed(1)} kg</span>
+        <span class="spec-chip">Tool-free</span>
+      </div>
+      <div class="card-foot">
+        <span class="card-price">${fmt$(a.price)}</span>
+        <button class="add-btn" data-id="${a.id}" aria-pressed="false">+ Add</button>
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  grid.addEventListener("click", (e) => {
+    const btn = e.target.closest(".add-btn");
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const item = ACCESSORIES.find(a => a.id === id);
+    if (state.accessories.has(id)) {
+      state.accessories.delete(id);
+      btn.classList.remove("added");
+      btn.textContent = "+ Add";
+      btn.setAttribute("aria-pressed", "false");
+    } else {
+      state.accessories.add(id);
+      btn.classList.add("added");
+      btn.textContent = "Added ✓";
+      btn.setAttribute("aria-pressed", "true");
+    }
+    update();
+  });
+
+  /* ---------- Filters ---------- */
+  const pills = $$("#filter-pills .pill");
+  pills.forEach(p => p.addEventListener("click", () => {
+    pills.forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    const f = p.dataset.filter;
+    $$(".card", grid).forEach(c => {
+      c.classList.toggle("hidden", f !== "All" && c.dataset.cat !== f);
+    });
+  }));
+
+  /* ---------- Bike SVG spokes ---------- */
+  function buildSpokes(id, cx, cy, r){
+    const g = $("#" + id);
+    if (!g) return;
+    const count = 12;
+    for (let i = 0; i < count; i++){
+      const a = (i / count) * Math.PI * 2;
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", cx); line.setAttribute("y1", cy);
+      line.setAttribute("x2", cx + Math.cos(a) * r);
+      line.setAttribute("y2", cy + Math.sin(a) * r);
+      g.appendChild(line);
+    }
+  }
+  buildSpokes("spokes-rear", 240, 430, 78);
+  buildSpokes("spokes-front", 700, 430, 78);
+
+  /* ---------- Configurator controls ---------- */
+  const frameOutput = $("#frame-output");
+  $$("#swatch-row .swatch").forEach(sw => {
+    sw.addEventListener("click", () => {
+      $$("#swatch-row .swatch").forEach(x => { x.classList.remove("active"); x.setAttribute("aria-pressed","false"); });
+      sw.classList.add("active");
+      sw.setAttribute("aria-pressed","true");
+      state.frameColor = sw.dataset.color;
+      state.frameName = sw.dataset.name;
+      frameOutput.textContent = sw.dataset.name;
+      applyFrameColor();
+      update();
+    });
+  });
+
+  const batteryOutput = $("#battery-output");
+  $$("#battery-row .battery-card").forEach(card => {
+    card.addEventListener("click", () => {
+      $$("#battery-row .battery-card").forEach(x => { x.classList.remove("active"); x.setAttribute("aria-pressed","false"); });
+      card.classList.add("active");
+      card.setAttribute("aria-pressed","true");
+      const packs = {
+        standard:  { wh:420, weight:2.7, charge:2.5, price:0,   name:"Standard 420Wh",  w:112, h:36 },
+        dual:      { wh:720, weight:4.4, charge:3.4, price:560, name:"Dual-Core 720Wh", w:156, h:46 },
+        expedition:{ wh:960, weight:5.8, charge:4.4, price:990, name:"Expedition 960Wh",w:190, h:54 }
+      };
+      state.battery = Object.assign({ pack: card.dataset.pack }, packs[card.dataset.pack]);
+      batteryOutput.textContent = state.battery.name;
+      applyBattery();
+      update();
+    });
+  });
+
+  $$("#assist-group .seg").forEach(btn => {
+    btn.addEventListener("click", () => {
+      $$("#assist-group .seg").forEach(x => { x.classList.remove("active"); x.setAttribute("aria-pressed","false"); });
+      btn.classList.add("active"); btn.setAttribute("aria-pressed","true");
+      state.assist = { name: btn.dataset.assist, mult: parseFloat(btn.dataset.mult) };
+      $("#assist-output").textContent = btn.dataset.assist;
+      update();
+    });
+  });
+
+  $$("#terrain-group .seg").forEach(btn => {
+    btn.addEventListener("click", () => {
+      $$("#terrain-group .seg").forEach(x => { x.classList.remove("active"); x.setAttribute("aria-pressed","false"); });
+      btn.classList.add("active"); btn.setAttribute("aria-pressed","true");
+      state.terrain = { name: btn.dataset.terrain, mult: parseFloat(btn.dataset.mult) };
+      $("#terrain-output").textContent = btn.dataset.terrain;
+      update();
+    });
+  });
+
+  const slider = $("#speed-slider");
+  slider.addEventListener("input", () => {
+    state.speed = parseInt(slider.value, 10);
+    $("#speed-display").textContent = state.speed + " km/h";
+    $("#slider-output").textContent = state.speed + " km/h";
+    const fill = ((state.speed - 18) / (32 - 18)) * 100;
+    slider.style.setProperty("--fill", fill + "%");
+    update();
+  });
+  slider.style.setProperty("--fill", ((24 - 18) / 14) * 100 + "%");
+
+  /* ---------- SVG application ---------- */
+  function applyFrameColor(){
+    const root = document.documentElement;
+    root.style.setProperty("--frame-color", state.frameColor);
+    $("#legend-frame").style.background = state.frameColor;
+    $("#legend-frame").setAttribute("title", state.frameName);
+  }
+
+  function applyBattery(){
+    const b = state.battery;
+    const rect = $("#battery-rect");
+    rect.setAttribute("width", b.w);
+    rect.setAttribute("x", -b.w / 2);
+    rect.setAttribute("height", b.h);
+    rect.setAttribute("y", -b.h / 2);
+    rect.setAttribute("rx", Math.min(14, b.h / 2 - 4));
+    const cap = $("#battery-cap");
+    cap.setAttribute("x", b.w / 2 - 2);
+    cap.setAttribute("height", Math.min(22, b.h - 8));
+    cap.setAttribute("y", -Math.min(11, (b.h - 8) / 2));
+    const text = $("#battery-text");
+    text.textContent = b.wh + " Wh";
+    text.setAttribute("font-size", b.h >= 50 ? 17 : 14);
+    $("#legend-pack").textContent = b.wh + " Wh";
+    $("#legend-battery").style.background = getComputedStyle(document.documentElement).getPropertyValue("--battery-accent").trim() || "#2fbf71";
+  }
+
+  /* ---------- Calculation & render ---------- */
+  function calc(){
+    const speedFactor = Math.pow(state.speed / 24, 1.4);
+    const whPerKm = BASE_WH_PER_KM * state.assist.mult * state.terrain.mult * speedFactor;
+    const range = Math.max(5, state.battery.wh / whPerKm);
+    let accPrice = 0, accWeight = 0, accCount = 0;
+    state.accessories.forEach(id => {
+      const a = ACCESSORIES.find(x => x.id === id);
+      if (a){ accPrice += a.price; accWeight += a.weight; accCount++; }
+    });
+    const totalPrice = FRAME_BASE_PRICE + state.battery.price + accPrice;
+    const totalWeight = FRAME_WEIGHT + state.battery.weight + accWeight;
+    return { range, totalPrice, totalWeight, accPrice, accWeight, accCount, charge: state.battery.charge };
+  }
+
+  let prevRange = null;
+  function update(skipTween){
+    const c = calc();
+
+    const numEl = $("#range-num");
+    if (skipTween) numEl.textContent = Math.round(c.range);
+    else {
+      const from = parseFloat(numEl.dataset.current || "0");
+      const start = performance.now(); const dur = 550;
+      const target = Math.round(c.range);
+      (function step(now){
+        const t = Math.min(1,(now-start)/dur);
+        const ease = 1 - Math.pow(1-t,3);
+        numEl.textContent = Math.round(from + (target-from)*ease);
+        if (t < 1) requestAnimationFrame(step); else numEl.dataset.current = String(target);
+      })(performance.now());
+    }
+
+    $("#range-gauge-fill").style.width = Math.min(100, (c.range / RANGE_SCALE) * 100) + "%";
+
+    tweenNumber($("#sum-weight"), c.totalWeight, 1, " ");
+    // re-add small markup after tween (we overwrite text)
+    setTimeout(() => { $("#sum-weight").innerHTML = c.totalWeight.toFixed(1) + " <small>kg</small>"; }, 560);
+
+    $("#sum-charge").innerHTML = c.charge.toFixed(1) + " <small>h</small>";
+
+    $("#price-battery-label").textContent = state.battery.name + " pack";
+    $("#price-battery").textContent = state.battery.price === 0 ? "+$0" : "+" + fmt$(state.battery.price);
+    $("#price-accessories").textContent = "+" + fmt$(c.accPrice);
+
+    const totalEl = $("#price-total");
+    const pFrom = parseFloat((totalEl.textContent.replace(/[^0-9.]/g,"")) || "0");
+    const start$ = performance.now(); const dur$ = 550;
+    (function walk(now){
+      const t = Math.min(1,(now-start$)/dur$);
+      const ease = 1 - Math.pow(1-t,3);
+      totalEl.textContent = fmt$(pFrom + (c.totalPrice - pFrom) * ease);
+      if (t < 1) requestAnimationFrame(walk);
+    })(performance.now());
+
+    $("#sub-count").textContent = c.accCount;
+    $("#sub-weight").textContent = c.accWeight.toFixed(1);
+    $("#sub-price").textContent = fmt$(c.accPrice);
+  }
+
+  applyFrameColor();
+  applyBattery();
+  update(true);
+  // warm-up tween after first frame
+  setTimeout(() => update(), 80);
+
+  /* ---------- Reservation modal ---------- */
+  const backdrop = $("#modal-backdrop");
+  const modal = $(".modal", backdrop);
+  const successEl = $("#modal-success");
+  const confirmBtn = $("#btn-confirm");
+
+  function buildModal(){
+    const c = calc();
+    const chips = $("#modal-chips");
+    chips.innerHTML = "";
+    const mkChip = (label, extra) => {
+      const s = document.createElement("span");
+      s.className = "config-chip";
+      s.innerHTML = extra ? `${extra}<span>${label}</span>` : `<span>${label}</span>`;
+      chips.appendChild(s);
+    };
+    mkChip(state.frameName, `<i style="background:${state.frameColor}"></i>`);
+    mkChip(state.battery.name);
+    mkChip(state.assist.name + " assist");
+    mkChip(state.terrain.name);
+    mkChip(state.speed + " km/h cruise");
+
+    const list = $("#modal-list");
+    list.innerHTML = "";
+    const items = [
+      { n:"VeloGrid carbon frame + 85Nm hub motor", v:"$3,495" },
+      { n:state.battery.name + " battery pack", v: state.battery.price ? "+" + fmt$(state.battery.price) : "Incl." },
+      ...ACCESSORIES.filter(a => state.accessories.has(a.id)).map(a => ({ n:a.name, v:"+" + fmt$(a.price) }))
+    ];
+    items.forEach(it => {
+      const row = document.createElement("div");
+      row.className = "modal-list-item";
+      row.innerHTML = `<span>${it.n}</span><span>${it.v}</span>`;
+      list.appendChild(row);
+    });
+
+    $("#modal-range").textContent = Math.round(c.range) + " km";
+    $("#modal-weight").textContent = c.totalWeight.toFixed(1) + " kg";
+    $("#modal-charge").textContent = c.charge.toFixed(1) + " h";
+    $("#modal-price").textContent = fmt$(c.totalPrice);
+
+    successEl.classList.remove("show");
+    confirmBtn.style.display = "block";
+    confirmBtn.textContent = "Confirm reservation";
+    confirmBtn.disabled = false;
+  }
+
+  function openModal(){ buildModal(); backdrop.classList.add("open"); backdrop.setAttribute("aria-hidden","false"); }
+  function closeModal(){ backdrop.classList.remove("open"); backdrop.setAttribute("aria-hidden","true"); }
+
+  $("#open-reserve").addEventListener("click", openModal);
+  $("#summary-reserve").addEventListener("click", openModal);
+  $("#modal-close").addEventListener("click", closeModal);
+  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal();
+  });
+
+  confirmBtn.addEventListener("click", () => {
+    confirmBtn.disabled = true;
+    confirmBtn.style.display = "none";
+    successEl.classList.add("show");
+    const c = calc();
+    $("#modal-success-sub").textContent = "Reservation #VG-" + Math.floor(1000 + Math.random() * 9000) +
+      " — " + c.totalWeight.toFixed(1) + " kg · " + Math.round(c.range) + " km range · " + fmt$(c.totalPrice) + ". Our studio will contact you within 24 hours.";
+  });
+
+  /* ---------- Theme toggle ---------- */
+  const themeToggle = $("#theme-toggle");
+  const root = document.documentElement;
+  function setTheme(t){
+    root.setAttribute("data-theme", t);
+    const sun = themeToggle.querySelector(".ic-sun");
+    const moon = themeToggle.querySelector(".ic-moon");
+    sun.style.display = t === "dark" ? "none" : "block";
+    moon.style.display = t === "dark" ? "block" : "none";
+    try { localStorage.setItem("vegrid-theme", t); } catch (e) {}
+  }
+  let saved = null;
+  try { saved = localStorage.getItem("vegrid-theme"); } catch (e) {}
+  setTheme(saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+  themeToggle.addEventListener("click", () => {
+    setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+})();
+</script>
+</body>
+</html>

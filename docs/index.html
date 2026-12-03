@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Receipts | Consumer GPU Benchmarks &amp; Playable LLM Demos</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elevated: #121722;
+      --bg-card: #161d2b;
+      --bg-code: #0d121b;
+      --border: #253046;
+      --border-strong: #374766;
+      --text: #e8eef8;
+      --muted: #93a4be;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #131c2e 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(34, 197, 94, 0.05));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.6rem, 3vw, 2.3rem);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 720px;
+      font-size: 1rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .btn:hover {
+      background: #1d2638;
+      border-color: var(--accent);
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #07131d;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: #67d0fb;
+      border-color: #67d0fb;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat-chip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .stat-chip strong {
+      color: var(--text);
+      font-size: 15px;
+      margin-right: 4px;
+    }
+
+    .section-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    td code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--bg-code);
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .search-input {
+      flex: 1 1 260px;
+      background: var(--bg-code);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .filter-pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .episodes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .episode-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+
+    .episode-card.highlighted {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .ep-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .ep-title {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .ep-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--muted);
+    }
+
+    .badge-live {
+      background: var(--green-soft);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: var(--green);
+    }
+
+    .badge-staged {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: var(--amber);
+    }
+
+    .ep-headline {
+      background: rgba(56, 189, 248, 0.06);
+      border-left: 3px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+
+    .ep-summary {
+      color: var(--muted);
+      margin: 0 0 16px;
+      font-size: 14px;
+    }
+
+    .sub-heading {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 18px 0 8px;
+    }
+
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cmd-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .cmd-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .cmd-top strong { color: var(--text); }
+
+    .cmd-pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #c9d7ee;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .demos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 12px;
+    }
+
+    .demo-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .demo-card h4 {
+      margin: 0 0 4px;
+      font-size: 14.5px;
+    }
+
+    .demo-meta {
+      font-size: 12px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      margin-bottom: 6px;
+    }
+
+    .demo-notes {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .demo-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .catches-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .catches-list li { margin-bottom: 6px; }
+    .catches-list strong { color: var(--text); }
+
+    /* Modal Player */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 13, 0.86);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-shell {
+      width: min(1240px, 100%);
+      height: min(88vh, 860px);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .modal-title {
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .modal-metrics {
+      font-size: 12px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+    }
+
+    .modal-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-code);
+      overflow-x: auto;
+    }
+
+    .modal-frame {
+      flex: 1 1 auto;
+      width: 100%;
+      border: 0;
+      background: #0d1117;
+    }
+
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="brand-pill">@AIReceiptsShow &bull; Playable Demo Hub</div>
+          <h1>AI Receipts: Consumer GPU Benchmarks &amp; Live Builds</h1>
+          <p class="subtitle">
+            Every tok/s, TTFT, VRAM number, and playable 3D/web build measured on real consumer hardware (NVIDIA RTX 5070 12 GB, 32 GB DDR5, Windows 11). Zero synthetic fluff.
+          </p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://www.youtube.com/@AIReceiptsShow" target="_blank" rel="noopener">Watch @AIReceiptsShow on YouTube</a>
+        <a class="btn" href="#scoreboard">RTX 5070 Scoreboard</a>
+        <a class="btn" href="#episodes">Browse Episodes</a>
+        <a class="btn" href="../.github/DISCUSSION_TEMPLATE/submit-your-gpu-receipt.yml">Submit GPU Receipt</a>
+      </div>
+      <div class="stats-row" id="stats-row">
+        <div class="stat-chip"><strong id="stat-episodes">0</strong> Episodes</div>
+        <div class="stat-chip"><strong id="stat-demos">0</strong> Playable HTML Builds</div>
+        <div class="stat-chip"><strong>12 GB</strong> Baseline GPU (RTX 5070)</div>
+      </div>
+    </header>
+
+    <section class="section-card" id="scoreboard">
+      <div class="section-title">
+        <span>RTX 5070 12 GB Top Receipts Scoreboard</span>
+        <span style="font-size:12.5px; color:var(--muted); font-weight:400;">1 GPU job at a time &bull; Verified logs</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model &amp; Engine</th>
+              <th>32K Decode</th>
+              <th>32K Prefill / TTFT</th>
+              <th>Peak VRAM</th>
+              <th>Key Outcome</th>
+              <th>Copy Command</th>
+            </tr>
+          </thead>
+          <tbody id="scoreboard-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="episodes">
+      <div class="filter-bar">
+        <input id="search-input" class="search-input" type="search" placeholder="Search episodes, models, engines, flags, or demos..." />
+        <div class="pill-group" id="tag-pills"></div>
+        <label class="checkbox-label">
+          <input type="checkbox" id="demos-only-toggle" />
+          Playable demos only
+        </label>
+      </div>
+      <div class="episodes-list" id="episodes-list"></div>
+    </section>
+
+    <footer>
+      MIT Licensed &bull; Built for reproducible consumer GPU testing &bull; <a href="https://www.youtube.com/@AIReceiptsShow" target="_blank" rel="noopener">YouTube @AIReceiptsShow</a>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="demo-modal" aria-hidden="true">
+    <div class="modal-shell">
+      <div class="modal-bar">
+        <div>
+          <div class="modal-title" id="modal-title">Playable Build</div>
+          <div class="modal-metrics" id="modal-metrics"></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="modal-reload" type="button">Reload</button>
+          <a class="btn btn-sm" id="modal-direct" href="#" target="_blank" rel="noopener">Open in New Tab</a>
+          <button class="btn btn-sm btn-primary" id="modal-close" type="button">Close</button>
+        </div>
+      </div>
+      <div class="modal-tabs" id="modal-tabs"></div>
+      <iframe class="modal-frame" id="modal-frame" sandbox="allow-scripts allow-same-origin" title="Playable LLM Build"></iframe>
+    </div>
+  </div>
+
+  <script src="data/episodes.js"></script>
+  <script>
+    const TOP_SCOREBOARD = [
+      {
+        label: "Inkling 2 Mini | Basalt v0.6.2 + DSpark",
+        decode: "122.5 tok/s (144.3 peak)",
+        prefill: "5.22s (5,416 tok/s)",
+        vram: "11,527 MiB",
+        outcome: "2.45x decode & 10.7x prefill vs llama.cpp; VeloGrid web 2.70m",
+        cmd: "basalt serve Inkling-2-Mini-NVFP4-MX8.basalt --alias inkling-2-mini-basalt --host 127.0.0.1 --port 8096 --max-context 65536 --kv nvfp4 --vram-reserve-mib 512"
+      },
+      {
+        label: "Inkling 2 Mini | Strata 0.1.72 (vram65)",
+        decode: "73.0 tok/s",
+        prefill: "30.9s (897 tok/s)",
+        vram: "10,554 MiB",
+        outcome: "3.6x 32K fix over default Strata; same IQ3_S GGUF",
+        cmd: "strata-inkling --serve --native Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --kv auto --vram-experts-gb 6.5 --max-context 131072 --kv-offload off --draft off"
+      },
+      {
+        label: "Inkling 2 Mini | llama.cpp b12864 (ISTA IQ3_S)",
+        decode: "50.3 tok/s (128K)",
+        prefill: "55.3s (501 tok/s)",
+        vram: "10,043 MiB",
+        outcome: "Lowest VRAM; 5.9x smaller compute buffer, 57/57 MiniLisp",
+        cmd: "llama-server -m Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --jinja -fa on -ctk q8_0 -ctv q8_0 --parallel 1 --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --n-gpu-layers 99 --ctx-size 131072 -ot \"blk\\.[0-5]\\.ffn_.*_exps\\.weight=CPU,blk\\.(1[89]|2[0-3])\\.ffn_.*_exps\\.weight=CPU\" -ub 256"
+      },
+      {
+        label: "Caveling 2 Mini | llama.cpp b12864 (IQ3_XXS-attnQ8_0)",
+        decode: "47.6 tok/s (128K)",
+        prefill: "539 tok/s",
+        vram: "9,790 MiB",
+        outcome: "57/57 MiniLisp 50.8 min faster (-41.7% tok); 6/6 ARC",
+        cmd: "llama-server -m Inkling-2-Mini-Caveling-GSQ-RCO-IQ3_XXS-attnQ8_0.gguf --jinja -fa on -ctk q8_0 -ctv q8_0 --parallel 1 --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --n-gpu-layers 99 --ctx-size 131072 -ub 256 -ot \"blk\\.([0-5]|1[89]|2[0-3])\\.ffn_.*_exps\\.weight=CPU\""
+      },
+      {
+        label: "Bonsai 2.5 27B | PrismML b12178 + MTP",
+        decode: "98.0 tok/s (119.1 @ 8K)",
+        prefill: "1,181 tok/s",
+        vram: "10,077 MiB",
+        outcome: "1.53x-1.68x MTP speedup in 6.23 GB; 21/21 Claude Code",
+        cmd: "llama-server -m Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf --jinja -ngl 99 -fa on -c 65536 -np 1 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --spec-type draft-mtp --spec-draft-n-min 0 --spec-draft-n-max 3 --spec-draft-p-min 0.1"
+      },
+      {
+        label: "Cortheon v2 + Qwen3.8 27B IQ2_S | llama.cpp b12864",
+        decode: "32.3/slot (~129 agg)",
+        prefill: "4 parallel slots",
+        vram: "10,307 MiB",
+        outcome: "AIME 2025 Part I: 26.7% (4/15) -> 80.0% (12/15), 4.62x wall",
+        cmd: "llama-server -m Qwen3.8-27B-UD-IQ2_S.gguf -ngl 99 -c 32768 -np 4 -fa on -ctk q8_0 -ctv q8_0 --reasoning-budget -1"
+      }
+    ];
+
+    const QUICK_TAGS = ["All", "Basalt", "Strata", "llama.cpp", "128K Context", "Three.js", "Web Configurator"];
+
+    let allEpisodes = [];
+    let activeTag = "All";
+    let searchQuery = "";
+    let demosOnly = false;
+    let currentModalEpisode = null;
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function copyText(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      }
+    }
+
+    function renderTopScoreboard() {
+      const tbody = document.getElementById("scoreboard-body");
+      tbody.innerHTML = TOP_SCOREBOARD.map((row, idx) => `
+        <tr>
+          <td><strong>${esc(row.label)}</strong></td>
+          <td><code>${esc(row.decode)}</code></td>
+          <td>${esc(row.prefill)}</td>
+          <td>${esc(row.vram)}</td>
+          <td>${esc(row.outcome)}</td>
+          <td><button class="btn btn-sm" data-sb-copy="${idx}" type="button">Copy Flags</button></td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-sb-copy]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = TOP_SCOREBOARD[Number(btn.dataset.sbCopy)];
+          copyText(item.cmd, btn);
+        });
+      });
+    }
+
+    function renderTagPills() {
+      const wrap = document.getElementById("tag-pills");
+      wrap.innerHTML = QUICK_TAGS.map((tag) => `
+        <button class="filter-pill ${tag === activeTag ? "active" : ""}" data-tag="${esc(tag)}" type="button">${esc(tag)}</button>
+      `).join("");
+      wrap.querySelectorAll("[data-tag]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTag = btn.dataset.tag;
+          renderTagPills();
+          renderEpisodes();
+        });
+      });
+    }
+
+    function matchesFilter(ep) {
+      if (demosOnly && (!ep.demos || ep.demos.length === 0)) return false;
+      if (activeTag !== "All") {
+        const tags = (ep.tags || []).map((t) => t.toLowerCase());
+        const blob = JSON.stringify(ep).toLowerCase();
+        if (!tags.includes(activeTag.toLowerCase()) && !blob.includes(activeTag.toLowerCase())) {
+          return false;
+        }
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        if (!JSON.stringify(ep).toLowerCase().includes(q)) return false;
+      }
+      return true;
+    }
+
+    function openDemoModal(slug, demoIndex) {
+      const ep = allEpisodes.find((e) => e.slug === slug);
+      if (!ep || !ep.demos || !ep.demos[demoIndex]) return;
+      currentModalEpisode = ep;
+
+      const modal = document.getElementById("demo-modal");
+      const tabs = document.getElementById("modal-tabs");
+      tabs.innerHTML = ep.demos.map((d, i) => `
+        <button class="filter-pill ${i === demoIndex ? "active" : ""}" data-demo-tab="${i}" type="button">${esc(d.title)}</button>
+      `).join("");
+
+      tabs.querySelectorAll("[data-demo-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => openDemoModal(slug, Number(btn.dataset.demoTab)));
+      });
+
+      const demo = ep.demos[demoIndex];
+      const url = `demos/${encodeURIComponent(slug)}/${encodeURIComponent(demo.file)}`;
+      document.getElementById("modal-title").textContent = demo.title;
+      document.getElementById("modal-metrics").textContent = `${demo.engine} | ${demo.metrics}`;
+      document.getElementById("modal-direct").href = url;
+      document.getElementById("modal-frame").src = url;
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeDemoModal() {
+      const modal = document.getElementById("demo-modal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+      document.getElementById("modal-frame").src = "about:blank";
+    }
+
+    function renderEpisodes() {
+      const list = document.getElementById("episodes-list");
+      const targetSlug = new URLSearchParams(window.location.search).get("episode") || window.location.hash.replace(/^#/, "");
+      const filtered = allEpisodes.filter(matchesFilter);
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="section-card">No episodes match your current filter.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((ep) => {
+        const isLive = ep.status === "published" && ep.youtube_id;
+        const badgeClass = isLive ? "badge badge-live" : "badge badge-staged";
+        const badgeText = isLive ? "YouTube Live" : "Staged Receipt";
+        const highlighted = targetSlug && targetSlug === ep.slug ? "highlighted" : "";
+
+        const commandsHtml = (ep.commands || []).map((cmd, idx) => `
+          <div class="cmd-box">
+            <div class="cmd-top">
+              <div><strong>${esc(cmd.label)}</strong> &bull; ${esc(cmd.engine)}</div>
+              <button class="btn btn-sm" data-ep-cmd="${esc(ep.slug)}:${idx}" type="button">Copy</button>
+            </div>
+            <pre class="cmd-pre">${esc(cmd.command)}</pre>
+          </div>
+        `).join("");
+
+        const scoreboardHtml = (ep.scoreboard && ep.scoreboard.length) ? `
+          <div class="sub-heading">Measured Receipts</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Arm</th>
+                  <th>Short tok/s</th>
+                  <th>8K tok/s</th>
+                  <th>32K tok/s</th>
+                  <th>32K Prefill / TTFT</th>
+                  <th>Peak VRAM</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${ep.scoreboard.map((r) => `
+                  <tr>
+                    <td><strong>${esc(r.arm)}</strong></td>
+                    <td>${esc(r.short_tok_s || "-")}</td>
+                    <td>${esc(r.tok_s_8k || "-")}</td>
+                    <td>${esc(r.tok_s_32k || "-")}</td>
+                    <td>${esc(r.ttft_32k || "-")}</td>
+                    <td>${esc(r.vram || "-")}</td>
+                    <td>${esc(r.notes || "")}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : "";
+
+        const catchesHtml = (ep.catches_and_fixes && ep.catches_and_fixes.length) ? `
+          <div class="sub-heading">Key Catches &amp; Fixes</div>
+          <ul class="catches-list">
+            ${ep.catches_and_fixes.map((c) => `<li><strong>${esc(c.title)}:</strong> ${esc(c.detail)}</li>`).join("")}
+          </ul>
+        ` : "";
+
+        const demosHtml = (ep.demos && ep.demos.length) ? `
+          <div class="sub-heading">Playable HTML Builds (${ep.demos.length})</div>
+          <div class="demos-grid">
+            ${ep.demos.map((d, i) => `
+              <div class="demo-card">
+                <div>
+                  <h4>${esc(d.title)}</h4>
+                  <div class="demo-meta">${esc(d.kind)} &bull; ${esc(d.metrics)}</div>
+                  <p class="demo-notes">${esc(d.notes)}</p>
+                </div>
+                <div class="demo-actions">
+                  <button class="btn btn-sm btn-primary" data-play-demo="${esc(ep.slug)}:${i}" type="button">Play in Browser</button>
+                  <a class="btn btn-sm" href="demos/${encodeURIComponent(ep.slug)}/${encodeURIComponent(d.file)}" target="_blank" rel="noopener">Direct File</a>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : "";
+
+        return `
+          <article class="episode-card ${highlighted}" id="${esc(ep.slug)}">
+            <div class="ep-header">
+              <h2 class="ep-title">${esc(ep.title)}</h2>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <span class="${badgeClass}">${badgeText}</span>
+                ${ep.youtube_url ? `<a class="btn btn-sm" href="${esc(ep.youtube_url)}" target="_blank" rel="noopener">${ep.youtube_id ? "Watch Video" : "YouTube Channel"}</a>` : ""}
+              </div>
+            </div>
+            <div class="ep-meta">
+              <span>${esc(ep.date)}</span>
+              <span>&bull;</span>
+              <span>${esc(ep.hardware)}</span>
+            </div>
+            <div class="ep-headline">${esc(ep.headline)}</div>
+            <p class="ep-summary">${esc(ep.summary)}</p>
+            ${scoreboardHtml}
+            ${commandsHtml ? `<div class="sub-heading">Exact Reproducible Commands</div><div class="cmd-list">${commandsHtml}</div>` : ""}
+            ${catchesHtml}
+            ${demosHtml}
+          </article>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-ep-cmd]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [slug, idxStr] = btn.dataset.epCmd.split(":");
+          const ep = allEpisodes.find((e) => e.slug === slug);
+          if (ep && ep.commands && ep.commands[Number(idxStr)]) {
+            copyText(ep.commands[Number(idxStr)].command, btn);
+          }
+        });
+      });
+
+      list.querySelectorAll("[data-play-demo]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [slug, idxStr] = btn.dataset.playDemo.split(":");
+          openDemoModal(slug, Number(idxStr));
+        });
+      });
+    }
+
+    async function init() {
+      renderTopScoreboard();
+      renderTagPills();
+
+      let payload = null;
+      try {
+        const res = await fetch("data/episodes.json", { cache: "no-store" });
+        if (res.ok) payload = await res.json();
+      } catch (_) {
+        // Fallback for direct file:// browsing
+      }
+      if (!payload && window.__AI_RECEIPTS_DATA__) {
+        payload = window.__AI_RECEIPTS_DATA__;
+      }
+
+      if (!payload) {
+        document.getElementById("episodes-list").innerHTML =
+          `<div class="section-card">Could not load <code>data/episodes.json</code>. Serve <code>docs/</code> over HTTP or check JSON build.</div>`;
+        return;
+      }
+
+      allEpisodes = payload.episodes || [];
+      document.getElementById("stat-episodes").textContent = payload.episode_count ?? allEpisodes.length;
+      document.getElementById("stat-demos").textContent = payload.demo_count ?? 0;
+
+      renderEpisodes();
+
+      document.getElementById("search-input").addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        renderEpisodes();
+      });
+
+      document.getElementById("demos-only-toggle").addEventListener("change", (e) => {
+        demosOnly = e.target.checked;
+        renderEpisodes();
+      });
+
+      document.getElementById("modal-close").addEventListener("click", closeDemoModal);
+      document.getElementById("demo-modal").addEventListener("click", (e) => {
+        if (e.target.id === "demo-modal") closeDemoModal();
+      });
+      document.getElementById("modal-reload").addEventListener("click", () => {
+        const frame = document.getElementById("modal-frame");
+        if (frame.src && frame.src !== "about:blank") {
+          frame.src = frame.src;
+        }
+      });
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeDemoModal();
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
