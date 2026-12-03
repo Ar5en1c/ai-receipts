@@ -9,6 +9,8 @@
 
 Head-to-head comparison of ISTA-DASLab's 3.5-bit Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (11.43 GB, inkling2_loop) on mainline llama.cpp b12864 vs Unsloth UD-IQ3_XXS (11.66 GB) on b12588.
 
+**The claim we tested:** ISTA-DASLab's 3.5-bit GSQ-RCO file on mainline llama.cpp beats the older Unsloth 3-bit file on a 12 GB card.
+
 ## Exact Reproducible Commands
 
 ### New ISTA 3.5-bit IQ3_S (Mainline b12864, 128K Context)

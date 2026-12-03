@@ -8,6 +8,8 @@
 
 Independent Windows 11 + RTX 5070 12 GB + llama-server b12864 verification of ashhart/Cortheon v2 on MathArena AIME 2025 Part I, cortheon showdown, PR #13 reasoning_budget_tokens, and native Windows sandbox security.
 
+**The claim we tested:** Cortheon v2 can lift a frozen 2-bit 27B model on hard competition math without touching its weights.
+
 ## Exact Reproducible Commands
 
 ### llama.cpp b12864 (4 Parallel Slots x 8K ctx for Cortheon B=4)

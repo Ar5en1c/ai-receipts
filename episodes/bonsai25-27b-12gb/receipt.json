@@ -19,6 +19,7 @@
   ],
   "headline": "119.1 tok/s at 8K and 98.0 tok/s at 32K (1.53x to 1.68x MTP speedup) in 10.08 GB VRAM, plus 21/21 Claude Code unit tests.",
   "summary": "Standalone RTX 5070 12 GB test of PrismML Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf (6.23 GB) on prism-b12178-03ec600 vs stock llama.cpp b12530, including Claude Code, 4-slot swarm, and driven 3D kart pages.",
+  "claim": "A ternary 27B model packed into a 6.23 GB file runs fast on 12 GB and still writes working code.",
   "best_decode_tok_s": 119.1,
   "best_prefill_tok_s": 1306,
   "peak_vram_mib": 10077,
@@ -46,7 +47,8 @@
       "tok_s_32k": "98.0",
       "ttft_32k": "1,181 tok/s pp",
       "vram": "10,077 MiB",
-      "notes": "1.53x-1.68x MTP speedup (268 MiB shared); 134.0 code card, 100.3 build card"
+      "notes": "1.53x-1.68x MTP speedup (268 MiB shared); 134.0 code card, 100.3 build card",
+      "command_index": 0
     },
     {
       "arm": "PrismML Fork, MTP off (40K f16 KV)",
@@ -79,7 +81,8 @@
       "tok_s_32k": "42.5",
       "ttft_32k": "-",
       "vram": "-",
-      "notes": "224 MiB shared; 1.4 GB larger file than PTQ1_0"
+      "notes": "224 MiB shared; 1.4 GB larger file than PTQ1_0",
+      "command_index": 1
     }
   ],
   "tables": [

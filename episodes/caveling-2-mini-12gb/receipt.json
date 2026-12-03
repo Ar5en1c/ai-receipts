@@ -19,6 +19,7 @@
   ],
   "headline": "Half the thinking tokens (41-70% reduction), 57/57 on MiniLisp 50.8 min faster, and 6/6 solvable ARC logic at full 128K context on 12 GB.",
   "summary": "Head-to-head test of jimbothigpen's 10.87 GB 168-layer Caveling-GSQ-RCO-IQ3_XXS-attnQ8_0 surgical GGUF splice against ISTA 3.5-bit IQ3_S on mainline llama.cpp b12864 at 128K context.",
+  "claim": "Grafting 168 higher-precision attention tensors onto 3-bit Inkling 2 Mini cuts its thinking tokens without costing correctness.",
   "best_decode_tok_s": 53.28,
   "best_prefill_tok_s": 547.4,
   "peak_vram_mib": 9790,
@@ -46,7 +47,8 @@
       "tok_s_32k": "47.57",
       "ttft_32k": "539.4 tok/s pp",
       "vram": "9,790 MiB",
-      "notes": "128K clean (2,220 MiB free); 57/57 MiniLisp in 72.2 min (-41.7% tok)"
+      "notes": "128K clean (2,220 MiB free); 57/57 MiniLisp in 72.2 min (-41.7% tok)",
+      "command_index": 0
     },
     {
       "arm": "ISTA GSQ-RCO IQ3_S",
@@ -57,7 +59,8 @@
       "tok_s_32k": "49.48",
       "ttft_32k": "506.7 tok/s pp",
       "vram": "9,510 MiB",
-      "notes": "128K clean (1,948 MiB free); 57/57 MiniLisp in 123.0 min; richer 3D Pagoda visuals"
+      "notes": "128K clean (1,948 MiB free); 57/57 MiniLisp in 123.0 min; richer 3D Pagoda visuals",
+      "command_index": 1
     }
   ],
   "tables": [

@@ -89,6 +89,9 @@ def render_episode_markdown(receipt: dict[str, Any]) -> str:
     if receipt.get("summary"):
         lines.extend([receipt["summary"], ""])
 
+    if receipt.get("claim"):
+        lines.extend([f"**The claim we tested:** {receipt['claim']}", ""])
+
     if receipt.get("commands"):
         lines.extend(["## Exact Reproducible Commands", ""])
         for cmd in receipt["commands"]:
@@ -238,6 +241,7 @@ def ingest_pc_dir(pc_dir: Path, slug: str, youtube_url: str | None) -> Path:
         "tags": ["12GB VRAM", "RTX 5070"],
         "headline": summary or f"Measured receipts for {title}.",
         "summary": summary or f"Imported episode receipts for {slug}.",
+        "claim": "",
         "best_decode_tok_s": None,
         "best_prefill_tok_s": None,
         "peak_vram_mib": None,
@@ -283,6 +287,11 @@ def run_checks() -> list[str]:
         readme_path = EPISODES_DIR / slug / "README.md"
         if not readme_path.exists():
             errors.append(f"Missing README.md for episode {slug}")
+        commands = ep.get("commands", [])
+        for row in ep.get("scoreboard", []):
+            idx = row.get("command_index")
+            if idx is not None and not (isinstance(idx, int) and 0 <= idx < len(commands)):
+                errors.append(f"Bad command_index {idx!r} on scoreboard arm {row.get('arm')!r} in {slug}")
         for demo in ep.get("demos", []):
             demo_path = DEMOS_DIR / slug / demo["file"]
             if not demo_path.exists():
@@ -293,7 +302,7 @@ def run_checks() -> list[str]:
                 errors.append(f"Suspicious or empty demo HTML: {demo_path}")
 
     for path in sorted(REPO_ROOT.rglob("*")):
-        if not path.is_file() or ".git" in path.parts:
+        if not path.is_file() or ".git" in path.parts or "__pycache__" in path.parts or path.suffix == ".pyc":
             continue
         rel = path.relative_to(REPO_ROOT)
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -301,7 +310,7 @@ def run_checks() -> list[str]:
             if pattern.search(text):
                 errors.append(f"Privacy leak ({label}) in {rel}")
         # Enforce zero em/en dashes in authored repo docs/scripts/hub (allow inside LLM-generated demo HTML).
-        if not str(rel).startswith("docs/demos/") and path.suffix in {".md", ".yml", ".yaml", ".py", ".json", ".html"}:
+        if not str(rel).startswith("docs/demos/") and path.suffix in {".md", ".yml", ".yaml", ".py", ".json", ".html", ".js", ".css"}:
             if DASH_RE.search(text):
                 errors.append(f"Em/en dash found in authored file {rel}")
 

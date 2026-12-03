@@ -21,6 +21,7 @@
   ],
   "headline": "Mainline b12864 + ISTA 3.5-bit cuts the CUDA compute buffer 5.9x, unlocking full 128K context, +26% faster decode, and 57/57 on MiniLisp.",
   "summary": "Head-to-head comparison of ISTA-DASLab's 3.5-bit Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (11.43 GB, inkling2_loop) on mainline llama.cpp b12864 vs Unsloth UD-IQ3_XXS (11.66 GB) on b12588.",
+  "claim": "ISTA-DASLab's 3.5-bit GSQ-RCO file on mainline llama.cpp beats the older Unsloth 3-bit file on a 12 GB card.",
   "best_decode_tok_s": 54.52,
   "best_prefill_tok_s": 527.61,
   "peak_vram_mib": 9510,
@@ -48,7 +49,8 @@
       "tok_s_32k": "49.48",
       "ttft_32k": "506.68 tok/s pp",
       "vram": "9,510 MiB",
-      "notes": "5.9x smaller CUDA compute buffer (574 vs 3,368 MiB at 64K); 57/57 MiniLisp in 123.0 min"
+      "notes": "5.9x smaller CUDA compute buffer (574 vs 3,368 MiB at 64K); 57/57 MiniLisp in 123.0 min",
+      "command_index": 0
     },
     {
       "arm": "Unsloth 3-bit IQ3_XXS (64K)",
@@ -59,7 +61,8 @@
       "tok_s_32k": "39.30",
       "ttft_32k": "432.43 tok/s pp",
       "vram": "11,106 MiB",
-      "notes": "Spills past 64K; 56/57 MiniLisp in 161.1 min; kart builds hit 64K context wall"
+      "notes": "Spills past 64K; 56/57 MiniLisp in 161.1 min; kart builds hit 64K context wall",
+      "command_index": 1
     }
   ],
   "tables": [

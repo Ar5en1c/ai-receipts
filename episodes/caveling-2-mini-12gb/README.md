@@ -9,6 +9,8 @@
 
 Head-to-head test of jimbothigpen's 10.87 GB 168-layer Caveling-GSQ-RCO-IQ3_XXS-attnQ8_0 surgical GGUF splice against ISTA 3.5-bit IQ3_S on mainline llama.cpp b12864 at 128K context.
 
+**The claim we tested:** Grafting 168 higher-precision attention tensors onto 3-bit Inkling 2 Mini cuts its thinking tokens without costing correctness.
+
 ## Exact Reproducible Commands
 
 ### Caveling 2 Mini IQ3_XXS-attnQ8_0 (128K, Loop Layers on GPU)

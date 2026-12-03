@@ -9,6 +9,8 @@
 
 Standalone RTX 5070 12 GB test of PrismML Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf (6.23 GB) on prism-b12178-03ec600 vs stock llama.cpp b12530, including Claude Code, 4-slot swarm, and driven 3D kart pages.
 
+**The claim we tested:** A ternary 27B model packed into a 6.23 GB file runs fast on 12 GB and still writes working code.
+
 ## Exact Reproducible Commands
 
 ### PrismML Fork prism-b12178 + MTP Draft Head (64K, f16/q8 KV)

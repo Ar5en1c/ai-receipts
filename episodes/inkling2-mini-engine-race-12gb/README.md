@@ -9,6 +9,8 @@
 
 Same RTX 5070 12 GB GPU, same Inkling 2 Mini model, three engines raced head-to-head on speed ladders plus two live visual builds (Pagoda Sky Island 3D and VeloGrid interactive website).
 
+**The claim we tested:** On the same 12 GB card and the same Inkling 2 Mini, the engine you pick changes speed more than anything else.
+
 ## Exact Reproducible Commands
 
 ### Basalt v0.6.2 + DSpark (Winner, 64K NVFP4 KV)

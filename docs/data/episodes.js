@@ -27,6 +27,7 @@ window.__AI_RECEIPTS_DATA__ = {
       ],
       "headline": "2.45x faster decode (122.5 vs 50.3 tok/s) and 10.7x faster prefill (5,416 vs 501 tok/s) at 32K context on the same 12 GB RTX 5070.",
       "summary": "Same RTX 5070 12 GB GPU, same Inkling 2 Mini model, three engines raced head-to-head on speed ladders plus two live visual builds (Pagoda Sky Island 3D and VeloGrid interactive website).",
+      "claim": "On the same 12 GB card and the same Inkling 2 Mini, the engine you pick changes speed more than anything else.",
       "best_decode_tok_s": 122.5,
       "best_prefill_tok_s": 5416,
       "peak_vram_mib": 11527,
@@ -72,7 +73,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "122.5",
           "ttft_32k": "5.22s (5,416 pp)",
           "vram": "11,527 MiB",
-          "notes": "Winner: 144.3 peak tok/s, 73% DSpark accept on 3D code, 93.8% GPU expert cache hit"
+          "notes": "Winner: 144.3 peak tok/s, 73% DSpark accept on 3D code, 93.8% GPU expert cache hit",
+          "command_index": 0
         },
         {
           "arm": "Basalt v0.6.2 (no draft)",
@@ -83,7 +85,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "88.2",
           "ttft_32k": "5.50s (5,153 pp)",
           "vram": "11,342 MiB",
-          "notes": "10.1x faster prefill than llama.cpp; 94.3% GPU expert cache hit, 0.0% PCIe stall"
+          "notes": "10.1x faster prefill than llama.cpp; 94.3% GPU expert cache hit, 0.0% PCIe stall",
+          "command_index": 1
         },
         {
           "arm": "Strata 0.1.72 (vram65 tuned)",
@@ -94,7 +97,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "73.0",
           "ttft_32k": "30.9s (897 pp)",
           "vram": "10,554 MiB",
-          "notes": "3.6x 32K fix via --vram-experts-gb 6.5 --kv-offload off; +45% faster decode than llama.cpp"
+          "notes": "3.6x 32K fix via --vram-experts-gb 6.5 --kv-offload off; +45% faster decode than llama.cpp",
+          "command_index": 2
         },
         {
           "arm": "Strata 0.1.72 (default)",
@@ -116,7 +120,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "50.3",
           "ttft_32k": "55.3s (501 pp)",
           "vram": "10,043 MiB",
-          "notes": "Lowest VRAM across 128K; 12/24 layers experts offloaded to CPU"
+          "notes": "Lowest VRAM across 128K; 12/24 layers experts offloaded to CPU",
+          "command_index": 3
         },
         {
           "arm": "llama.cpp + pi-adapted LoRA",
@@ -127,7 +132,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "48.3",
           "ttft_32k": "56.2s (493 pp)",
           "vram": "10,093 MiB",
-          "notes": "Loads in 4.1s; ~4% LoRA compute overhead; -27% tokens on Pagoda but cloud clipping drift"
+          "notes": "Loads in 4.1s; ~4% LoRA compute overhead; -27% tokens on Pagoda but cloud clipping drift",
+          "command_index": 4
         }
       ],
       "tables": [
@@ -343,6 +349,7 @@ window.__AI_RECEIPTS_DATA__ = {
       ],
       "headline": "Turns frozen 2-bit Qwen3.8-27B-UD-IQ2_S from 4/15 (26.7%) to 12/15 (80.0%, McNemar p = 0.00781) on AIME 2025 Part I, at a 4.62x latency cost.",
       "summary": "Independent Windows 11 + RTX 5070 12 GB + llama-server b12864 verification of ashhart/Cortheon v2 on MathArena AIME 2025 Part I, cortheon showdown, PR #13 reasoning_budget_tokens, and native Windows sandbox security.",
+      "claim": "Cortheon v2 can lift a frozen 2-bit 27B model on hard competition math without touching its weights.",
       "best_decode_tok_s": 51.8,
       "best_prefill_tok_s": null,
       "peak_vram_mib": 10307,
@@ -364,7 +371,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "363.0s avg/prob",
           "ttft_32k": "33,078 tok avg",
           "vram": "9,973-10,307 MiB",
-          "notes": "+8/-0 vs Vanilla (p=0.00781), +6/-0 vs Maj@4 (p=0.03125), 6/9 on hardest #7-#15"
+          "notes": "+8/-0 vs Vanilla (p=0.00781), +6/-0 vs Maj@4 (p=0.03125), 6/9 on hardest #7-#15",
+          "command_index": 0
         },
         {
           "arm": "Maj@4 Parallel Prose Voting",
@@ -375,7 +383,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "81.4s avg/prob",
           "ttft_32k": "8,972 tok avg",
           "vram": "9,973-10,307 MiB",
-          "notes": "+3/-1 vs Vanilla (p=0.625 ns), 0/9 on hardest half #7-#15"
+          "notes": "+3/-1 vs Vanilla (p=0.625 ns), 0/9 on hardest half #7-#15",
+          "command_index": 0
         },
         {
           "arm": "Vanilla Single Prose Call",
@@ -509,6 +518,7 @@ window.__AI_RECEIPTS_DATA__ = {
       ],
       "headline": "Half the thinking tokens (41-70% reduction), 57/57 on MiniLisp 50.8 min faster, and 6/6 solvable ARC logic at full 128K context on 12 GB.",
       "summary": "Head-to-head test of jimbothigpen's 10.87 GB 168-layer Caveling-GSQ-RCO-IQ3_XXS-attnQ8_0 surgical GGUF splice against ISTA 3.5-bit IQ3_S on mainline llama.cpp b12864 at 128K context.",
+      "claim": "Grafting 168 higher-precision attention tensors onto 3-bit Inkling 2 Mini cuts its thinking tokens without costing correctness.",
       "best_decode_tok_s": 53.28,
       "best_prefill_tok_s": 547.4,
       "peak_vram_mib": 9790,
@@ -536,7 +546,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "47.57",
           "ttft_32k": "539.4 tok/s pp",
           "vram": "9,790 MiB",
-          "notes": "128K clean (2,220 MiB free); 57/57 MiniLisp in 72.2 min (-41.7% tok)"
+          "notes": "128K clean (2,220 MiB free); 57/57 MiniLisp in 72.2 min (-41.7% tok)",
+          "command_index": 0
         },
         {
           "arm": "ISTA GSQ-RCO IQ3_S",
@@ -547,7 +558,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "49.48",
           "ttft_32k": "506.7 tok/s pp",
           "vram": "9,510 MiB",
-          "notes": "128K clean (1,948 MiB free); 57/57 MiniLisp in 123.0 min; richer 3D Pagoda visuals"
+          "notes": "128K clean (1,948 MiB free); 57/57 MiniLisp in 123.0 min; richer 3D Pagoda visuals",
+          "command_index": 1
         }
       ],
       "tables": [
@@ -708,6 +720,7 @@ window.__AI_RECEIPTS_DATA__ = {
       ],
       "headline": "Mainline b12864 + ISTA 3.5-bit cuts the CUDA compute buffer 5.9x, unlocking full 128K context, +26% faster decode, and 57/57 on MiniLisp.",
       "summary": "Head-to-head comparison of ISTA-DASLab's 3.5-bit Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (11.43 GB, inkling2_loop) on mainline llama.cpp b12864 vs Unsloth UD-IQ3_XXS (11.66 GB) on b12588.",
+      "claim": "ISTA-DASLab's 3.5-bit GSQ-RCO file on mainline llama.cpp beats the older Unsloth 3-bit file on a 12 GB card.",
       "best_decode_tok_s": 54.52,
       "best_prefill_tok_s": 527.61,
       "peak_vram_mib": 9510,
@@ -735,7 +748,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "49.48",
           "ttft_32k": "506.68 tok/s pp",
           "vram": "9,510 MiB",
-          "notes": "5.9x smaller CUDA compute buffer (574 vs 3,368 MiB at 64K); 57/57 MiniLisp in 123.0 min"
+          "notes": "5.9x smaller CUDA compute buffer (574 vs 3,368 MiB at 64K); 57/57 MiniLisp in 123.0 min",
+          "command_index": 0
         },
         {
           "arm": "Unsloth 3-bit IQ3_XXS (64K)",
@@ -746,7 +760,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "39.30",
           "ttft_32k": "432.43 tok/s pp",
           "vram": "11,106 MiB",
-          "notes": "Spills past 64K; 56/57 MiniLisp in 161.1 min; kart builds hit 64K context wall"
+          "notes": "Spills past 64K; 56/57 MiniLisp in 161.1 min; kart builds hit 64K context wall",
+          "command_index": 1
         }
       ],
       "tables": [
@@ -936,6 +951,7 @@ window.__AI_RECEIPTS_DATA__ = {
       ],
       "headline": "119.1 tok/s at 8K and 98.0 tok/s at 32K (1.53x to 1.68x MTP speedup) in 10.08 GB VRAM, plus 21/21 Claude Code unit tests.",
       "summary": "Standalone RTX 5070 12 GB test of PrismML Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf (6.23 GB) on prism-b12178-03ec600 vs stock llama.cpp b12530, including Claude Code, 4-slot swarm, and driven 3D kart pages.",
+      "claim": "A ternary 27B model packed into a 6.23 GB file runs fast on 12 GB and still writes working code.",
       "best_decode_tok_s": 119.1,
       "best_prefill_tok_s": 1306,
       "peak_vram_mib": 10077,
@@ -963,7 +979,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "98.0",
           "ttft_32k": "1,181 tok/s pp",
           "vram": "10,077 MiB",
-          "notes": "1.53x-1.68x MTP speedup (268 MiB shared); 134.0 code card, 100.3 build card"
+          "notes": "1.53x-1.68x MTP speedup (268 MiB shared); 134.0 code card, 100.3 build card",
+          "command_index": 0
         },
         {
           "arm": "PrismML Fork, MTP off (40K f16 KV)",
@@ -996,7 +1013,8 @@ window.__AI_RECEIPTS_DATA__ = {
           "tok_s_32k": "42.5",
           "ttft_32k": "-",
           "vram": "-",
-          "notes": "224 MiB shared; 1.4 GB larger file than PTQ1_0"
+          "notes": "224 MiB shared; 1.4 GB larger file than PTQ1_0",
+          "command_index": 1
         }
       ],
       "tables": [
