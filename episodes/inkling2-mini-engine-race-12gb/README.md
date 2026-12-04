@@ -5,7 +5,7 @@
 - **Video:** [AI Receipts on YouTube](https://www.youtube.com/@AIReceiptsShow)
 - **Playable Demos:** [Open in Interactive Demo Hub](../../docs/index.html?episode=inkling2-mini-engine-race-12gb)
 
-> 2.45x faster decode (122.5 vs 50.3 tok/s) and 10.7x faster prefill (5,416 vs 501 tok/s) at 32K context on the same 12 GB RTX 5070.
+> 2.4x faster decode (122.5 vs 50.3 tok/s) and 10.8x faster prefill (5,416 vs 501 tok/s) at 32K context on the same 12 GB RTX 5070.
 
 Same RTX 5070 12 GB GPU, same Inkling 2 Mini model, three engines raced head-to-head on speed ladders plus two live visual builds (Pagoda Sky Island 3D and VeloGrid interactive website).
 

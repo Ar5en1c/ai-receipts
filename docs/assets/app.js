@@ -49,6 +49,37 @@
     if (t.indexOf("llama") > -1 || t.indexOf("unsloth") > -1) return "llama";
     return "other";
   }
+  /* Context window a run was measured with, per request: "(128K)" / "(40K f16 KV)" in the arm label,
+     else -c / --ctx-size / --max-context in its command divided by parallel slots,
+     else 32K when the run logged a 32K decode speed. null when nothing says. */
+  function rowContext(r, cmd) {
+    var m = String(r.arm || "").match(/\((\d+)K\b/);
+    if (m) return parseInt(m[1], 10) * 1024;
+    if (cmd) {
+      var c = String(cmd.command).match(/(?:^|\s)(?:-c|--ctx-size|--max-context)\s+(\d+)/);
+      if (c) {
+        var np = String(cmd.command).match(/(?:^|\s)(?:-np|--parallel)\s+(\d+)/);
+        return Math.floor(parseInt(c[1], 10) / (np ? Math.max(1, parseInt(np[1], 10)) : 1));
+      }
+    }
+    return parseSpeed(r.tok_s_32k) != null ? 32768 : null;
+  }
+  function ctxLabel(n) { return n >= 1024 ? Math.round(n / 1024) + "K" : String(n); }
+  /* Usable MiB for a card size, scaled from our own card: 12 GB nominal reports 12,227 MiB. */
+  var VRAM_SIZES = [8, 12, 16, 24, 32];
+  function budgetFor(gb) { return Math.round(gb * 1024 * VRAM_TOTAL / 12288); }
+  function gbLabel(gb) { return gb >= 32 ? "32+ GB" : gb + " GB"; }
+  var TIGHT = 0.92;
+  /* Fit on a card of `gb`, from the run's measured peak VRAM plus what its own receipt logged on our
+     12 GB card: a context cliff (KV pushed to system RAM) or shared GPU memory spill. */
+  function fitStatus(row, gb) {
+    if (row.vram == null) return "none";
+    var b = budgetFor(gb);
+    if (row.vram > b) return "spill";
+    if (row.cliff) return gb <= 12 ? "spill" : "unknown";
+    if (row.shared && gb <= 12) return "tight";
+    return row.vram > TIGHT * b ? "tight" : "fits";
+  }
   var FAM_LABEL = { basalt: "Basalt", strata: "Strata", prism: "PrismML", llama: "llama.cpp", other: "Other" };
   function famColor(f) { return "var(--eng-" + f + ")"; }
   function epLabel(ep) { return ep.short_title.split(/:| vs /)[0].trim(); }
@@ -111,6 +142,9 @@
           k32: parseSpeed(r.tok_s_32k),
           pp: parsePrefill(r.ttft_32k),
           vram: parseVram(r.vram),
+          ctx: rowContext(r, cmd),
+          cliff: /\bcliff\b/i.test(r.notes || ""),
+          shared: (function (m) { return m ? parseFloat(m[1].replace(/,/g, "")) : null; })(String(r.notes || "").match(/([\d,]+) MiB shared/)),
           cmd: cmd
         });
       });
@@ -334,14 +368,30 @@
     }
 
     /* ------------------------------------------------------------ scoreboard */
+    var BOARD = {};
     function initBoard() {
-      var state = { metric: "tok_s_32k", ep: "all", q: "", sort: "metric", dir: -1 };
+      var state = { metric: "tok_s_32k", ep: "all", vram: "all", q: "", sort: "metric", dir: -1 };
       var MKEY = { tok_s_32k: "k32", tok_s_8k: "k8", short_tok_s: "short" };
       var MLABEL = { tok_s_32k: "32K decode", tok_s_8k: "8K decode", short_tok_s: "Short decode" };
 
       $("#epFilter").innerHTML = '<span class="filter-label">Episode</span>' +
         '<button class="fchip" type="button" data-ep="all" aria-pressed="true">All</button>' +
         EPS.map(function (ep) { return '<button class="fchip" type="button" data-ep="' + esc(ep.slug) + '" aria-pressed="false">' + esc(epLabel(ep)) + "</button>"; }).join("");
+
+      $("#vramFilter").innerHTML = '<span class="filter-label">Your VRAM</span>' +
+        '<button class="fchip" type="button" data-vram="all" aria-pressed="true">All</button>' +
+        VRAM_SIZES.map(function (gb) { return '<button class="fchip" type="button" data-vram="' + gb + '" aria-pressed="false">' + gbLabel(gb) + "</button>"; }).join("");
+      $("#vramFilter").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-vram]"); if (!b) return;
+        setVram(b.getAttribute("data-vram"), true);
+      });
+      function setVram(v, fromBoard) {
+        state.vram = v === "all" ? "all" : +v;
+        $$("#vramFilter [data-vram]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-vram") === String(v))); });
+        draw();
+        if (fromBoard && state.vram !== "all" && BOARD.onVram) BOARD.onVram(state.vram);
+      }
+      BOARD.setVram = function (gb) { setVram(String(gb), false); };
 
       $("#epFilter").addEventListener("click", function (e) {
         var b = e.target.closest("[data-ep]"); if (!b) return;
@@ -379,6 +429,7 @@
       function draw() {
         var list = ROWS.filter(function (row) {
           if (state.ep !== "all" && row.ep.slug !== state.ep) return false;
+          if (state.vram !== "all" && !/^(fits|tight)$/.test(fitStatus(row, state.vram))) return false;
           if (!state.q) return true;
           var hay = [row.r.arm, row.r.engine, row.r.model, row.r.notes, row.ep.short_title, FAM_LABEL[row.fam]].join(" ").toLowerCase();
           return state.q.split(/\s+/).every(function (w) { return hay.indexOf(w) > -1; });
@@ -403,12 +454,16 @@
           return '<div class="' + c.cls + '" role="columnheader"><button type="button" data-sort="' + c.k + '" aria-sort="' + sort + '">' + esc(lab) + "</button></div>";
         }).join("") + "</div>";
 
+        var cap = state.vram === "all" ? VRAM_TOTAL : budgetFor(state.vram);
         var body = list.map(function (row) {
           var r = row.r, v = row[mk];
-          var vramPct = row.vram ? Math.min(100, row.vram / VRAM_TOTAL * 100) : 0;
+          var vramPct = row.vram ? Math.min(100, row.vram / cap * 100) : 0;
+          var fit = state.vram === "all" ? null : fitStatus(row, state.vram);
+          var badge = fit === "fits" ? '<span class="fit-badge">Fits ' + gbLabel(state.vram) + "</span>"
+            : fit === "tight" ? '<span class="fit-badge tight">Tight on ' + gbLabel(state.vram) + "</span>" : "";
           var metricRaw = r[state.metric];
-          return '<div class="brow data' + (row === topRow ? " top" : "") + '" role="row" style="--c:' + famColor(row.fam) + '">' +
-            '<div class="arm" role="cell"><button type="button" data-open="' + esc(row.ep.slug) + '" title="Open episode receipt">' + esc(r.arm) + "</button>" +
+          return '<div class="brow data' + (row === topRow ? " top" : "") + (fit ? " fit-" + fit : "") + '" role="row" style="--c:' + famColor(row.fam) + '">' +
+            '<div class="arm" role="cell"><button type="button" data-open="' + esc(row.ep.slug) + '" title="Open episode receipt">' + esc(r.arm) + "</button>" + badge +
               '<div class="arm-sub"><span class="dot"></span>' + esc(r.model) + '</div><div class="arm-sub">' + esc(epLabel(row.ep)) + " / " + esc(row.ep.date) + "</div></div>" +
             '<div class="speed" role="cell">' +
               (v != null
@@ -417,7 +472,7 @@
             "</div>" +
             cell("Short", r.short_tok_s) + cell("8K", r.tok_s_8k) + cell("32K", r.tok_s_32k) + cell("Prefill / TTFT", r.ttft_32k, true) +
             '<div class="vram" role="cell"><div class="vram-val">' + esc(r.vram && r.vram !== "-" ? r.vram : "n/a") + "</div>" +
-              (row.vram ? '<div class="vram-track"><i class="' + (vramPct > 92 ? "hot" : "") + '" style="width:' + vramPct.toFixed(1) + '%"></i></div>' : "") + "</div>" +
+              (row.vram ? '<div class="vram-track"><i class="' + (vramPct > TIGHT * 100 ? "hot" : "") + '" style="width:' + vramPct.toFixed(1) + '%"></i></div>' : "") + "</div>" +
             '<div class="note" role="cell">' + esc(r.notes) + "</div>" +
             '<div class="copy-btn" role="cell">' + (row.cmd
               ? '<button class="btn btn-sm" type="button" data-copy-row="' + row.idx + '" title="' + esc(row.cmd.command) + '">' + ICON.copy + "Copy</button>"
@@ -425,8 +480,15 @@
             "</div></div>";
         }).join("");
 
-        $("#board").innerHTML = head + (body || '<div class="board-empty">No runs match that filter.</div>');
+        var empty = state.vram !== "all" && !ROWS.some(function (row) { return /^(fits|tight)$/.test(fitStatus(row, state.vram)); })
+          ? '<div class="board-empty">Nothing on the board fits in ' + gbLabel(state.vram) + " (" + fmt(budgetFor(state.vram), 0) + " MiB) as we measured it. Every run used more on our 12 GB card. Got a card this size? " +
+            '<a href="#community">Post a receipt</a> and it\'ll be the first one here.</div>'
+          : '<div class="board-empty">No runs match that filter.</div>';
+        $("#board").innerHTML = head + (body || empty);
         $("#boardCount").textContent = "Showing " + list.length + " of " + ROWS.length + " runs. Bars: " + MLABEL[state.metric] + ", scaled to the fastest visible run.";
+        $("#boardLegend").textContent = state.vram === "all"
+          ? "Speeds in tok/s. Peak VRAM bar is out of 12,227 MiB. Rows with no exact published command have no copy button."
+          : "Speeds in tok/s. Bars show peak VRAM against your budget: " + fmt(budgetFor(state.vram), 0) + " MiB for " + gbLabel(state.vram) + ". Runs without a VRAM log are hidden.";
       }
       function cell(lbl, raw, dim) {
         var show = raw == null || raw === "-" ? "n/a" : raw;
@@ -445,6 +507,67 @@
         var o = e.target.closest("[data-open]");
         if (o) openDrawer(o.getAttribute("data-open"));
       });
+      draw();
+    }
+
+    /* ------------------------------------------------------------ VRAM fit estimator */
+    function initFit() {
+      var CTXS = [8192, 16384, 32768, 65536, 131072];
+      var st = { gb: 12, ctx: 32768 };
+      var ORDER = { fits: 0, tight: 1, untested: 2, spill: 3, none: 4 };
+      var TAG = { fits: "FITS", tight: "TIGHT", untested: "UNTESTED", spill: "SPILLS", none: "NO LOG" };
+      $("#fitVram").innerHTML = VRAM_SIZES.map(function (gb) { return '<button type="button" data-gb="' + gb + '" aria-pressed="' + (gb === st.gb) + '">' + gbLabel(gb) + "</button>"; }).join("");
+      $("#fitCtx").innerHTML = CTXS.map(function (c) { return '<button type="button" data-ctx="' + c + '" aria-pressed="' + (c === st.ctx) + '">' + ctxLabel(c) + "</button>"; }).join("");
+
+      function judge(row) {
+        var f = fitStatus(row, st.gb), b = budgetFor(st.gb);
+        if (f === "none") return { s: "none", why: "Peak VRAM wasn't logged for this run." };
+        if (f === "spill" && row.vram > b) return { s: "spill", why: fmt(row.vram - b, 0) + " MiB over your budget. Expect offload to system RAM." };
+        if (f === "spill") return { s: "spill", why: "Its receipt logged a context cliff on our 12 GB card, with KV cache pushed into system RAM." };
+        if (f === "unknown") return { s: "untested", why: "It spilled KV cache into system RAM on our 12 GB card. Bigger cards not tested yet." };
+        if (row.ctx == null) return { s: "untested", why: "The context window wasn't logged for this run." };
+        if (st.ctx > row.ctx) return { s: "untested", why: "Measured up to " + ctxLabel(row.ctx) + ". " + ctxLabel(st.ctx) + " not tested yet." };
+        if (f === "tight" && row.shared) return { s: "tight", why: "Logged " + fmt(row.shared, 0) + " MiB of shared GPU memory on our 12 GB card." };
+        if (f === "tight") return { s: "tight", why: "Only " + fmt(b - row.vram, 0) + " MiB to spare. Close other GPU apps first." };
+        return { s: "fits", why: fmt(b - row.vram, 0) + " MiB to spare, measured at " + ctxLabel(row.ctx) + "." };
+      }
+      function draw() {
+        var b = budgetFor(st.gb);
+        $("#fitBudget").innerHTML = "<b>Budget " + fmt(b, 0) + " MiB.</b> That's our card's 12,227 usable MiB scaled to your size. Your desktop and drivers take a slice too.";
+        var rows = ROWS.map(function (row) { return { row: row, j: judge(row) }; }).sort(function (x, y) {
+          return ORDER[x.j.s] - ORDER[y.j.s] || (x.row.vram || 0) - (y.row.vram || 0);
+        });
+        var count = { fits: 0, tight: 0, untested: 0, spill: 0, none: 0 };
+        rows.forEach(function (x) { count[x.j.s]++; });
+        var h = '<div class="slip-head"><b>FIT CHECK</b><span>' + gbLabel(st.gb) + " / " + ctxLabel(st.ctx) + " context</span></div>";
+        h += '<div class="slip-sum">' + ["fits", "tight", "untested", "spill"].map(function (k) {
+          return '<div class="slip-tot s-' + k + '"><b>' + count[k] + "</b><span>" + TAG[k].toLowerCase() + "</span></div>";
+        }).join("") + "</div>";
+        h += '<ol class="slip-list">' + rows.map(function (x) {
+          var row = x.row, pct = row.vram ? Math.min(100, row.vram / b * 100) : 0;
+          return '<li class="slip-item s-' + x.j.s + '">' +
+            '<div class="slip-top"><span class="slip-name">' + esc(row.r.arm) + '</span><span class="slip-tag">' + TAG[x.j.s] + "</span></div>" +
+            '<div class="slip-sub">' + esc(epLabel(row.ep)) + " / " + (row.vram ? fmt(row.vram, 0) + " MiB peak" : "VRAM n/a") + (row.ctx ? " / " + ctxLabel(row.ctx) + " window" : "") + "</div>" +
+            (row.vram ? '<div class="slip-bar"><i style="width:' + pct.toFixed(1) + '%"></i><em style="left:' + Math.min(100, TIGHT * 100).toFixed(0) + '%"></em></div>' : "") +
+            '<div class="slip-why">' + esc(x.j.why) + "</div></li>";
+        }).join("") + "</ol>";
+        h += '<div class="slip-foot">' + ROWS.length + " measured runs / RTX 5070 12 GB baseline</div>";
+        $("#fitSlip").innerHTML = h;
+      }
+      function setGb(gb, fromBoard) {
+        st.gb = gb;
+        $$("#fitVram [data-gb]").forEach(function (x) { x.setAttribute("aria-pressed", String(+x.getAttribute("data-gb") === gb)); });
+        draw();
+        if (!fromBoard && BOARD.setVram) BOARD.setVram(gb);
+      }
+      $("#fitVram").addEventListener("click", function (e) { var x = e.target.closest("[data-gb]"); if (x) setGb(+x.getAttribute("data-gb"), false); });
+      $("#fitCtx").addEventListener("click", function (e) {
+        var x = e.target.closest("[data-ctx]"); if (!x) return;
+        st.ctx = +x.getAttribute("data-ctx");
+        $$("#fitCtx [data-ctx]").forEach(function (y) { y.setAttribute("aria-pressed", String(y === x)); });
+        draw();
+      });
+      BOARD.onVram = function (gb) { setGb(gb, true); };
       draw();
     }
 
@@ -786,6 +909,7 @@
     renderRace();
     renderCatches();
     initBoard();
+    initFit();
     renderEpisodes();
     initTheatre();
     initDrawer();
@@ -835,7 +959,7 @@
   }
   function initCopyButtons() {
     $$("[data-copy-target]").forEach(function (b) {
-      b.addEventListener("click", function () { copyText($("#" + b.getAttribute("data-copy-target")).textContent, "import command"); });
+      b.addEventListener("click", function () { copyText($("#" + b.getAttribute("data-copy-target")).textContent, b.getAttribute("data-copy-label") || "import command"); });
     });
   }
 

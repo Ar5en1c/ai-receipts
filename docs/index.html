@@ -131,7 +131,7 @@
             <p class="eyebrow"><span>02 / Scoreboard</span></p>
             <h2 class="h2" id="boardTitle">Every verified run, <em>side by side</em></h2>
           </div>
-          <p class="lede"><span data-bind="runs"></span> runs from <span data-bind="episodes"></span> episodes, all on the same RTX 5070. Choose which speed the bars show, filter by episode or engine, sort any column, and copy the exact command behind a row.</p>
+          <p class="lede"><span data-bind="runs"></span> runs from <span data-bind="episodes"></span> episodes, all on the same RTX 5070. Choose which speed the bars show, filter by episode or engine, sort any column, and copy the exact command behind a row. Pick your VRAM to see which runs fit your card.</p>
         </div>
 
         <div class="board-controls">
@@ -149,12 +149,32 @@
             <input id="boardSearch" type="search" placeholder="Filter: basalt, IQ3_S, MTP, LoRA" autocomplete="off" />
           </label>
         </div>
-        <div class="filter-row" id="epFilter" style="margin-bottom:18px" role="group" aria-label="Filter by episode"></div>
+        <div class="filter-row" id="epFilter" style="margin-bottom:10px" role="group" aria-label="Filter by episode"></div>
+        <div class="filter-row vram-pills" id="vramFilter" style="margin-bottom:18px" role="group" aria-label="Pick your VRAM to see which runs fit your card"></div>
 
         <div class="board" id="board" role="table" aria-label="Hardware scoreboard"></div>
         <div class="board-foot">
           <span id="boardCount"></span>
-          <span>Speeds in tok/s. Peak VRAM bar is out of 12,227 MiB. Rows with no exact published command have no copy button.</span>
+          <span id="boardLegend">Speeds in tok/s. Peak VRAM bar is out of 12,227 MiB. Rows with no exact published command have no copy button.</span>
+        </div>
+
+        <div class="fit reveal" id="fit" aria-labelledby="fitTitle">
+          <div class="fit-controls">
+            <p class="eyebrow"><span>VRAM fit estimator</span></p>
+            <h3 class="fit-title" id="fitTitle">Will it fit on <em>your</em> card?</h3>
+            <p class="fit-copy">Pick your VRAM and the context you want to run, and we check every measured run against your card. Peak VRAM was logged with the full context window each run was started with, so a shorter context usually needs less. When a run goes over your budget, the engine has to push weights or KV cache into system RAM, and that's where the speed falls off a cliff.</p>
+            <div class="fit-row">
+              <span class="filter-label">Your VRAM</span>
+              <div class="seg" role="group" aria-label="Your GPU VRAM" id="fitVram"></div>
+            </div>
+            <div class="fit-row">
+              <span class="filter-label">Context</span>
+              <div class="seg" role="group" aria-label="Target context size" id="fitCtx"></div>
+            </div>
+            <p class="fit-budget" id="fitBudget"></p>
+            <a class="fit-cta" href="#community">Have one of these cards? Measure it.</a>
+          </div>
+          <div class="fit-slip" id="fitSlip" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -224,10 +244,12 @@
           <div class="rule reveal"><span class="rule-n">02</span><div><h3>Same box, every episode</h3><p>NVIDIA GeForce RTX 5070 12 GB (12,227 MiB, Blackwell sm_120), 32 GB DDR5, Windows 11. A result only means something next to the rest of the board.</p></div></div>
           <div class="rule reveal"><span class="rule-n">03</span><div><h3>Speed ladders, not one lucky prompt</h3><p>Decode is measured on a short prompt, at 8K and at 32K, with prefill or time to first token at 32K. Context ladders go up to 128K to find where a setup stops fitting.</p></div></div>
           <div class="rule reveal"><span class="rule-n">04</span><div><h3>Exact flags or it didn't happen</h3><p>Every number ships with the engine build, the model file and the full command line, so anyone with the same card can rerun it.</p></div></div>
-          <div class="rule reveal"><span class="rule-n">05</span><div><h3>Builds get loaded and checked</h3><p>Every 3D and web build is loaded in a real browser and its console errors are counted. The Engine Race did this in headless Chrome over CDP. Wall time, tokens out and decode speed go on the receipt next to the file.</p></div></div>
+          <div class="rule reveal"><span class="rule-n">05</span><div><h3>Builds get loaded and checked</h3><p>Every 3D and web build is loaded in a real browser and its console errors are counted. The Engine Race did this in headless Chrome over CDP. We record the builds live in Chromium at 30 fps for the video. Wall time, tokens out and decode speed go on the receipt next to the file.</p></div></div>
           <div class="rule reveal"><span class="rule-n">06</span><div><h3>Paired stats when it's close</h3><p>Accuracy claims use paired problems with confidence intervals and a McNemar test, like the 15 AIME 2025 problems in the Cortheon episode.</p></div></div>
           <div class="rule reveal"><span class="rule-n">07</span><div><h3>Failures stay in</h3><p>The kart that got cut off at 65,536 tokens, the 17.1 minute failure spiral on one AIME problem, the 8 slot run that spilled 2,676 MiB. They are all on the record.</p></div></div>
           <div class="rule reveal"><span class="rule-n">08</span><div><h3>Clean receipts</h3><p>No personal paths, LAN IPs or tracking scripts in anything we publish. A checker enforces it before every commit: <code>python3 scripts/import_episode.py --check</code></p></div></div>
+          <div class="rule reveal"><span class="rule-n">09</span><div><h3>Weights checked by SHA-256</h3><p>We check each model file's SHA-256 against the hash on its download page before we run it, so you know exactly which file made the numbers.</p></div></div>
+          <div class="rule reveal"><span class="rule-n">10</span><div><h3>No undisclosed sponsorship</h3><p>Nobody pays to get on the board. If a vendor ever sponsors an episode or sends us hardware, we say so in the video and on the receipt.</p></div></div>
         </div>
 
         <div class="pipeline reveal">
@@ -266,7 +288,18 @@
             <div class="form-preview" aria-label="Fields in the receipt form">
               <span>GPU model</span><span>VRAM and system RAM</span><span>Operating system</span><span>Engine and build</span><span>Model and quant</span><span>Exact CLI flags</span><span>Decode tok/s</span><span>Prefill tok/s or TTFT</span><span>Notes and peak VRAM</span>
             </div>
-            <a class="btn btn-signal" href="https://github.com/Ar5en1c/ai-receipts/discussions/new?category=gpu-receipts" target="_blank" rel="noopener">Post a receipt</a>
+            <div class="run-cmd">
+              <p class="run-cmd-label">Or let the script fill it in</p>
+              <div class="cmd-inline">
+                <code id="receiptCmd">python scripts/run_receipt.py --url http://127.0.0.1:8080</code>
+                <button class="btn btn-sm" type="button" data-copy-target="receiptCmd" data-copy-label="receipt command">Copy</button>
+              </div>
+              <p class="run-cmd-note">Run it from a clone of this repo while your server is up. It finds your GPU, times a short prompt and a 2K token prompt, and prints a receipt plus a pre-filled Discussion link. Standard library Python only, so there's nothing to install. Use <code>python3</code> on macOS and Linux. Ollama listens on port 11434 and LM Studio on 1234.</p>
+            </div>
+            <div class="comm-actions">
+              <a class="btn btn-signal" href="https://github.com/Ar5en1c/ai-receipts/discussions/new?category=gpu-receipts" target="_blank" rel="noopener">Post a receipt</a>
+              <a class="btn btn-ghost" href="https://github.com/Ar5en1c/ai-receipts/blob/main/scripts/run_receipt.py" target="_blank" rel="noopener">Read the script</a>
+            </div>
           </article>
           <article class="comm reveal">
             <span class="chip">GitHub Discussions</span>

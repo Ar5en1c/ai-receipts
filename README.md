@@ -3,7 +3,7 @@
 Real consumer GPU benchmarks, reproducible CLI flags, and playable LLM-generated 3D worlds &amp; web apps from [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow).
 
 - **YouTube Channel:** [https://www.youtube.com/@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow)
-- **Playable Demo Hub (GitHub Pages):** [docs/index.html](docs/index.html)
+- **Playable Demo Hub (GitHub Pages):** [docs/index.html](docs/index.html). The scoreboard on the hub has Pick your VRAM filters and a fit estimator that checks each measured run against your card and context size.
 - **Community:** Post your GPU + tok/s receipt or vote on tomorrow's test in [GitHub Discussions](../../discussions) using the templates in [.github/DISCUSSION_TEMPLATE/](.github/DISCUSSION_TEMPLATE/).
 
 ---
@@ -35,10 +35,28 @@ All runs below were measured with strictly 1 GPU job at a time on Windows 11, NV
 
 ---
 
+## Measure Your GPU in 1 Command
+
+Start your local server (llama-server, Ollama, LM Studio, Basalt or Strata), then run this from a clone of the repo:
+
+```bash
+python scripts/run_receipt.py --url http://127.0.0.1:8080
+```
+
+It detects your GPU, VRAM, RAM and OS, times a short prompt and a 2K token prompt (3 runs each, median), samples peak VRAM with nvidia-smi when it's there, and prints a receipt plus a pre-filled GitHub Discussion link. It only uses the Python standard library, so there's nothing to install.
+
+Handy flags: `--model` picks a model, `--context 32768` records your window, `--flags "..."` pastes your exact server command into the receipt, and `--engine "Basalt v0.6.2"` names the engine when it can't be detected. Ollama listens on port 11434 and LM Studio on 1234. To check the script itself without a GPU or a network, run the self-test:
+
+```bash
+python scripts/run_receipt.py --self-test
+```
+
+---
+
 ## Community: Share Your Receipt or Request Tomorrow's Test
 
 Have an RTX 3060, 4070, 5070, 5090, Radeon, or Apple Silicon machine?
-- **Post your GPU + tok/s receipt:** Use [.github/DISCUSSION_TEMPLATE/submit-your-gpu-receipt.yml](.github/DISCUSSION_TEMPLATE/submit-your-gpu-receipt.yml) in GitHub Discussions.
+- **Post your GPU + tok/s receipt:** Run the script above and open the link it prints, or fill in the template by hand in GitHub Discussions ([.github/DISCUSSION_TEMPLATE/submit-your-gpu-receipt.yml](.github/DISCUSSION_TEMPLATE/submit-your-gpu-receipt.yml)).
 - **Vote on or request tomorrow's test:** Use [.github/DISCUSSION_TEMPLATE/request-next-test.yml](.github/DISCUSSION_TEMPLATE/request-next-test.yml) in GitHub Discussions.
 
 ---
