@@ -57,6 +57,7 @@ body {
   font-size: 16px;
   line-height: 1.55;
   font-variation-settings: "wdth" 100;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -89,7 +90,8 @@ code, kbd, pre, .mono { font-family: var(--f-mono); }
 .skip { position: absolute; left: 12px; top: -60px; background: var(--signal); color: var(--ink); padding: 8px 12px; z-index: 100; font-weight: 700; }
 .skip:focus { top: 12px; }
 
-/* ------------------------------------------------------------ ticker */
+/* ------------------------------------------------------------ telemetry strip
+   One still line of bench facts. It used to scroll forever; calm beats motion here. */
 .ticker {
   border-bottom: 1px solid var(--line);
   background: #0a0a09;
@@ -98,16 +100,16 @@ code, kbd, pre, .mono { font-family: var(--f-mono); }
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--mute);
-  overflow: hidden;
+  overflow-x: auto;
   white-space: nowrap;
+  scrollbar-width: none;
 }
-.ticker-track { display: inline-flex; gap: 0; padding: 8px 0; animation: tick 60s linear infinite; }
-.ticker:hover .ticker-track { animation-play-state: paused; }
+.ticker::-webkit-scrollbar { display: none; }
+.ticker-track { display: flex; justify-content: center; min-width: max-content; margin: 0 auto; padding: 8px 0; font-variant-numeric: tabular-nums; }
 .ticker-item { display: inline-flex; align-items: center; gap: 8px; padding: 0 22px; border-right: 1px solid var(--line); }
 .ticker-item b { color: var(--text); font-weight: 500; }
-.ticker-item .live { width: 6px; height: 6px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 0 var(--signal); animation: pulse 2s infinite; }
-@keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.6); } 70% { box-shadow: 0 0 0 8px rgba(255, 90, 31, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0); } }
+.ticker-item:last-child { border-right: 0; }
+.ticker-item .live { width: 6px; height: 6px; border-radius: 50%; background: var(--signal); }
 
 /* ------------------------------------------------------------ nav */
 .nav {
@@ -220,16 +222,12 @@ code, kbd, pre, .mono { font-family: var(--f-mono); }
   font-family: var(--f-mono); font-size: 12.5px; line-height: 1.6;
   padding: 26px 24px 30px;
   box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7), 0 2px 0 rgba(0, 0, 0, 0.2);
-  transform: rotate(1.2deg);
-  transform-origin: top center;
-  clip-path: inset(0 0 100% 0);
-  animation: print 2.4s 0.3s steps(28, end) forwards;
+  /* Square to the grid and on screen at first paint (it was tilted 1.2deg and printed over 2.8s). */
 }
 .receipt::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
   background: linear-gradient(-45deg, transparent 6px, var(--paper) 0) 0 0 / 12px 10px repeat-x, linear-gradient(45deg, transparent 6px, var(--paper) 0) 0 0 / 12px 10px repeat-x;
 }
-@keyframes print { to { clip-path: inset(0 0 -12px 0); } }
 .receipt::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.018) 0 1px, transparent 1px 3px); pointer-events: none; }
 .r-center { text-align: center; }
 .r-brand { font-family: var(--f-sans); font-weight: 900; font-size: 22px; letter-spacing: 0.06em; font-variation-settings: "wdth" 125; line-height: 1; }
@@ -250,12 +248,10 @@ code, kbd, pre, .mono { font-family: var(--f-mono); }
   border: 2.5px solid var(--pass-ink); color: var(--pass-ink);
   font-family: var(--f-sans); font-weight: 900; font-variation-settings: "wdth" 120; letter-spacing: 0.08em;
   padding: 6px 10px 5px; font-size: 13px; line-height: 1.1; text-align: center; text-transform: uppercase;
-  transform: rotate(-14deg) scale(2.2); opacity: 0;
+  opacity: 0.82;
   mix-blend-mode: multiply;
-  animation: stamp 0.35s 2.8s cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
 }
 .stamp small { display: block; font-size: 9px; letter-spacing: 0.1em; font-weight: 700; }
-@keyframes stamp { to { transform: rotate(-14deg) scale(1); opacity: 0.82; } }
 
 /* stats strip */
 .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: clamp(48px, 6vw, 72px); }
@@ -397,7 +393,7 @@ code, kbd, pre, .mono { font-family: var(--f-mono); }
 .fit-slip {
   position: relative; background: var(--paper); color: var(--paper-ink);
   font-family: var(--f-mono); font-size: 12px; line-height: 1.5;
-  padding: 20px 20px 24px; transform: rotate(-0.6deg);
+  padding: 20px 20px 24px;
   box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.75);
 }
 .fit-slip::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.018) 0 1px, transparent 1px 3px); pointer-events: none; }
@@ -592,7 +588,7 @@ code, kbd, pre, .mono { font-family: var(--f-mono); }
 .comm p.run-cmd-note { font-size: 13px; color: var(--mute); max-width: none; }
 .run-cmd-note code { font-size: 12px; color: var(--text); }
 .feature-strip { margin-top: 20px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 18px 22px; }
-.feature-strip .mini-receipt { background: var(--paper); color: var(--paper-ink); font-family: var(--f-mono); font-size: 11px; padding: 10px 12px; width: 170px; transform: rotate(-2deg); line-height: 1.5; box-shadow: 0 10px 20px -10px #000; }
+.feature-strip .mini-receipt { background: var(--paper); color: var(--paper-ink); font-family: var(--f-mono); font-size: 11px; padding: 10px 12px; width: 170px; line-height: 1.5; box-shadow: 0 10px 20px -10px #000; }
 .feature-strip p { margin: 0; color: var(--mute); }
 .feature-strip p b { color: var(--text); }
 
@@ -755,3 +751,6 @@ table.t tr:last-child td { border-bottom: 0; }
   .pane-select { max-width: 60%; }
   .h1 .strike { white-space: normal; }
 }
+
+/* ------------------------------------------------------------ shareable receipt card */
+.ep-actions .btn[data-png-ep] svg { width: 14px; height: 14px; }

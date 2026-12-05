@@ -96,6 +96,7 @@
     ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
     full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
     reload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
     receipt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h14v18l-2.3-1.6-2.4 1.6-2.3-1.6-2.3 1.6-2.4-1.6L5 21z"/><path d="M9 8h6M9 12h6"/></svg>',
     pagoda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2v3M5 8l7-3 7 3M7 8v3M17 8v3M4 13l8-2 8 2M7 13v4M17 13v4M3 19h18M8 22h8"/></svg>',
     web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M7 13h5M7 16h8"/><circle cx="17" cy="14.5" r="1.8"/></svg>',
@@ -175,7 +176,7 @@
     $$('[data-bind="episodes"]').forEach(function (n) { n.textContent = EPS.length; });
 
 
-    /* ------------------------------------------------------------ ticker */
+    /* ------------------------------------------------------------ telemetry strip (static) */
     function renderTicker() {
       var items = [
         '<span class="live"></span>Receipts on file <b>' + EPS.length + "</b>",
@@ -191,7 +192,7 @@
         "Latest <b>" + esc(epLabel(latest)) + "</b> " + esc(latest.date)
       ].filter(Boolean);
       var html = items.map(function (t) { return '<span class="ticker-item">' + t + "</span>"; }).join("");
-      $("#ticker").innerHTML = html + html;
+      $("#ticker").innerHTML = html;
       $("#kickerLatest").textContent = "Latest: " + epLabel(latest) + (latest.youtube_id ? "" : " (video scheduled)");
     }
 
@@ -245,7 +246,8 @@
       el.style.cursor = "pointer";
       el.addEventListener("click", function () { openDrawer(ep.slug); });
       el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(ep.slug); } });
-      setTimeout(function () { $$("i[data-w]", el).forEach(function (i) { i.style.width = i.getAttribute("data-w") + "%"; }); }, reduceMotion ? 0 : 1600);
+      // Bars fill right away: the receipt is on screen at first paint, no print delay.
+      requestAnimationFrame(function () { $$("i[data-w]", el).forEach(function (i) { i.style.width = i.getAttribute("data-w") + "%"; }); });
     }
 
     /* ------------------------------------------------------------ stats */
@@ -595,12 +597,125 @@
               '<button class="btn btn-sm btn-ink" type="button" data-open="' + esc(ep.slug) + '">' + ICON.receipt + "Open receipt</button>" +
               (n ? '<button class="btn btn-sm" type="button" data-play-ep="' + esc(ep.slug) + '">' + ICON.play + "Play " + n + " build" + (n === 1 ? "" : "s") + "</button>" : "") +
               (ep.youtube_id ? '<a class="btn btn-sm" href="' + esc(ep.youtube_url) + '" target="_blank" rel="noopener">' + ICON.ext + "Video</a>" : "") +
+              '<button class="btn btn-sm" type="button" data-png-ep="' + esc(ep.slug) + '" aria-label="Download PNG receipt card for ' + esc(ep.short_title) + '">' + ICON.download + "PNG card</button>" +
             "</div>" +
           "</div></article>";
       }).join("");
       $("#epGrid").addEventListener("click", function (e) {
         var o = e.target.closest("[data-open]"); if (o) { openDrawer(o.getAttribute("data-open")); return; }
-        var p = e.target.closest("[data-play-ep]"); if (p) playEpisode(p.getAttribute("data-play-ep"));
+        var p = e.target.closest("[data-play-ep]"); if (p) { playEpisode(p.getAttribute("data-play-ep")); return; }
+        var g = e.target.closest("[data-png-ep]"); if (g) downloadReceiptCard(BY_SLUG[g.getAttribute("data-png-ep")]);
+      });
+    }
+
+    /* ------------------------------------------------------------ shareable PNG receipt card
+       Drawn on a canvas in the browser, 1200 x 675 (the X and Reddit preview size). Studio
+       obsidian, one receipt slip, signal orange for the one number that matters. Every value
+       comes from the episode's own data; nothing leaves the page. */
+    function cardFacts(ep) {
+      var rows = (ep.scoreboard || []).map(function (r) { return { r: r, k32: parseSpeed(r.tok_s_32k), short: parseSpeed(r.short_tok_s) }; });
+      function speedOf(x) { return x ? (x.k32 != null ? x.k32 : x.short) : null; }
+      var best = rows.reduce(function (a, x) {
+        var v = speedOf(x), av = speedOf(a);
+        return v != null && (av == null || v > av) ? x : a;
+      }, null) || (rows[0] || null);
+      var gpu = String(ep.hardware || "").replace(/^NVIDIA GeForce\s+/i, "").split(/[,(]/)[0].trim() || "RTX 5070 12 GB";
+      var builds = (ep.demos || []).length;
+      var catches = (ep.catches_and_fixes || []).length;
+      return {
+        title: ep.short_title || ep.title,
+        date: ep.date,
+        gpu: gpu,
+        engine: best ? best.r.engine : "n/a",
+        model: best ? best.r.model : "",
+        decode: ep.best_decode_tok_s,
+        prefill: ep.best_prefill_tok_s,
+        vram: ep.peak_vram_mib,
+        verdict: builds + " playable build" + (builds === 1 ? "" : "s") + " / " + catches + " catch" + (catches === 1 ? "" : "es") + " fixed"
+      };
+    }
+    function drawReceiptCard(ep) {
+      var f = cardFacts(ep);
+      var W = 1200, H = 675, S = 2;
+      var c = document.createElement("canvas");
+      c.width = W * S; c.height = H * S;
+      var x = c.getContext("2d");
+      x.scale(S, S);
+      var MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+      var SANS = '"Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif';
+      function fit(text, max) { var t = String(text); while (x.measureText(t).width > max && t.length > 4) t = t.slice(0, -2) + "…"; return t; }
+      function rule(y, x0, x1, color) { x.save(); x.strokeStyle = color; x.lineWidth = 1; x.setLineDash([5, 5]); x.beginPath(); x.moveTo(x0, y + 0.5); x.lineTo(x1, y + 0.5); x.stroke(); x.restore(); }
+      // studio obsidian, hairline frame
+      x.fillStyle = "#0E0E0D"; x.fillRect(0, 0, W, H);
+      x.strokeStyle = "#2B2A26"; x.lineWidth = 1; x.strokeRect(24.5, 24.5, W - 49, H - 49);
+      // left: masthead, title and the headline number
+      x.textBaseline = "alphabetic";
+      x.fillStyle = "#FF5A1F"; x.fillRect(64, 70, 14, 14);
+      x.fillStyle = "#ECE7DC"; x.font = "700 18px " + MONO; x.fillText("AI RECEIPTS", 90, 84);
+      x.fillStyle = "#A19B8F"; x.font = "400 15px " + MONO; x.fillText(String(f.date || ""), 90, 108);
+      x.fillStyle = "#ECE7DC"; x.font = "800 46px " + SANS;
+      var words = String(f.title).split(" "), line = "", ty = 196, lines = 0;
+      words.forEach(function (w) {
+        var test = line ? line + " " + w : w;
+        if (x.measureText(test).width > 600 && line && lines < 2) { x.fillText(line, 64, ty); ty += 54; lines += 1; line = w; } else { line = test; }
+      });
+      x.fillText(fit(line, 600), 64, ty);
+      x.fillStyle = "#FF5A1F"; x.font = "800 132px " + SANS;
+      var big = f.decode != null ? fmt(f.decode, 1) : "n/a";
+      x.fillText(big, 60, 470);
+      var bw = x.measureText(big).width;
+      x.fillStyle = "#ECE7DC"; x.font = "700 28px " + MONO; x.fillText("tok/s", 72 + bw, 470);
+      x.fillStyle = "#A19B8F"; x.font = "400 16px " + MONO; x.fillText("best decode, measured on one card", 64, 506);
+      // right: the thermal paper slip, square to the grid
+      var px = 724, py = 70, pw = 412, ph = 535;
+      x.fillStyle = "#F2EDE2"; x.fillRect(px, py, pw, ph);
+      var l = px + 28, r = px + pw - 28, y = py + 50;
+      x.fillStyle = "#1A1916"; x.font = "800 22px " + SANS; x.fillText("BENCH RECEIPT", l, y);
+      y += 26; rule(y, l, r, "#1A1916"); y += 34;
+      function row(label, value, strong) {
+        x.font = "400 13px " + MONO; x.fillStyle = "#5F594E"; x.fillText(label, l, y);
+        x.font = (strong ? "700 " : "500 ") + "15px " + MONO; x.fillStyle = "#1A1916";
+        var v = fit(value, r - l - 110); x.fillText(v, r - x.measureText(v).width, y);
+        y += 34;
+      }
+      row("GPU", f.gpu, true);
+      row("ENGINE", f.engine || "n/a", true);
+      if (f.model) row("MODEL", f.model);
+      row("DECODE", f.decode != null ? fmt(f.decode, 1) + " tok/s" : "n/a", true);
+      row("PREFILL", f.prefill != null ? fmt(f.prefill, 0) + " tok/s" : "n/a");
+      row("PEAK VRAM", f.vram != null ? fmt(f.vram, 0) + " / " + fmt(VRAM_TOTAL, 0) + " MiB" : "n/a");
+      if (f.vram != null) {
+        x.fillStyle = "#DCD3C1"; x.fillRect(l, y - 18, r - l, 8);
+        x.fillStyle = f.vram > VRAM_TOTAL ? "#C63C0B" : "#1A1916"; x.fillRect(l, y - 18, (r - l) * Math.min(1, f.vram / VRAM_TOTAL), 8);
+        y += 14;
+      }
+      rule(y - 10, l, r, "#1A1916"); y += 26;
+      x.font = "400 13px " + MONO; x.fillStyle = "#5F594E"; x.fillText("BUILD VERDICT", l, y); y += 24;
+      x.font = "700 15px " + MONO; x.fillStyle = "#1A1916"; x.fillText(fit(f.verdict, r - l), l, y);
+      // stamp, square to the grid
+      x.strokeStyle = "#1D6B35"; x.lineWidth = 2; x.strokeRect(l + 0.5, py + ph - 84.5, 168, 48);
+      x.fillStyle = "#1D6B35"; x.font = "800 15px " + SANS; x.fillText("VERIFIED", l + 14, py + ph - 60);
+      x.font = "700 10px " + MONO; x.fillText(fit(f.gpu.toUpperCase(), 140), l + 14, py + ph - 45);
+      // footer watermark
+      x.fillStyle = "#A19B8F"; x.font = "400 15px " + MONO;
+      x.fillText("ar5en1c.github.io/ai-receipts", 64, H - 62);
+      x.fillStyle = "#6F6A60"; x.fillText("@AIReceiptsShow", 64, H - 40);
+      return c;
+    }
+    function downloadReceiptCard(ep) {
+      if (!ep) return;
+      var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      ready.then(function () {
+        var c = drawReceiptCard(ep);
+        c.toBlob(function (blob) {
+          if (!blob) { toast("Could not make the image. Try again."); return; }
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = "ai-receipts-" + ep.slug + ".png";
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          toast("Saved " + a.download);
+        }, "image/png");
       });
     }
 
