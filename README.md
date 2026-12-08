@@ -25,6 +25,8 @@ All runs below were measured with strictly 1 GPU job at a time on Windows 11, NV
 
 ## Episode Index
 
+Newest video: [Qwen 4 35B vs Inkling 2 Mini on 12GB: The Faster Model Finished Last](https://www.youtube.com/watch?v=SJJKDGjsPEM) (Dec 7). Its receipt isn't in this repo yet.
+
 | Date | Episode | Headline Receipt | Video | Playable Demos |
 | --- | --- | --- | --- | --- |
 | 2026-12-02 | [inkling2-mini-engine-race-12gb](episodes/inkling2-mini-engine-race-12gb/README.md) | Basalt + DSpark (`122.5 tok/s`) vs Strata `vram65` (`73.0 tok/s`) vs `llama.cpp` (`50.3 tok/s`) | [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow) | [7 Demos (Pagoda 3D &amp; VeloGrid Web)](docs/index.html?episode=inkling2-mini-engine-race-12gb) |
@@ -32,6 +34,18 @@ All runs below were measured with strictly 1 GPU job at a time on Windows 11, NV
 | 2026-12-01 | [cortheon-v2-12gb](episodes/cortheon-v2-12gb/README.md) | 2-bit `Qwen3.8-27B` jumps `26.7% -> 80.0%` on AIME 2025 Part I (`+4.62x` latency, Windows sandbox audit) | [Watch](https://youtu.be/p1F9Mg2RPeE) | Receipt Tables |
 | 2026-11-30 | [inkling2-mini-ista-12gb](episodes/inkling2-mini-ista-12gb/README.md) | ISTA 3.5-bit + mainline `b12864` cuts compute buffer `5.9x`, unlocks `128K` context &amp; `57/57` MiniLisp | [Watch](https://youtu.be/NcEcRrpAFfk) | [4 Demos (3D Kart &amp; Pagoda)](docs/index.html?episode=inkling2-mini-ista-12gb) |
 | 2026-11-25 | [bonsai25-27b-12gb](episodes/bonsai25-27b-12gb/README.md) | `6.23 GB` ternary 27B hits `119.1 tok/s` (`1.68x` MTP speedup) + `21/21` Claude Code unit tests | [Watch](https://youtu.be/dr2iaJgpcEk) | [4 Demos (Cherry, Pagoda &amp; Karts)](docs/index.html?episode=bonsai25-27b-12gb) |
+
+---
+
+## From the Lab: YouxAI WebGPU
+
+YouxAI WebGPU is our open source WebGPU runtime. It runs Qwen3.5-2B in a browser tab with a 249 KB runtime and 0 B of WASM. On an Apple M1 in Chrome 158, Turbo averages 80.7 tok/s. That's 3.40x Transformers.js and 5.47x WebLLM in the same session. Turbo adds a speculative drafter the other two don't run, and plain against plain it's 2.01x and 3.23x. On an RTX 5070 it averages 480.15 tok/s. All 12 of 12 Turbo outputs match plain greedy decode by SHA-256.
+
+- **Live demo:** [ar5en1c.github.io/youxai-webgpu/demo](https://ar5en1c.github.io/youxai-webgpu/demo/)
+- **Code:** [github.com/Ar5en1c/youxai-webgpu](https://github.com/Ar5en1c/youxai-webgpu)
+- **Hugging Face Space:** [Ar5en1c/YouxAI-WebGPU](https://huggingface.co/spaces/Ar5en1c/YouxAI-WebGPU)
+
+Most of the engine and demo code was written with Claude Code. Kuldeep Singh designed the architecture, the experiments and the checks, and verified every receipt.
 
 ---
 

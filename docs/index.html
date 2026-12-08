@@ -33,6 +33,7 @@
         <li><a href="#why">Why</a></li>
         <li><a href="#scoreboard">Scoreboard</a></li>
         <li><a href="#episodes">Episodes</a></li>
+        <li><a href="#engine">Open source</a></li>
         <li><a href="#theatre">Demo theatre</a></li>
         <li><a href="#method">Method</a></li>
         <li><a href="#community">Community</a></li>
@@ -189,7 +190,69 @@
           </div>
           <p class="lede">Each episode has the claim we tested, what we measured, what broke, how we got past it, and the builds you can play. Open one for the full receipt.</p>
         </div>
+        <article class="ep new-upload reveal" aria-labelledby="newUploadTitle">
+          <a class="ep-media" href="https://www.youtube.com/watch?v=SJJKDGjsPEM" target="_blank" rel="noopener" aria-label="Watch Qwen 4 35B vs Inkling 2 Mini on 12GB on YouTube">
+            <img loading="lazy" src="https://i.ytimg.com/vi/SJJKDGjsPEM/hqdefault.jpg" alt="" width="480" height="360" />
+            <span class="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Watch on YouTube</span>
+          </a>
+          <div class="ep-body">
+            <div class="ep-meta"><span class="badge badge-live">Published</span><span>Dec 7, 2026</span><span>Newest video</span></div>
+            <h3 id="newUploadTitle">Qwen 4 35B vs Inkling 2 Mini on 12GB: The Faster Model Finished Last</h3>
+            <p class="ep-headline">Our newest video is up. Its receipt isn't on this page yet, so these runs aren't on the scoreboard. Watch the video for the numbers.</p>
+            <div class="ep-actions">
+              <a class="btn btn-sm btn-ink" href="https://www.youtube.com/watch?v=SJJKDGjsPEM" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Watch on YouTube</a>
+            </div>
+          </div>
+        </article>
         <div class="ep-grid" id="epGrid"></div>
+      </div>
+    </section>
+
+    <!-- OPEN SOURCE ENGINE -->
+    <section class="section" id="engine" aria-labelledby="engineTitle">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow"><span>04 / Open source</span></p>
+            <h2 class="h2" id="engineTitle">Our own engine, <em>same rules</em></h2>
+          </div>
+          <p class="lede">YouxAI WebGPU is our open source runtime for running Qwen3.5-2B inside a browser tab. There's no server, no WASM and no ONNX. It plays by the same rules as everything else on this site: every number below comes from a receipt file in the repo, and you can run the demo yourself.</p>
+        </div>
+
+        <div class="engine reveal">
+          <div class="engine-copy">
+            <div class="engine-chips">
+              <span class="chip chip-signal">youxai-webgpu</span>
+              <span class="chip">Apache-2.0</span>
+              <span class="chip chip-amber">Alpha</span>
+            </div>
+            <dl class="engine-stats">
+              <div class="engine-stat"><dt>Runtime JS, minified</dt><dd>249<small>KB</small></dd></div>
+              <div class="engine-stat"><dt>WASM</dt><dd>0<small>B</small></dd></div>
+              <div class="engine-stat"><dt>Apple M1, Turbo mean</dt><dd>80.7<small>tok/s</small></dd></div>
+              <div class="engine-stat"><dt>RTX 5070, Turbo mean</dt><dd>480.15<small>tok/s</small></dd></div>
+              <div class="engine-stat wide"><dt>Turbo outputs matching plain decode by SHA-256</dt><dd>12/12</dd></div>
+            </dl>
+            <p class="engine-note">On an RTX 5070 in Chrome 158 on Windows, Turbo averages 480.15 tok/s over the same 4 prompts and reaches 569.89 tok/s on the math one. The weights are 4-bit. The page downloads 1.13 GB and caches it in IndexedDB.</p>
+            <div class="engine-actions">
+              <a class="btn btn-signal" href="https://ar5en1c.github.io/youxai-webgpu/demo/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Run the live demo</a>
+              <a class="btn" href="https://github.com/Ar5en1c/youxai-webgpu" target="_blank" rel="noopener">Code on GitHub</a>
+              <a class="btn btn-ghost" href="https://huggingface.co/spaces/Ar5en1c/YouxAI-WebGPU" target="_blank" rel="noopener">Hugging Face Space</a>
+            </div>
+            <p class="engine-fine">Most of the engine and demo code was written with Claude Code. Kuldeep Singh designed the architecture, the experiments and the checks, and verified every receipt.</p>
+          </div>
+
+          <div class="fit-slip engine-slip" aria-label="Apple M1 engine shootout">
+            <div class="slip-head"><b>M1 SHOOTOUT</b><span>Qwen3.5-2B<br />Chrome 158, Dec 6, 2026</span></div>
+            <ol class="slip-list">
+              <li class="slip-item s-fits"><div class="slip-top"><span class="slip-name">YouxAI WebGPU Turbo</span><span class="slip-tag">80.7 tok/s</span></div><div class="slip-bar"><i style="width:100%"></i></div><div class="slip-sub">3.40x Transformers.js, 5.47x WebLLM</div></li>
+              <li class="slip-item"><div class="slip-top"><span class="slip-name">YouxAI WebGPU plain</span><span class="slip-tag">47.6 tok/s</span></div><div class="slip-bar"><i style="width:58.9%"></i></div><div class="slip-sub">2.01x Transformers.js, 3.23x WebLLM</div></li>
+              <li class="slip-item s-untested"><div class="slip-top"><span class="slip-name">Transformers.js 4.3.2</span><span class="slip-tag">23.7 tok/s</span></div><div class="slip-bar"><i style="width:29.4%"></i></div><div class="slip-sub">q4f16</div></li>
+              <li class="slip-item s-untested"><div class="slip-top"><span class="slip-name">WebLLM 0.2.89</span><span class="slip-tag">14.8 tok/s</span></div><div class="slip-bar"><i style="width:18.3%"></i></div><div class="slip-sub">q4f16_1</div></li>
+            </ol>
+            <p class="slip-foot">Same session, same 4 prompts, greedy decode, 3 rounds per engine. Turbo adds a speculative drafter the other two engines don't run here.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -198,7 +261,7 @@
       <div class="wrap">
         <div class="section-head reveal">
           <div>
-            <p class="eyebrow"><span>04 / Demo theatre</span></p>
+            <p class="eyebrow"><span>05 / Demo theatre</span></p>
             <h2 class="h2" id="thTitle">Play what the <em>models built</em></h2>
           </div>
           <p class="lede">Same prompt, different engine or quant. These are the single-file HTML builds the local models wrote during the episodes, with only personal paths stripped out. Flip between engines, run two side by side, or open one full screen.</p>
@@ -233,7 +296,7 @@
       <div class="wrap">
         <div class="section-head reveal">
           <div>
-            <p class="eyebrow"><span>05 / Method</span></p>
+            <p class="eyebrow"><span>06 / Method</span></p>
             <h2 class="h2" id="methodTitle">House rules for <em>every</em> receipt</h2>
           </div>
           <p class="lede">Nothing on this site is a vendor number. If we can't show how a result was made, it doesn't go on the board.</p>
@@ -274,7 +337,7 @@
       <div class="wrap">
         <div class="section-head reveal">
           <div>
-            <p class="eyebrow"><span>06 / Community</span></p>
+            <p class="eyebrow"><span>07 / Community</span></p>
             <h2 class="h2" id="commTitle">Bring your <em>own</em> receipt</h2>
           </div>
           <p class="lede">One RTX 5070 is one data point. Your card fills in the rest of the picture, and your requests decide what goes on the bench next.</p>
@@ -341,6 +404,7 @@
           <ul>
             <li><a href="https://www.youtube.com/@AIReceiptsShow" target="_blank" rel="noopener">YouTube @AIReceiptsShow</a></li>
             <li><a href="https://github.com/Ar5en1c/ai-receipts" target="_blank" rel="noopener">GitHub repo</a></li>
+            <li><a href="https://github.com/Ar5en1c/youxai-webgpu" target="_blank" rel="noopener">YouxAI WebGPU</a></li>
             <li><a href="https://github.com/Ar5en1c/ai-receipts/discussions" target="_blank" rel="noopener">Discussions</a></li>
           </ul>
         </div>
