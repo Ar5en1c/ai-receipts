@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Can my GPU run it? | AI Receipts</title>
+  <meta name="description" content="Pick your GPU VRAM or Apple Silicon Mac and see which local AI models, browser WebGPU engines, and exact CLI flags fit cleanly without spilling." />
+  <meta name="theme-color" content="#0e0e0d" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Can my GPU run it? | AI Receipts" />
+  <meta property="og:description" content="Empirically verified local AI fit checker from RTX 5070 12 GB and Apple M1 Chrome WebGPU receipts." />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff5a1f' d='M6 2h20v26l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2L6 28z'/%3E%3Cpath fill='%230e0e0d' d='M10 8h12v2H10zm0 5h12v2H10zm0 5h8v2h-8z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+  <link rel="stylesheet" href="assets/site.css" />
+  <link rel="stylesheet" href="assets/gpu-fit.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <nav class="nav" aria-label="Main">
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html" aria-label="AI Receipts home">
+        <svg class="brand-mark" viewBox="0 0 26 30" aria-hidden="true"><path fill="#ff5a1f" d="M1 1h24v26l-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4L1 27z"/><path fill="#0e0e0d" d="M5 7h16v2H5zm0 5h16v2H5zm0 5h10v2H5z"/></svg>
+        <span>AI Receipts <small>@AIReceiptsShow</small></span>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks">Menu</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html#scoreboard">Scoreboard</a></li>
+        <li><a href="index.html#theatre">Demo theatre</a></li>
+        <li><a href="index.html#engine">YouxAI WebGPU</a></li>
+        <li><a href="can-i-run-it.html" aria-current="true">Can my GPU run it?</a></li>
+      </ul>
+      <a class="btn btn-sm btn-signal nav-cta" href="https://www.youtube.com/@AIReceiptsShow" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>YouTube
+      </a>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="fit-hero">
+      <div class="wrap">
+        <div class="fit-hero-top">
+          <div>
+            <p class="eyebrow"><span>Interactive hardware receipt</span></p>
+            <h1>Can <em>my</em> GPU run it?</h1>
+            <p class="fit-hero-sub">
+              Pick your VRAM tier or Apple Silicon Mac. Every speed, VRAM peak, and command below comes from verified RTX 5070 12 GB and Apple M1 receipts, with zero vendor guesses.
+            </p>
+          </div>
+          <div class="fit-hero-actions">
+            <button class="btn btn-sm" id="copyLinkBtn" type="button">Copy link to this GPU view</button>
+            <a class="btn btn-sm btn-ghost" href="index.html">Back to lab hub</a>
+          </div>
+        </div>
+
+        <div class="tier-grid" id="tierGrid" role="group" aria-label="Select GPU hardware tier"></div>
+
+        <div class="mac-subbar" id="macSubbar" hidden>
+          <span class="filter-label">Mac Memory</span>
+          <div class="seg" id="macPills" role="group" aria-label="Apple Silicon unified memory"></div>
+          <p class="mac-note" id="macNote"></p>
+        </div>
+
+        <div class="detect-bar">
+          <button class="btn btn-sm btn-signal" id="detectGpuBtn" type="button">Detect my GPU (WebGPU)</button>
+          <div class="detect-status" id="detectStatus">
+            Optional local browser check via <code>navigator.gpu</code>. Nothing leaves your machine.
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="wrap" aria-label="Filter and results">
+      <div class="fit-controls-bar">
+        <div class="fit-filter-groups">
+          <div class="filter-row">
+            <span class="filter-label">Context</span>
+            <div class="seg" id="ctxSeg" role="group" aria-label="Target context window"></div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">Runtime</span>
+            <div class="seg" id="rtSeg" role="group" aria-label="Runtime filter"></div>
+          </div>
+        </div>
+        <div class="cards-count" id="cardsCount"></div>
+      </div>
+
+      <div class="fit-workspace">
+        <div class="cards-col">
+          <div class="cards-grid" id="cardsGrid" aria-live="polite"></div>
+        </div>
+        <aside class="fit-aside" aria-label="Summary receipt slip">
+          <div class="fit-slip" id="summarySlip" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section paper perf-top perf-bottom conv-section" aria-labelledby="convTitle">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span>Run or contribute</span></p>
+            <h2 class="h2" id="convTitle">Try it now, or <em>send your receipt</em></h2>
+          </div>
+          <p class="lede">Run Qwen3.5-2B in your browser tab right now, pull the exact CLI flags from GitHub, or try the local-first agent built on the same WebGPU runtime.</p>
+        </div>
+
+        <div class="conv-grid">
+          <article class="conv-card hot">
+            <span class="chip chip-signal">0 install - Browser Tab</span>
+            <h3>YouxAI WebGPU</h3>
+            <p>Run <b>Qwen3.5-2B</b> in Chrome or Edge right now with 0 server and 0 WASM: <b>520.9 tok/s</b> on RTX 5070 and <b>86.4 tok/s</b> on Apple M1 (1.13 GB cached in IndexedDB).</p>
+            <div class="conv-actions">
+              <a class="btn btn-sm btn-signal" href="https://ar5en1c.github.io/youxai-webgpu/demo/" target="_blank" rel="noopener">Run live demo</a>
+              <a class="btn btn-sm" href="https://github.com/Ar5en1c/youxai-webgpu" target="_blank" rel="noopener">GitHub repo</a>
+            </div>
+          </article>
+
+          <article class="conv-card">
+            <span class="chip">Open receipts &amp; 3D builds</span>
+            <h3>AI Receipts on GitHub</h3>
+            <p>Inspect every episode receipt, play the single-file 3D builds, and run <code>python3 scripts/run_receipt.py</code> to submit your own GPU numbers to the board.</p>
+            <div class="conv-actions">
+              <a class="btn btn-sm btn-ink" href="https://github.com/Ar5en1c/ai-receipts" target="_blank" rel="noopener">Open GitHub repo</a>
+              <a class="btn btn-sm" href="index.html#community">Submit your GPU</a>
+            </div>
+          </article>
+
+          <article class="conv-card">
+            <span class="chip">Local-first career agent</span>
+            <h3>YouxAI</h3>
+            <p>Local-first AI career agent powered by the same browser WebGPU engine and Claude MCP connector, keeping your job search and drafts on your own hardware.</p>
+            <div class="conv-actions">
+              <a class="btn btn-sm btn-ink" href="https://youxai.app" target="_blank" rel="noopener">Visit youxai.app</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <a class="brand" href="index.html">
+            <svg class="brand-mark" viewBox="0 0 26 30" aria-hidden="true"><path fill="#ff5a1f" d="M1 1h24v26l-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4L1 27z"/><path fill="#0e0e0d" d="M5 7h16v2H5zm0 5h16v2H5zm0 5h10v2H5z"/></svg>
+            <span>AI Receipts</span>
+          </a>
+          <p style="max-width:44ch;margin:14px 0 0">Independent local AI tests on a 12 GB consumer GPU and Apple M1 WebGPU. Real numbers, exact flags, and playable builds.</p>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="index.html">Lab hub</a></li>
+            <li><a href="index.html#scoreboard">Scoreboard</a></li>
+            <li><a href="index.html#theatre">Demo theatre</a></li>
+            <li><a href="https://www.youtube.com/@AIReceiptsShow" target="_blank" rel="noopener">YouTube @AIReceiptsShow</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Repos</h4>
+          <ul>
+            <li><a href="https://github.com/Ar5en1c/ai-receipts" target="_blank" rel="noopener">ai-receipts</a></li>
+            <li><a href="https://github.com/Ar5en1c/youxai-webgpu" target="_blank" rel="noopener">youxai-webgpu</a></li>
+            <li><a href="https://youxai.app" target="_blank" rel="noopener">youxai.app</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-fine">
+        <span>Numbers measured on RTX 5070 12 GB (12,227 MiB) and Apple M1 Chrome 158. Zero tracking, zero telemetry.</span>
+        <span>Open receipts. Static HTML/CSS/JS.</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><i></i><span></span></div>
+
+  <script src="data/gpu-catalog.js"></script>
+  <script src="assets/gpu-fit.js"></script>
+</body>
+</html>
