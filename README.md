@@ -1,10 +1,15 @@
 # AI Receipts (@AIReceiptsShow)
 
-Real consumer GPU benchmarks, reproducible CLI flags, and playable LLM-generated 3D worlds &amp; web apps from [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow).
+**Copy-paste settings for local AI on a 12 GB GPU (and 8 GB / 16 GB / 24 GB / Apple Silicon).** Every speed, VRAM ceiling, and playable 3D build below was measured live on real hardware with zero cherry-picking.
 
-- **YouTube Channel:** [https://www.youtube.com/@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow)
-- **Playable Demo Hub (GitHub Pages):** [docs/index.html](docs/index.html). The scoreboard on the hub has Pick your VRAM filters and a fit estimator that checks each measured run against your card and context size.
-- **Community:** Post your GPU + tok/s receipt or vote on tomorrow's test in [GitHub Discussions](../../discussions) using the templates in [.github/DISCUSSION_TEMPLATE/](.github/DISCUSSION_TEMPLATE/).
+### Try It Now (Free, Zero Signup, Runs in Browser)
+- **Can My GPU Run It? (Interactive Fit Finder + Copy-Paste Launch Commands):** [https://ar5en1c.github.io/ai-receipts/can-i-run-it.html](https://ar5en1c.github.io/ai-receipts/can-i-run-it.html)
+- **Playable 3D Demos & Scoreboard Hub:** [https://ar5en1c.github.io/ai-receipts/](https://ar5en1c.github.io/ai-receipts/)
+- **YouxAI WebGPU Live Browser Engine (`520.9 tok/s` in Chrome on RTX 5070, 0 WASM):** [https://ar5en1c.github.io/youxai-webgpu/demo/](https://ar5en1c.github.io/youxai-webgpu/demo/)
+- **Daily Hardware Tests (`@AIReceiptsShow`):** [https://www.youtube.com/@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow)
+- **Submit Your GPU Receipt or Vote on Tomorrow's Test:** [GitHub Discussions](../../discussions)
+
+Star this repo to get tomorrow's 12 GB GPU launch flags the day a new model drops.
 
 ---
 
@@ -25,7 +30,11 @@ All runs below were measured with strictly 1 GPU job at a time on Windows 11, NV
 
 ## Episode Index
 
-Newest video: [Qwen 4 35B vs Inkling 2 Mini on 12GB: The Faster Model Finished Last](https://www.youtube.com/watch?v=SJJKDGjsPEM) (Dec 7). Its receipt isn't in this repo yet.
+Latest videos (all verified settings live in [Can My GPU Run It?](https://ar5en1c.github.io/ai-receipts/can-i-run-it.html)):
+- **Dec 14:** [DeepSeek V4.1 Flash Is Free on OpenCode (12GB GPU + Live Builds Test)](https://www.youtube.com/watch?v=dZV3DwFR3J4)
+- **Dec 14:** [I Ran Claude Code for FREE with Local Qwen4 (12GB Test)](https://www.youtube.com/watch?v=3TFisQeKDm8)
+- **Dec 7:** [Qwen4 35B vs Inkling 2 Mini on RTX 5070 12GB (12 Real Builds)](https://www.youtube.com/watch?v=SJJKDGjsPEM)
+- **Dec 4:** [Qwen4 35B A3B Is Here! Tested Fully on a 12GB GPU (RTX 5070)](https://www.youtube.com/watch?v=2yc9M6u6dXM)
 
 | Date | Episode | Headline Receipt | Video | Playable Demos |
 | --- | --- | --- | --- | --- |
