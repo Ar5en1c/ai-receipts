@@ -300,6 +300,37 @@ window.__AI_RECEIPTS_GPU_CATALOG__ = {
       episodeSlug: "bonsai25-27b-12gb"
     },
     {
+      id: "loyal-6gb-27b",
+      name: "Loyal 6GB (Qwen 3.8 27B Ternary)",
+      subtitle: "TQ1_0 Hadamard + Our +26% CUDA Patch",
+      runtime: "native",
+      platform: "gguf",
+      quant: "TQ1_0 ternary (6.16 GB file, 5.47 GB VRAM weights)",
+      engine: "llama.cpp 1f1e6cb26 + Loyal patch + opt_v2 CUDA patch",
+      downloadLabel: "6.16 GB GGUF",
+      vramByCtx: {
+        4096: 6900,
+        8192: 7200,
+        32768: 8400,
+        131072: 9686
+      },
+      vramMib: 9686,
+      macMinGb: 16,
+      maxTestedCtx: 131072,
+      provenanceNvidia: "Measured on RTX 5070 12 GB",
+      provenanceScaled: "Measured on RTX 5070 12 GB (6.16 GB fits 8 GB+ at 16K-32K)",
+      decodeNvidia: "49.8-50.3 tok/s (patched)",
+      decodeNumericNvidia: 49.8,
+      prefillNvidia: "108.8 tok/s pp (128K q4_0)",
+      testedCtxLabel: "64K q8_0 (9,237 MiB) / 128K q4_0 (9,686 MiB) / 262K q4_0 (11,675 MiB, 2.75 tok/s cliff)",
+      accuracyNote: "4/5 + cautious pause on tool calling (pp=1.5); 0/4 rendered 3D builds vs Bonsai 3/4",
+      catchNote: "Stock TQ1_0 patch runs 39.6 prose / 43.8 code tok/s; our opt_v2 patch lifts prose +26% to 49.8 tok/s with bit-exact greedy parity. Default xhigh Jinja template burns 20K thinking tokens: always pass --reasoning-budget 2048 for tools or --reasoning off for fast output. Stick to 128K q4_0 (262K hits a 40x prefill cliff at 2.75 tok/s).",
+      command: "llama-server -m loyal-6gb.gguf -ngl 99 -fa on -c 131072 -ctk q4_0 -ctv q4_0 --jinja --reasoning-format deepseek --reasoning-budget 2048 --presence-penalty 1.5",
+      repoUrl: "https://github.com/Ar5en1c/ai-receipts/tree/main/episodes/loyal-6gb-vs-bonsai-27b",
+      repoLabel: "Loyal 6GB +26% CUDA patch",
+      episodeSlug: "loyal-6gb-vs-bonsai-27b"
+    },
+    {
       id: "cortheon-v2-qwen38",
       name: "Cortheon v2 + Qwen3.8-27B",
       subtitle: "UD-IQ2_S (7.84 GB) + ReasonForge W1+W2",
