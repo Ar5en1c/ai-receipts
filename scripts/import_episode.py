@@ -310,7 +310,7 @@ def run_checks() -> list[str]:
             if pattern.search(text):
                 errors.append(f"Privacy leak ({label}) in {rel}")
         # Enforce zero em/en dashes in authored repo docs/scripts/hub (allow inside LLM-generated demo HTML).
-        if not str(rel).startswith("docs/demos/") and path.suffix in {".md", ".yml", ".yaml", ".py", ".json", ".html", ".js", ".css"}:
+        if not rel.as_posix().startswith("docs/demos/") and path.suffix in {".md", ".yml", ".yaml", ".py", ".json", ".html", ".js", ".css"}:
             if DASH_RE.search(text):
                 errors.append(f"Em/en dash found in authored file {rel}")
 

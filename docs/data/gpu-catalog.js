@@ -453,7 +453,7 @@ window.__AI_RECEIPTS_GPU_CATALOG__ = {
       command: "./qwen4_fast_iq --model qwen4_iq.q4iq --ple-gguf Qwen4-35B-A3B-ngram-IQ4_NL.gguf --dflash dflash2_q4.q4iq --ple-io direct --max-seq 65536 --kv int8 --mode hybrid",
       repoUrl: "https://github.com/chenwainuo/qwen4_fast",
       repoLabel: "qwen4_fast GitHub",
-      episodeSlug: "qwen4-35b-speed-war-12gb"
+      episodeSlug: "qwen4-35b-eight-apps-12gb"
     },
     {
       id: "qwen4-35b-qwen4-fast-8gb",
@@ -478,15 +478,15 @@ window.__AI_RECEIPTS_GPU_CATALOG__ = {
       command: "./qwen4_fast_iq --model qwen4_iq.q4iq --ple-gguf Qwen4-35B-A3B-ngram-IQ4_NL.gguf --dflash dflash2_q4.q4iq --ple-io direct --force-vram-mb 7680 --max-seq 32768 --kv int8 --mode hybrid",
       repoUrl: "https://github.com/chenwainuo/qwen4_fast",
       repoLabel: "qwen4_fast GitHub",
-      episodeSlug: "qwen4-35b-speed-war-12gb"
+      episodeSlug: "qwen4-35b-eight-apps-12gb"
     },
     {
       id: "qwen4-35b-flact-128k-4bit",
-      name: "Qwen4 35B A3B (FLACT v0.1.0, 4-Bit 128K)",
+      name: "Qwen4 35B A3B (FLACT v0.1.0, 128K)",
       subtitle: "Zero-Dep Rust + Raw CUDA sm_120 (UD-IQ4_XS, MIT)",
       runtime: "native",
       platform: "flact",
-      quant: "UD-IQ4_XS 4-bit Zero-LUT Compiled (17.85 GB)",
+      quant: "Its own mix, mostly 3-bit on a 12 GB card (compiled from UD-IQ4_XS, 17.85 GB)",
       engine: "fashffffffff/flact v0.1.0 (Rust + CUDA sm_120 + Layer-40 MTP)",
       downloadLabel: "17.85 GB compiled from UD-IQ4_XS GGUF (~7 min)",
       vramMib: 11441,
@@ -499,11 +499,11 @@ window.__AI_RECEIPTS_GPU_CATALOG__ = {
       prefillNvidia: "2,176 tok/s (44K needle PASS)",
       testedCtxLabel: "128K k8v4 KV (4x Strata context, 44K needle PASS)",
       accuracyNote: "5/5 PERFECT agent tool & JSON suite; 2/2 clean 3D builds (76s Kart first-try, 66s Coral); +59% MTP boost on code (+2% prose)",
-      catchNote: "Requires one-time ~7 min offline compile (17.85 GB disk) and warms up after turn 1 (91 -> 154 -> 163 tok/s). Add --vram-experts 72 for 8 GB GPUs or 18 for 4-6 GB laptops.",
+      catchNote: "Correction, Dec 23: we first listed this as 4-bit. It starts from a 4-bit file, but on our card it runs most of the model at 3-bit. Requires one-time ~7 min offline compile (17.85 GB disk) and warms up after turn 1 (91 -> 154 -> 163 tok/s). Add --vram-experts 72 for 8 GB GPUs or 18 for 4-6 GB laptops.",
       command: "./flact-qwen4 --compiled-dir ./flact-compiled --ctx 131072 --kv k8v4 --mtp --adaptive-mtp --suffix",
       repoUrl: "https://github.com/fashffffffff/flact",
       repoLabel: "FLACT GitHub",
-      episodeSlug: "qwen4-35b-speed-war-12gb"
+      episodeSlug: "qwen4-35b-eight-apps-12gb"
     },
     {
       id: "cortheon-v2-qwen38",

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Brick Breaker</title>
+<style>
+  body {
+    margin: 0;
+    background: #1a1a2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    font-family: monospace;
+    color: #fff;
+  }
+  #hud {
+    width: 480px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 20px;
+    padding: 8px 0;
+  }
+  canvas {
+    background: #0f0f23;
+    border: 3px solid #4ecdc4;
+    border-radius: 6px;
+  }
+  #msg {
+    margin-top: 10px;
+    font-size: 16px;
+    height: 20px;
+    color: #ffd93d;
+  }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <span id="score">SCORE 0</span>
+  <span id="lives">LIVES ♥♥♥</span>
+</div>
+<canvas id="game" width="480" height="400"></canvas>
+<div id="msg">Press SPACE to start</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+const msgEl = document.getElementById('msg');
+
+const COLORS = ['#ff6b6b','#feca57','#48dbfb','#1dd1a1','#ff9ff3'];
+const COLS = 8, ROWS = 5;
+const BW = 52, BH = 18, PAD = 6, TOP = 40, LEFT = 10;
+
+let bricks = [], paddle, ball, score, lives, state;
+const keys = {};
+
+function reset() {
+  score = 0;
+  lives = 3;
+  buildBricks();
+  paddle = { x: 190, y: 370, w: 90, h: 12, speed: 7 };
+  state = 'ready';
+  placeBall();
+  updateHud();
+  msgEl.textContent = 'Press SPACE to start';
+}
+
+function buildBricks() {
+  bricks = [];
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      bricks.push({
+        x: LEFT + c * (BW + PAD),
+        y: TOP + r * (BH + PAD),
+        color: COLORS[r],
+        alive: true
+      });
+}
+
+function placeBall() {
+  ball = { x: paddle.x + paddle.w / 2, y: paddle.y - 10, r: 7, dx: 4, dy: -4 };
+}
+
+function updateHud() {
+  scoreEl.textContent = 'SCORE ' + score;
+  livesEl.textContent = 'LIVES ' + '♥'.repeat(lives);
+}
+
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === ' ') {
+    if (state === 'ready') { state = 'play'; msgEl.textContent = ''; }
+    else if (state === 'over' || state === 'win') { reset(); state = 'ready'; msgEl.textContent = 'Press SPACE to start'; }
+  }
+  if (e.key.startsWith('Arrow')) e.preventDefault();
+});
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+function update() {
+  if (state !== 'play') return;
+
+  if (keys['ArrowLeft']) paddle.x -= paddle.speed;
+  if (keys['ArrowRight']) paddle.x += paddle.speed;
+  paddle.x = Math.max(0, Math.min(canvas.width - paddle.w, paddle.x));
+
+  ball.x += ball.dx;
+  ball.y += ball.dy;
+
+  if (ball.x - ball.r < 0 || ball.x + ball.r > canvas.width) ball.dx *= -1;
+  if (ball.y - ball.r < 0) ball.dy *= -1;
+
+  // paddle
+  if (ball.dy > 0 &&
+      ball.y + ball.r >= paddle.y &&
+      ball.x > paddle.x && ball.x < paddle.x + paddle.w) {
+    ball.dy *= -1;
+    ball.dx += (ball.x - (paddle.x + paddle.w / 2)) * 0.08; // english
+  }
+
+  // bricks
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w || b.w === undefined) {}
+    if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + BW &&
+        ball.y + ball.r > b.y && ball.y - ball.r < b.y + BH) {
+      b.alive = false;
+      ball.dy *= -1;
+      score += 10;
+      updateHud();
+      break;
+    }
+  }
+
+  if (bricks.every(b => !b.alive)) {
+    state = 'win';
+    msgEl.textContent = 'You win! Press SPACE to play again';
+  }
+
+  // missed
+  if (ball.y - ball.r > canvas.height) {
+    lives--;
+    updateHud();
+    if (lives <= 0) {
+      state = 'over';
+      msgEl.textContent = 'Game over  -  press SPACE to retry';
+    } else {
+      paddle.x = 190;
+      placeBall();
+      state = 'ready';
+      msgEl.textContent = 'Press SPACE to continue';
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    ctx.fillStyle = b.color;
+    ctx.fillRect(b.x, b.y, BW, BH);
+  }
+
+  ctx.fillStyle = '#4ecdc4';
+  ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+reset();
+loop();
+</script>
+</body>
+</html>

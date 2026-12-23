@@ -1,9 +1,511 @@
 window.__AI_RECEIPTS_DATA__ = {
   "channel": "@AIReceiptsShow",
   "channel_url": "https://www.youtube.com/@AIReceiptsShow",
-  "episode_count": 6,
-  "demo_count": 26,
+  "episode_count": 7,
+  "demo_count": 39,
   "episodes": [
+    {
+      "slug": "qwen4-35b-eight-apps-12gb",
+      "title": "Qwen4 35B on a 12 GB GPU: 8 Apps Tested, 2 Set Up From Zero",
+      "short_title": "Qwen4 35B: 8 apps tested",
+      "date": "2026-12-23",
+      "status": "staged",
+      "youtube_url": "https://www.youtube.com/@AIReceiptsShow",
+      "youtube_id": "",
+      "hardware": "NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB DDR5 RAM, Core i7-14700KF, Windows 11 (Linux apps in WSL2)",
+      "tags": [
+        "12GB VRAM",
+        "RTX 5070",
+        "Qwen4 35B-A3B",
+        "Basalt",
+        "Strata",
+        "qwen4_fast",
+        "Polystrata",
+        "FLACT",
+        "llama.cpp",
+        "LM Studio",
+        "Ollama",
+        "Three.js"
+      ],
+      "headline": "The same model on the same card, in eight apps: Basalt writes code at 241 tok/s, qwen4_fast at 200, Strata at 169 once it is set up. Four apps passed all 57 hidden tests twice, and the three fastest came out too close to call on 175 coding problems.",
+      "summary": "If Qwen4 35B feels slow on your PC, it may be the app. Six apps ran the full test, three rounds each, and the middle round is shown. LM Studio and Ollama were tested for speed only. For an RTX 50 card, start with Basalt. For another NVIDIA card, start with Strata and change its settings. AMD and Mac were not tested.",
+      "claim": "If one app runs the same model that much faster, it must be giving you worse code.",
+      "best_decode_tok_s": 241,
+      "peak_vram_mib": 11459,
+      "commands": [
+        {
+          "label": "Basalt 0.10 on Windows (RTX 50 cards), the setup from the video",
+          "engine": "Basalt 0.10.0",
+          "model": "Qwen4-35B-A3B-NVFP4.basalt (34.4 GB, its own 4-bit pack)",
+          "command": "curl.exe -LO https://github.com/jesdga95/basalt/releases/download/v0.10.0/basalt-v0.10.0-windows-x64.zip\ntar -xf basalt-v0.10.0-windows-x64.zip\ncd basalt-v0.10.0-windows-x64\nuv sync\ncurl.exe -LO https://developer.download.nvidia.com/compute/cuda/redist/libcublas/windows-x86_64/libcublas-windows-x86_64-13.10.0.20-archive.zip\ntar -xf libcublas-windows-x86_64-13.10.0.20-archive.zip\ncopy libcublas*\\bin\\x64\\cublas*.dll bin\n.\\bin\\basalt.exe doctor\nuv tool run --from huggingface-hub hf download jesdga/Qwen4-35B-A3B-Basalt Qwen4-35B-A3B-NVFP4.basalt --local-dir models\n.\\bin\\basalt.exe serve --config basalt_config.json"
+        },
+        {
+          "label": "Basalt: save this as basalt_config.json (raise max-context for long files, tested up to 65536)",
+          "engine": "Basalt 0.10.0",
+          "model": "Qwen4-35B-A3B-NVFP4.basalt",
+          "command": "{\"version\":2,\"models\":[{\"model\":\"models/Qwen4-35B-A3B-NVFP4.basalt\",\"alias\":\"qwen4\",\"gpu\":0,\"kv\":\"int8\",\"max-context\":8192}],\"server\":{\"port\":8080}}"
+        },
+        {
+          "label": "Strata: add these two parts to strata-qwen4-35b-a3b-ud-iq4_xs.json (settings by @TarkDanielACC; keep every backslash doubled)",
+          "engine": "Strata app 0.2.38, engine 0.1.89",
+          "model": "Unsloth UD-IQ4_XS (34.7 GB), picked in the app",
+          "command": "{\"user_args\": [\"--pool-cores\", \"2,4,6,8,10,12,14\", \"--pool-workers\", \"7\", \"--host-core\", \"first\", \"--resident-experts\", \"--ram-keep-gib\", \"5\", \"--mtp-q4\", \"all\", \"--mtp-draft-vocab\", \"<your AppData Local folder>\\\\Programs\\\\Strata\\\\control\\\\data\\\\draft_vocab_en.bin\", \"--spec\", \"3\", \"--spec-min-p\", \"0.5\", \"--lookup-chain\", \"4\", \"--vram-reserve-mib\", \"1024\", \"--adapt-every\", \"2\", \"--adapt-swaps\", \"192\", \"--adapt-decay\", \"0.85\"], \"env\": {\"STRATA_ADAPT_SIGNAL\": \"copy\", \"STRATA_ADAPT_OVERLAP\": \"1\", \"STRATA_PIN_BY_NEED\": \"1\", \"STRATA_SM120_PERF\": \"1\"}}"
+        },
+        {
+          "label": "qwen4_fast 0.4.1 on Linux",
+          "engine": "qwen4_fast 0.4.1 (WSL2 Ubuntu 24.04)",
+          "model": "its own 3-bit pack + DFlash2 + engram IQ4_NL",
+          "command": "./qwen4_fast_iq --model qwen4_iq.q4iq --ple-gguf Qwen4-35B-A3B-ngram-IQ4_NL.gguf --dflash dflash2_q4.q4iq --expert-profile expert_profile_q4ep.bin --ple-io direct --max-seq 65536 --kv int8 --mode hybrid"
+        },
+        {
+          "label": "llama.cpp b13489, 64K context",
+          "engine": "llama.cpp b13489 (Windows)",
+          "model": "Unsloth UD-IQ4_XS + engram IQ4_NL",
+          "command": "llama-server -m Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL.gguf_file -ot per_layer_token_embd=CPU --jinja -fa on -c 65536 -ctk q8_0 -ctv q8_0 --parallel 1 --load-mode mmap --lazy-mode on -ngl 999 -cmoe --moe-cache-mib 7680 --cache-ram 0"
+        },
+        {
+          "label": "LM Studio 0.4.32: load settings",
+          "engine": "LM Studio 0.4.32",
+          "model": "lmstudio-community Q4_K_M (37.0 GB), its own pick",
+          "command": "Context length 65536, GPU offload 41, max concurrent 1, MoE layers on CPU 41, expert cache 7168, speculative decoding MTP 1, KV cache Q8_0"
+        },
+        {
+          "label": "Ollama 0.40: the one setting that fixes the empty answer",
+          "engine": "Ollama 0.40.25",
+          "model": "qwen4 (Q4_K_M, 36.1 GB), its own download",
+          "command": "Settings, Context length: drag from 4k to 64k"
+        }
+      ],
+      "scoreboard": [
+        {
+          "arm": "Basalt 0.10",
+          "engine": "Basalt 0.10.0",
+          "model": "its own 4-bit pack",
+          "short_tok_s": "241",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "4.7 s to the first word (54,631-token prompt)",
+          "vram": "-",
+          "notes": "Middle of 3 rounds (204 to 296), writing 198. RTX 50 cards only.",
+          "command_index": 0
+        },
+        {
+          "arm": "qwen4_fast 0.4.1 (Linux)",
+          "engine": "qwen4_fast 0.4.1",
+          "model": "its own 3-bit pack",
+          "short_tok_s": "200",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "11,224 MiB",
+          "notes": "Middle of 3 rounds (190 to 233), writing 165. Its Windows build did not start on this PC.",
+          "command_index": 3
+        },
+        {
+          "arm": "Strata, tuned",
+          "engine": "Strata 0.2.38",
+          "model": "Unsloth 4-bit UD-IQ4_XS",
+          "short_tok_s": "169",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "10.0 s to the first word (54,631-token prompt)",
+          "vram": "10,456 MiB",
+          "notes": "Middle of 3 rounds (163 to 178), writing 161. A clean install with these settings ran at 140 and 154.",
+          "command_index": 2
+        },
+        {
+          "arm": "Polystrata",
+          "engine": "Polystrata",
+          "model": "Unsloth 4-bit UD-IQ4_XS",
+          "short_tok_s": "143",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "10,677 MiB",
+          "notes": "Middle of 3 rounds (131 to 152), writing 129. Ran in Docker for the long test. Has its own Windows installer."
+        },
+        {
+          "arm": "FLACT 0.1.0 (Linux)",
+          "engine": "FLACT 0.1.0",
+          "model": "its own mix, mostly 3-bit on this card",
+          "short_tok_s": "128",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "11,242 MiB",
+          "notes": "Middle of 3 rounds (103 to 155), writing 104. Built from a 4-bit file. An older page here called it 4-bit, that was wrong."
+        },
+        {
+          "arm": "llama.cpp b13489",
+          "engine": "llama.cpp b13489",
+          "model": "Unsloth 4-bit UD-IQ4_XS",
+          "short_tok_s": "82",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "92.8 s to the first word (54,631-token prompt)",
+          "vram": "11,459 MiB",
+          "notes": "Middle of 3 rounds (78 to 90), writing 89.",
+          "command_index": 4
+        }
+      ],
+      "tables": [
+        {
+          "title": "As installed, then set up (code / writing, tokens per second, one session each)",
+          "columns": [
+            "App",
+            "As installed",
+            "With our settings"
+          ],
+          "rows": [
+            [
+              "Basalt 0.10",
+              "237 / 201",
+              "241 / 198"
+            ],
+            [
+              "Polystrata, its Windows installer",
+              "145 / 118",
+              "144 / 117"
+            ],
+            [
+              "Strata app",
+              "88 / 66 (its Compact file)",
+              "169 / 161 (UD-IQ4_XS and the settings on this page)"
+            ],
+            [
+              "Ollama 0.40",
+              "45 / 39",
+              "81 / 86"
+            ],
+            [
+              "LM Studio 0.4.32",
+              "31 / 31",
+              "83 / 81"
+            ],
+            [
+              "qwen4_fast 0.4.1 on Windows",
+              "did not start on this PC",
+              "runs in Linux"
+            ]
+          ]
+        },
+        {
+          "title": "The same 3-bit file in three apps (tokens per second, one session each)",
+          "columns": [
+            "App",
+            "Code",
+            "Writing"
+          ],
+          "rows": [
+            [
+              "qwen4_fast",
+              "203",
+              "163"
+            ],
+            [
+              "Polystrata",
+              "175",
+              "156"
+            ],
+            [
+              "llama.cpp",
+              "91",
+              "91"
+            ]
+          ]
+        },
+        {
+          "title": "The builds: minutes per page (middle of three rounds)",
+          "columns": [
+            "App",
+            "Kart race",
+            "Coral reef",
+            "First tries with no errors"
+          ],
+          "rows": [
+            [
+              "Basalt 0.10",
+              "1.9",
+              "0.7",
+              "5 of 6"
+            ],
+            [
+              "qwen4_fast 0.4.1",
+              "2.2",
+              "0.9",
+              "1 of 6"
+            ],
+            [
+              "Strata",
+              "2.5",
+              "1.0",
+              "5 of 6"
+            ],
+            [
+              "Polystrata",
+              "2.6",
+              "1.3",
+              "5 of 6"
+            ],
+            [
+              "llama.cpp",
+              "5.3",
+              "2.0",
+              "5 of 6"
+            ],
+            [
+              "FLACT 0.1.0",
+              "8.3",
+              "1.9",
+              "3 of 6"
+            ]
+          ]
+        },
+        {
+          "title": "The hard job: write a small programming language, checked by 57 hidden tests (two rounds)",
+          "columns": [
+            "App",
+            "Passed",
+            "Minutes"
+          ],
+          "rows": [
+            [
+              "Basalt 0.10",
+              "57 / 57",
+              "11.9 / 7.5"
+            ],
+            [
+              "qwen4_fast 0.4.1",
+              "57 / 57",
+              "14.0 / 7.9"
+            ],
+            [
+              "Strata",
+              "57 / 57",
+              "21.3 / 13.5"
+            ],
+            [
+              "llama.cpp",
+              "57 / 57",
+              "36.9 / 41.0"
+            ],
+            [
+              "FLACT 0.1.0",
+              "57 / 55",
+              "46.8 / 40.2"
+            ],
+            [
+              "Polystrata",
+              "best program 56, then out of room / 56",
+              "27.9 / 34.2"
+            ]
+          ]
+        },
+        {
+          "title": "175 coding problems with hidden tests, one try each (the three fastest apps)",
+          "columns": [
+            "App",
+            "Solved",
+            "Easy (43)",
+            "Medium (52)",
+            "Hard (80)",
+            "Ran out of room",
+            "Minutes"
+          ],
+          "rows": [
+            [
+              "Strata, 4-bit file",
+              "108",
+              "41",
+              "40",
+              "27",
+              "58",
+              "161.8"
+            ],
+            [
+              "Basalt, own 4-bit pack",
+              "99",
+              "41",
+              "38",
+              "20",
+              "57",
+              "117.7"
+            ],
+            [
+              "qwen4_fast, 3-bit file",
+              "99",
+              "39",
+              "33",
+              "27",
+              "60",
+              "142.1"
+            ]
+          ]
+        }
+      ],
+      "catches_and_fixes": [
+        {
+          "title": "Ollama gives an empty answer at its default 4K context",
+          "detail": "It thought for 82.9 seconds and returned nothing, with no error. At 64K the same prompt gave a working game."
+        },
+        {
+          "title": "Strata needs its settings changed",
+          "detail": "88 tok/s as installed, 169 with another file, the settings on this page and a smaller draft layer we made earlier. A clean install that builds its own draft layer ran at 140 and 154. The pool-cores are for an i7-14700KF, so use the fast cores of your own CPU."
+        },
+        {
+          "title": "Basalt needs one more NVIDIA file on Windows",
+          "detail": "Its doctor command found that cuBLAS was missing. The commands on this page download it and copy it into the bin folder."
+        },
+        {
+          "title": "FLACT is not full 4-bit on a 12 GB card",
+          "detail": "It starts from a 4-bit file, but on this card it runs most of the model at 3-bit. We called it 4-bit before, and that was our mistake."
+        },
+        {
+          "title": "No winner on the kart races",
+          "detail": "All 18 karts were driven again with nobody on the keys. Six finished the race on the first try, spread over most of the apps."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Basalt",
+          "url": "https://github.com/jesdga95/basalt"
+        },
+        {
+          "label": "Strata releases",
+          "url": "https://github.com/Niko1221/Strata/releases"
+        },
+        {
+          "label": "qwen4_fast",
+          "url": "https://github.com/chenwainuo/qwen4_fast"
+        },
+        {
+          "label": "Polystrata",
+          "url": "https://github.com/simplexai-labs/PolyStrata"
+        },
+        {
+          "label": "FLACT",
+          "url": "https://github.com/fashffffffff/flact"
+        },
+        {
+          "label": "llama.cpp",
+          "url": "https://github.com/ggml-org/llama.cpp"
+        },
+        {
+          "label": "Qwen4-35B-A3B model card",
+          "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+        },
+        {
+          "label": "Our earlier test: Strata vs llama.cpp on one file",
+          "url": "https://youtu.be/oGmrIOjkVwA"
+        }
+      ],
+      "demos": [
+        {
+          "title": "Brick breaker (Basalt 0.10), the game from the first seconds of the video",
+          "file": "basalt_brick_breaker.html",
+          "kind": "2D Game",
+          "engine": "Basalt 0.10",
+          "metrics": "6.8 s | 1,708 tok | first try",
+          "notes": "Same prompt as LM Studio as installed, which took 4 min 23 s and 6,643 tokens. Arrow keys to move, Space to start."
+        },
+        {
+          "title": "Kart race (Basalt 0.10)",
+          "file": "basalt_kart.html",
+          "kind": "3D Game",
+          "engine": "Basalt 0.10",
+          "metrics": "1.92 min | 21,485 tok | 227.0 tok/s | first try",
+          "notes": "The race from the video. Its watch mode never leaves the start line, so take the keys."
+        },
+        {
+          "title": "Kart race (qwen4_fast 0.4.1)",
+          "file": "qwen4_fast_kart.html",
+          "kind": "3D Game",
+          "engine": "qwen4_fast 0.4.1",
+          "metrics": "2.23 min | 30,317 tok | 1 fix",
+          "notes": "The first try was a black screen. This is the page after one pasted error."
+        },
+        {
+          "title": "Kart race (Strata)",
+          "file": "strata_kart.html",
+          "kind": "3D Game",
+          "engine": "Strata",
+          "metrics": "2.46 min | 25,233 tok | 171.3 tok/s | first try",
+          "notes": "Finishes its own race, slowly: about six minutes."
+        },
+        {
+          "title": "Kart race (Polystrata)",
+          "file": "polystrata_kart.html",
+          "kind": "3D Game",
+          "engine": "Polystrata",
+          "metrics": "2.58 min | 23,956 tok | 155.1 tok/s | first try",
+          "notes": "Drives well with the keys. Left alone, it slows to 10 km/h on lap 3."
+        },
+        {
+          "title": "Kart race (llama.cpp b13489)",
+          "file": "llamacpp_kart.html",
+          "kind": "3D Game",
+          "engine": "llama.cpp b13489",
+          "metrics": "5.28 min | 25,387 tok | 80.4 tok/s | first try",
+          "notes": "The best looking race of the six, from the slowest app."
+        },
+        {
+          "title": "Kart race (FLACT 0.1.0)",
+          "file": "flact_kart.html",
+          "kind": "3D Game",
+          "engine": "FLACT 0.1.0",
+          "metrics": "8.29 min | 50,120 tok | 101.0 tok/s | first try",
+          "notes": "Finishes the race, but it is very dark."
+        },
+        {
+          "title": "Coral reef (Basalt 0.10)",
+          "file": "basalt_coral.html",
+          "kind": "3D Scene",
+          "engine": "Basalt 0.10",
+          "metrics": "0.69 min | 10,055 tok | 246.0 tok/s | first try",
+          "notes": "Watch the corals light up when the sub gets close."
+        },
+        {
+          "title": "Coral reef (qwen4_fast 0.4.1)",
+          "file": "qwen4_fast_coral.html",
+          "kind": "3D Scene",
+          "engine": "qwen4_fast 0.4.1",
+          "metrics": "0.92 min | 14,046 tok | 1 fix",
+          "notes": "The first try threw a ReferenceError. This is the page after one pasted error."
+        },
+        {
+          "title": "Coral reef (Strata)",
+          "file": "strata_coral.html",
+          "kind": "3D Scene",
+          "engine": "Strata",
+          "metrics": "0.98 min | 10,156 tok | 173.1 tok/s | first try",
+          "notes": "All the camera buttons work."
+        },
+        {
+          "title": "Coral reef (Polystrata)",
+          "file": "polystrata_coral.html",
+          "kind": "3D Scene",
+          "engine": "Polystrata",
+          "metrics": "1.29 min | 12,992 tok | 169.1 tok/s | first try",
+          "notes": "Leave it running on a second screen."
+        },
+        {
+          "title": "Coral reef (llama.cpp b13489)",
+          "file": "llamacpp_coral.html",
+          "kind": "3D Scene",
+          "engine": "llama.cpp b13489",
+          "metrics": "2.01 min | 9,717 tok | 81.0 tok/s | first try",
+          "notes": "The busiest reef of the six."
+        },
+        {
+          "title": "Coral reef (FLACT 0.1.0)",
+          "file": "flact_coral.html",
+          "kind": "3D Scene",
+          "engine": "FLACT 0.1.0",
+          "metrics": "1.90 min | 13,769 tok | 121.5 tok/s | first try",
+          "notes": "Goes dark. By the end you only see the sub."
+        }
+      ]
+    },
     {
       "slug": "qwen4-35b-a3b-12gb",
       "title": "Qwen4 35B-A3B on 12 GB: Strata vs llama.cpp on the Same File",
