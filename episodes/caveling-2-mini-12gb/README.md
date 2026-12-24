@@ -3,7 +3,7 @@
 - **Date:** 2026-12-01
 - **Hardware:** NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB RAM, Windows 11
 - **Video:** [Watch on YouTube](https://youtu.be/BmXTF40eCSE)
-- **Playable Demos:** [Open in Interactive Demo Hub](../../docs/index.html?episode=caveling-2-mini-12gb)
+- **Playable Demos:** [Play them in your browser](https://ar5en1c.github.io/ai-receipts/#receipt-caveling-2-mini-12gb)
 
 > Half the thinking tokens (41-70% reduction), 57/57 on MiniLisp 50.8 min faster, and 6/6 solvable ARC logic at full 128K context on 12 GB.
 
@@ -65,8 +65,8 @@ llama-server -m Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --jinja -fa on -ctk q8_0 -ctv 
 
 | Build | Kind | Engine | Measured Result | File |
 | --- | --- | --- | --- | --- |
-| Harbor Cup 3D Kart (Caveling R1 + 1-Line Fix) | 3D Game | llama.cpp b12864 | 9.5 min total | 5,093 think tok | 0 errors | up to 96 km/h | [cav_kart_r1_fix.html](../../docs/demos/caveling-2-mini-12gb/cav_kart_r1_fix.html) |
-| Pagoda Sky Island 3D (Caveling 1-Shot) | 3D Scene | llama.cpp b12864 | 4.6 min | 6,451 think tok | 219 meshes | 0 errors | [cav_pagoda_r1.html](../../docs/demos/caveling-2-mini-12gb/cav_pagoda_r1.html) |
+| Harbor Cup 3D Kart (Caveling R1 + 1-Line Fix) | 3D Game | llama.cpp b12864 | 9.5 min total | 5,093 think tok | 0 errors | up to 96 km/h | [cav_kart_r1_fix.html](https://ar5en1c.github.io/ai-receipts/demos/caveling-2-mini-12gb/cav_kart_r1_fix.html) |
+| Pagoda Sky Island 3D (Caveling 1-Shot) | 3D Scene | llama.cpp b12864 | 4.6 min | 6,451 think tok | 219 meshes | 0 errors | [cav_pagoda_r1.html](https://ar5en1c.github.io/ai-receipts/demos/caveling-2-mini-12gb/cav_pagoda_r1.html) |
 
 ## Sources & Links
 

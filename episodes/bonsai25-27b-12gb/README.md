@@ -3,7 +3,7 @@
 - **Date:** 2026-11-25
 - **Hardware:** NVIDIA GeForce RTX 5070 12 GB, i7-14700KF, 32 GB DDR5, Windows 11
 - **Video:** [Watch on YouTube](https://youtu.be/dr2iaJgpcEk)
-- **Playable Demos:** [Open in Interactive Demo Hub](../../docs/index.html?episode=bonsai25-27b-12gb)
+- **Playable Demos:** [Play them in your browser](https://ar5en1c.github.io/ai-receipts/#receipt-bonsai25-27b-12gb)
 
 > 119.1 tok/s at 8K and 98.0 tok/s at 32K (1.53x to 1.68x MTP speedup) in 10.08 GB VRAM, plus 21/21 Claude Code unit tests.
 
@@ -67,10 +67,10 @@ llama-server -m Ternary-Bonsai-2.5-27B-Q2_0.gguf --jinja -ngl 99 -fa on -c 65536
 
 | Build | Kind | Engine | Measured Result | File |
 | --- | --- | --- | --- | --- |
-| Cherry Blossom Sky Island 3D (1-Shot) | 3D Scene | PrismML prism-b12178 | 5.8 min | 42,207 tok | Judge 11/12 | 0 errors | [bonsai_cherry_try.html](../../docs/demos/bonsai25-27b-12gb/bonsai_cherry_try.html) |
-| Pagoda Sky Island 3D (1-Shot) | 3D Scene | PrismML prism-b12178 | 8.4 min | 58,862 tok | Judge 6/12 | 0 errors | [bonsai_pagoda_try.html](../../docs/demos/bonsai25-27b-12gb/bonsai_pagoda_try.html) |
-| Harbor Cup 3D Kart (One Chat Medium, Fixed) | 3D Game | PrismML prism-b12178 (MTP on) | 8.0 min | 53,835 tok | Judge 9/12 | 94-130 km/h | [bonsai_kart_single_fix.html](../../docs/demos/bonsai25-27b-12gb/bonsai_kart_single_fix.html) |
-| Harbor Cup 3D Kart (Best-of-4 Attempt 3) | 3D Game | PrismML prism-b12178 (4-slot swarm) | 14.9 min (4 at once) | Judge 7/12 | up to 130 km/h | [bonsai_kart_bestof4_a3.html](../../docs/demos/bonsai25-27b-12gb/bonsai_kart_bestof4_a3.html) |
+| Cherry Blossom Sky Island 3D (1-Shot) | 3D Scene | PrismML prism-b12178 | 5.8 min | 42,207 tok | Judge 11/12 | 0 errors | [bonsai_cherry_try.html](https://ar5en1c.github.io/ai-receipts/demos/bonsai25-27b-12gb/bonsai_cherry_try.html) |
+| Pagoda Sky Island 3D (1-Shot) | 3D Scene | PrismML prism-b12178 | 8.4 min | 58,862 tok | Judge 6/12 | 0 errors | [bonsai_pagoda_try.html](https://ar5en1c.github.io/ai-receipts/demos/bonsai25-27b-12gb/bonsai_pagoda_try.html) |
+| Harbor Cup 3D Kart (One Chat Medium, Fixed) | 3D Game | PrismML prism-b12178 (MTP on) | 8.0 min | 53,835 tok | Judge 9/12 | 94-130 km/h | [bonsai_kart_single_fix.html](https://ar5en1c.github.io/ai-receipts/demos/bonsai25-27b-12gb/bonsai_kart_single_fix.html) |
+| Harbor Cup 3D Kart (Best-of-4 Attempt 3) | 3D Game | PrismML prism-b12178 (4-slot swarm) | 14.9 min (4 at once) | Judge 7/12 | up to 130 km/h | [bonsai_kart_bestof4_a3.html](https://ar5en1c.github.io/ai-receipts/demos/bonsai25-27b-12gb/bonsai_kart_bestof4_a3.html) |
 
 ## Sources & Links
 

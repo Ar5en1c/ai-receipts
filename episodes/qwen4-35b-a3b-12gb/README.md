@@ -3,7 +3,7 @@
 - **Date:** 2026-12-05
 - **Hardware:** NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM, Blackwell sm_120), 32 GB DDR5 RAM, Windows 11
 - **Video:** [Watch on YouTube](https://youtu.be/oGmrIOjkVwA)
-- **Playable Demos:** [Open in Interactive Demo Hub](../../docs/index.html?episode=qwen4-35b-a3b-12gb)
+- **Playable Demos:** [Play them in your browser](https://ar5en1c.github.io/ai-receipts/#receipt-qwen4-35b-a3b-12gb)
 
 > Same Qwen4 35B-A3B 4-bit file, same 12 GB RTX 5070: Strata writes code at 132.5 tok/s against 75.9 on llama.cpp (1.75x), with the same 14/16 on our checked questions.
 
@@ -111,15 +111,15 @@ llama-server -m Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf --ple Qwen4-35B-A3B
 
 | Build | Kind | Engine | Measured Result | File |
 | --- | --- | --- | --- | --- |
-| Kart Racer 3D (Strata run 1) | 3D Game | Strata + MTP | 2.87 min | 22,980 tok | 133.9 tok/s | first try | [strata_kart_r1.html](../../docs/demos/qwen4-35b-a3b-12gb/strata_kart_r1.html) |
-| Kart Racer 3D (Strata run 1 + follow-up) | 3D Game | Strata + MTP | +1.21 min | 10,317 tok | 161.5 tok/s | 1 follow-up | [strata_kart_r1_followup.html](../../docs/demos/qwen4-35b-a3b-12gb/strata_kart_r1_followup.html) |
-| Kart Racer 3D (Strata run 2) | 3D Game | Strata + MTP | 3.63 min | 29,113 tok | 133.7 tok/s | first try | [strata_kart_r2.html](../../docs/demos/qwen4-35b-a3b-12gb/strata_kart_r2.html) |
-| Kart Racer 3D (Strata run 3) | 3D Game | Strata + MTP | 3.04 min | 24,936 tok | 136.6 tok/s | first try | [strata_kart_r3.html](../../docs/demos/qwen4-35b-a3b-12gb/strata_kart_r3.html) |
-| Kart Racer 3D (llama.cpp after 1 fix) | 3D Game | llama.cpp b12973 | 9.67 min | 2 tries | 68.2 tok/s, fix 63.1 | 0 errors | [llamacpp_kart_fix1.html](../../docs/demos/qwen4-35b-a3b-12gb/llamacpp_kart_fix1.html) |
-| Coral Reef Observatory (Strata run 1) | 3D Scene | Strata + MTP | 0.83 min | 6,694 tok | 136.4 tok/s | first try | [strata_coral_r1.html](../../docs/demos/qwen4-35b-a3b-12gb/strata_coral_r1.html) |
-| Coral Reef Observatory (Strata run 2) | 3D Scene | Strata + MTP | 1.01 min | 8,190 tok | 135.2 tok/s | first try | [strata_coral_r2.html](../../docs/demos/qwen4-35b-a3b-12gb/strata_coral_r2.html) |
-| Coral Reef Observatory (llama.cpp after 1 fix) | 3D Scene | llama.cpp b12973 | 3.79 min | 14,419 tok | 68.8 tok/s, fix 64.9 | 0 errors | [llamacpp_coral_fix1.html](../../docs/demos/qwen4-35b-a3b-12gb/llamacpp_coral_fix1.html) |
-| Coffee Sales Dashboard (llama.cpp first try) | Interactive Web | llama.cpp b12973 | 2.82 min | 11,408 tok | 68.3 tok/s | first try | [llamacpp_coffee_dashboard.html](../../docs/demos/qwen4-35b-a3b-12gb/llamacpp_coffee_dashboard.html) |
+| Kart Racer 3D (Strata run 1) | 3D Game | Strata + MTP | 2.87 min | 22,980 tok | 133.9 tok/s | first try | [strata_kart_r1.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-a3b-12gb/strata_kart_r1.html) |
+| Kart Racer 3D (Strata run 1 + follow-up) | 3D Game | Strata + MTP | +1.21 min | 10,317 tok | 161.5 tok/s | 1 follow-up | [strata_kart_r1_followup.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-a3b-12gb/strata_kart_r1_followup.html) |
+| Kart Racer 3D (Strata run 2) | 3D Game | Strata + MTP | 3.63 min | 29,113 tok | 133.7 tok/s | first try | [strata_kart_r2.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-a3b-12gb/strata_kart_r2.html) |
+| Kart Racer 3D (Strata run 3) | 3D Game | Strata + MTP | 3.04 min | 24,936 tok | 136.6 tok/s | first try | [strata_kart_r3.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-a3b-12gb/strata_kart_r3.html) |
+| Kart Racer 3D (llama.cpp after 1 fix) | 3D Game | llama.cpp b12973 | 9.67 min | 2 tries | 68.2 tok/s, fix 63.1 | 0 errors | [llamacpp_kart_fix1.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-a3b-12gb/llamacpp_kart_fix1.html) |
+| Coral Reef Observatory (Strata run 1) | 3D Scene | Strata + MTP | 0.83 min | 6,694 tok | 136.4 tok/s | first try | [strata_coral_r1.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-a3b-12gb/strata_coral_r1.html) |
+| Coral Reef Observatory (Strata run 2) | 3D Scene | Strata + MTP | 1.01 min | 8,190 tok | 135.2 tok/s | first try | [strata_coral_r2.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-a3b-12gb/strata_coral_r2.html) |
+| Coral Reef Observatory (llama.cpp after 1 fix) | 3D Scene | llama.cpp b12973 | 3.79 min | 14,419 tok | 68.8 tok/s, fix 64.9 | 0 errors | [llamacpp_coral_fix1.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-a3b-12gb/llamacpp_coral_fix1.html) |
+| Coffee Sales Dashboard (llama.cpp first try) | Interactive Web | llama.cpp b12973 | 2.82 min | 11,408 tok | 68.3 tok/s | first try | [llamacpp_coffee_dashboard.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-a3b-12gb/llamacpp_coffee_dashboard.html) |
 
 ## Sources & Links
 

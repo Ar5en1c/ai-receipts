@@ -9,6 +9,16 @@
 - **Daily Hardware Tests (`@AIReceiptsShow`):** [https://www.youtube.com/@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow)
 - **Submit Your GPU Receipt or Vote on Tomorrow's Test:** [GitHub Discussions](../../discussions)
 
+### Play the Games from the Latest Video
+Click one and it opens in your browser. Nothing to install. Every one was written by Qwen4 35B running on one RTX 5070 12 GB.
+
+- **Brick breaker**, written in about seven seconds: [Basalt](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/basalt_brick_breaker.html)
+- **Kart race**, same prompt in six apps: [Basalt](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/basalt_kart.html), [qwen4_fast](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/qwen4_fast_kart.html), [Strata](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/strata_kart.html), [Polystrata](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/polystrata_kart.html), [llama.cpp](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/llamacpp_kart.html), [FLACT](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/flact_kart.html)
+- **Coral reef**, same prompt in six apps: [Basalt](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/basalt_coral.html), [qwen4_fast](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/qwen4_fast_coral.html), [Strata](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/strata_coral.html), [Polystrata](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/polystrata_coral.html), [llama.cpp](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/llamacpp_coral.html), [FLACT](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/flact_coral.html)
+- **Settings and scores for all eight apps:** [episode page](episodes/qwen4-35b-eight-apps-12gb/README.md)
+
+Games from older videos are in the [demo hub](https://ar5en1c.github.io/ai-receipts/).
+
 Star this repo to get tomorrow's 12 GB GPU launch flags the day a new model drops.
 
 ---
@@ -38,6 +48,7 @@ Latest videos (all verified settings live in [Can My GPU Run It?](https://ar5en1
 
 | Date | Episode | Headline Receipt | Video | Playable Demos |
 | --- | --- | --- | --- | --- |
+| 2026-12-23 | [qwen4-35b-eight-apps-12gb](episodes/qwen4-35b-eight-apps-12gb/README.md) | Same model, eight apps: Basalt `241 tok/s`, qwen4_fast `200`, Strata `169` tuned; four apps pass `57/57` MiniLisp | [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow) | [13 Demos (Karts, Reefs &amp; Brick Breaker)](https://ar5en1c.github.io/ai-receipts/#receipt-qwen4-35b-eight-apps-12gb) |
 | 2026-12-02 | [inkling2-mini-engine-race-12gb](episodes/inkling2-mini-engine-race-12gb/README.md) | Basalt + DSpark (`122.5 tok/s`) vs Strata `vram65` (`73.0 tok/s`) vs `llama.cpp` (`50.3 tok/s`) | [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow) | [7 Demos (Pagoda 3D &amp; VeloGrid Web)](docs/index.html?episode=inkling2-mini-engine-race-12gb) |
 | 2026-12-01 | [caveling-2-mini-12gb](episodes/caveling-2-mini-12gb/README.md) | 168-layer surgical graft cuts thinking tokens `41-70%`, hits `57/57` MiniLisp `50.8 min` faster | [Watch](https://youtu.be/BmXTF40eCSE) | [2 Demos (3D Kart &amp; Pagoda)](docs/index.html?episode=caveling-2-mini-12gb) |
 | 2026-12-01 | [cortheon-v2-12gb](episodes/cortheon-v2-12gb/README.md) | 2-bit `Qwen3.8-27B` jumps `26.7% -> 80.0%` on AIME 2025 Part I (`+4.62x` latency, Windows sandbox audit) | [Watch](https://youtu.be/p1F9Mg2RPeE) | Receipt Tables |

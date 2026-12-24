@@ -82,7 +82,7 @@ def render_episode_markdown(receipt: dict[str, Any]) -> str:
         lines.append(f"- **Video:** [{label}]({receipt['youtube_url']})")
     if receipt.get("demos"):
         lines.append(
-            f"- **Playable Demos:** [Open in Interactive Demo Hub](../../docs/index.html?episode={slug})"
+            f"- **Playable Demos:** [Play them in your browser](https://ar5en1c.github.io/ai-receipts/#receipt-{slug})"
         )
     lines.extend(["", f"> {receipt.get('headline', receipt.get('summary', ''))}", ""])
 
@@ -142,7 +142,7 @@ def render_episode_markdown(receipt: dict[str, Any]) -> str:
             ]
         )
         for demo in receipt["demos"]:
-            rel_demo = f"../../docs/demos/{slug}/{demo['file']}"
+            rel_demo = f"https://ar5en1c.github.io/ai-receipts/demos/{slug}/{demo['file']}"  # the live page: a link to the file in the repo shows code, not the game
             lines.append(
                 f"| {demo['title']} | {demo['kind']} | {demo['engine']} | {demo['metrics']} | [{demo['file']}]({rel_demo}) |"
             )

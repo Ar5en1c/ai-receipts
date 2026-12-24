@@ -3,7 +3,7 @@
 - **Date:** 2026-12-02
 - **Hardware:** NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM, Blackwell sm_120), 32 GB DDR5 RAM, Windows 11
 - **Video:** [AI Receipts on YouTube](https://www.youtube.com/@AIReceiptsShow)
-- **Playable Demos:** [Open in Interactive Demo Hub](../../docs/index.html?episode=inkling2-mini-engine-race-12gb)
+- **Playable Demos:** [Play them in your browser](https://ar5en1c.github.io/ai-receipts/#receipt-inkling2-mini-engine-race-12gb)
 
 > 2.4x faster decode (122.5 vs 50.3 tok/s) and 10.8x faster prefill (5,416 vs 501 tok/s) at 32K context on the same 12 GB RTX 5070.
 
@@ -91,13 +91,13 @@ llama-server -m Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --lora Inkling-2-Mini-pi-adapt
 
 | Build | Kind | Engine | Measured Result | File |
 | --- | --- | --- | --- | --- |
-| Pagoda Sky Island 3D (Basalt + DSpark) | 3D Scene | Basalt v0.6.2 + DSpark | 4.76 min | 33,208 tok | 116.5 tok/s | 0 errors | [basalt_dspark_pagoda.html](../../docs/demos/inkling2-mini-engine-race-12gb/basalt_dspark_pagoda.html) |
-| Pagoda Sky Island 3D (Strata vram65) | 3D Scene | Strata 0.1.72 (vram65) | 3.93 min | 18,707 tok | 79.7 tok/s | 0 errors | [strata_vram65_pagoda.html](../../docs/demos/inkling2-mini-engine-race-12gb/strata_vram65_pagoda.html) |
-| Pagoda Sky Island 3D (llama.cpp + pi-adapted LoRA) | 3D Scene | llama.cpp b12864 + pi-adapted LoRA | 7.11 min | 21,516 tok | 50.6 tok/s | 0 errors | [llamacpp_pi_lora_pagoda.html](../../docs/demos/inkling2-mini-engine-race-12gb/llamacpp_pi_lora_pagoda.html) |
-| VeloGrid Studio Website (Basalt + DSpark, Medium) | Interactive Web | Basalt v0.6.2 + DSpark | 2.70 min | 21,211 tok | 131.3 tok/s | 0 errors | [basalt_dspark_website_m.html](../../docs/demos/inkling2-mini-engine-race-12gb/basalt_dspark_website_m.html) |
-| VeloGrid Studio Website (Strata vram65, Medium) | Interactive Web | Strata 0.1.72 (vram65) | 4.99 min | 23,697 tok | 79.6 tok/s | 0 errors | [strata_vram65_website_m.html](../../docs/demos/inkling2-mini-engine-race-12gb/strata_vram65_website_m.html) |
-| VeloGrid Studio Website (Strata vram65, High 66KB) | Interactive Web | Strata 0.1.72 (vram65) | 7.63 min | 35,527 tok | 77.8 tok/s | 0 errors | [strata_vram65_website.html](../../docs/demos/inkling2-mini-engine-race-12gb/strata_vram65_website.html) |
-| VeloGrid Studio Website (llama.cpp b12864, Medium) | Interactive Web | llama.cpp b12864 | 7.98 min | 25,848 tok | 54.2 tok/s | 0 errors | [llamacpp_ista_website_m.html](../../docs/demos/inkling2-mini-engine-race-12gb/llamacpp_ista_website_m.html) |
+| Pagoda Sky Island 3D (Basalt + DSpark) | 3D Scene | Basalt v0.6.2 + DSpark | 4.76 min | 33,208 tok | 116.5 tok/s | 0 errors | [basalt_dspark_pagoda.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-engine-race-12gb/basalt_dspark_pagoda.html) |
+| Pagoda Sky Island 3D (Strata vram65) | 3D Scene | Strata 0.1.72 (vram65) | 3.93 min | 18,707 tok | 79.7 tok/s | 0 errors | [strata_vram65_pagoda.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-engine-race-12gb/strata_vram65_pagoda.html) |
+| Pagoda Sky Island 3D (llama.cpp + pi-adapted LoRA) | 3D Scene | llama.cpp b12864 + pi-adapted LoRA | 7.11 min | 21,516 tok | 50.6 tok/s | 0 errors | [llamacpp_pi_lora_pagoda.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-engine-race-12gb/llamacpp_pi_lora_pagoda.html) |
+| VeloGrid Studio Website (Basalt + DSpark, Medium) | Interactive Web | Basalt v0.6.2 + DSpark | 2.70 min | 21,211 tok | 131.3 tok/s | 0 errors | [basalt_dspark_website_m.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-engine-race-12gb/basalt_dspark_website_m.html) |
+| VeloGrid Studio Website (Strata vram65, Medium) | Interactive Web | Strata 0.1.72 (vram65) | 4.99 min | 23,697 tok | 79.6 tok/s | 0 errors | [strata_vram65_website_m.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-engine-race-12gb/strata_vram65_website_m.html) |
+| VeloGrid Studio Website (Strata vram65, High 66KB) | Interactive Web | Strata 0.1.72 (vram65) | 7.63 min | 35,527 tok | 77.8 tok/s | 0 errors | [strata_vram65_website.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-engine-race-12gb/strata_vram65_website.html) |
+| VeloGrid Studio Website (llama.cpp b12864, Medium) | Interactive Web | llama.cpp b12864 | 7.98 min | 25,848 tok | 54.2 tok/s | 0 errors | [llamacpp_ista_website_m.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-engine-race-12gb/llamacpp_ista_website_m.html) |
 
 ## Sources & Links
 

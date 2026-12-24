@@ -3,7 +3,7 @@
 - **Date:** 2026-12-23
 - **Hardware:** NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB DDR5 RAM, Core i7-14700KF, Windows 11 (Linux apps in WSL2)
 - **Video:** [AI Receipts on YouTube](https://www.youtube.com/@AIReceiptsShow)
-- **Playable Demos:** [Open in Interactive Demo Hub](../../docs/index.html?episode=qwen4-35b-eight-apps-12gb)
+- **Playable Demos:** [Play them in your browser](https://ar5en1c.github.io/ai-receipts/#receipt-qwen4-35b-eight-apps-12gb)
 
 > The same model on the same card, in eight apps: Basalt writes code at 241 tok/s, qwen4_fast at 200, Strata at 169 once it is set up. Four apps passed all 57 hidden tests twice, and the three fastest came out too close to call on 175 coding problems.
 
@@ -150,19 +150,19 @@ Settings, Context length: drag from 4k to 64k
 
 | Build | Kind | Engine | Measured Result | File |
 | --- | --- | --- | --- | --- |
-| Brick breaker (Basalt 0.10), the game from the first seconds of the video | 2D Game | Basalt 0.10 | 6.8 s | 1,708 tok | first try | [basalt_brick_breaker.html](../../docs/demos/qwen4-35b-eight-apps-12gb/basalt_brick_breaker.html) |
-| Kart race (Basalt 0.10) | 3D Game | Basalt 0.10 | 1.92 min | 21,485 tok | 227.0 tok/s | first try | [basalt_kart.html](../../docs/demos/qwen4-35b-eight-apps-12gb/basalt_kart.html) |
-| Kart race (qwen4_fast 0.4.1) | 3D Game | qwen4_fast 0.4.1 | 2.23 min | 30,317 tok | 1 fix | [qwen4_fast_kart.html](../../docs/demos/qwen4-35b-eight-apps-12gb/qwen4_fast_kart.html) |
-| Kart race (Strata) | 3D Game | Strata | 2.46 min | 25,233 tok | 171.3 tok/s | first try | [strata_kart.html](../../docs/demos/qwen4-35b-eight-apps-12gb/strata_kart.html) |
-| Kart race (Polystrata) | 3D Game | Polystrata | 2.58 min | 23,956 tok | 155.1 tok/s | first try | [polystrata_kart.html](../../docs/demos/qwen4-35b-eight-apps-12gb/polystrata_kart.html) |
-| Kart race (llama.cpp b13489) | 3D Game | llama.cpp b13489 | 5.28 min | 25,387 tok | 80.4 tok/s | first try | [llamacpp_kart.html](../../docs/demos/qwen4-35b-eight-apps-12gb/llamacpp_kart.html) |
-| Kart race (FLACT 0.1.0) | 3D Game | FLACT 0.1.0 | 8.29 min | 50,120 tok | 101.0 tok/s | first try | [flact_kart.html](../../docs/demos/qwen4-35b-eight-apps-12gb/flact_kart.html) |
-| Coral reef (Basalt 0.10) | 3D Scene | Basalt 0.10 | 0.69 min | 10,055 tok | 246.0 tok/s | first try | [basalt_coral.html](../../docs/demos/qwen4-35b-eight-apps-12gb/basalt_coral.html) |
-| Coral reef (qwen4_fast 0.4.1) | 3D Scene | qwen4_fast 0.4.1 | 0.92 min | 14,046 tok | 1 fix | [qwen4_fast_coral.html](../../docs/demos/qwen4-35b-eight-apps-12gb/qwen4_fast_coral.html) |
-| Coral reef (Strata) | 3D Scene | Strata | 0.98 min | 10,156 tok | 173.1 tok/s | first try | [strata_coral.html](../../docs/demos/qwen4-35b-eight-apps-12gb/strata_coral.html) |
-| Coral reef (Polystrata) | 3D Scene | Polystrata | 1.29 min | 12,992 tok | 169.1 tok/s | first try | [polystrata_coral.html](../../docs/demos/qwen4-35b-eight-apps-12gb/polystrata_coral.html) |
-| Coral reef (llama.cpp b13489) | 3D Scene | llama.cpp b13489 | 2.01 min | 9,717 tok | 81.0 tok/s | first try | [llamacpp_coral.html](../../docs/demos/qwen4-35b-eight-apps-12gb/llamacpp_coral.html) |
-| Coral reef (FLACT 0.1.0) | 3D Scene | FLACT 0.1.0 | 1.90 min | 13,769 tok | 121.5 tok/s | first try | [flact_coral.html](../../docs/demos/qwen4-35b-eight-apps-12gb/flact_coral.html) |
+| Brick breaker (Basalt 0.10), the game from the first seconds of the video | 2D Game | Basalt 0.10 | 6.8 s | 1,708 tok | first try | [basalt_brick_breaker.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/basalt_brick_breaker.html) |
+| Kart race (Basalt 0.10) | 3D Game | Basalt 0.10 | 1.92 min | 21,485 tok | 227.0 tok/s | first try | [basalt_kart.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/basalt_kart.html) |
+| Kart race (qwen4_fast 0.4.1) | 3D Game | qwen4_fast 0.4.1 | 2.23 min | 30,317 tok | 1 fix | [qwen4_fast_kart.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/qwen4_fast_kart.html) |
+| Kart race (Strata) | 3D Game | Strata | 2.46 min | 25,233 tok | 171.3 tok/s | first try | [strata_kart.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/strata_kart.html) |
+| Kart race (Polystrata) | 3D Game | Polystrata | 2.58 min | 23,956 tok | 155.1 tok/s | first try | [polystrata_kart.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/polystrata_kart.html) |
+| Kart race (llama.cpp b13489) | 3D Game | llama.cpp b13489 | 5.28 min | 25,387 tok | 80.4 tok/s | first try | [llamacpp_kart.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/llamacpp_kart.html) |
+| Kart race (FLACT 0.1.0) | 3D Game | FLACT 0.1.0 | 8.29 min | 50,120 tok | 101.0 tok/s | first try | [flact_kart.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/flact_kart.html) |
+| Coral reef (Basalt 0.10) | 3D Scene | Basalt 0.10 | 0.69 min | 10,055 tok | 246.0 tok/s | first try | [basalt_coral.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/basalt_coral.html) |
+| Coral reef (qwen4_fast 0.4.1) | 3D Scene | qwen4_fast 0.4.1 | 0.92 min | 14,046 tok | 1 fix | [qwen4_fast_coral.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/qwen4_fast_coral.html) |
+| Coral reef (Strata) | 3D Scene | Strata | 0.98 min | 10,156 tok | 173.1 tok/s | first try | [strata_coral.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/strata_coral.html) |
+| Coral reef (Polystrata) | 3D Scene | Polystrata | 1.29 min | 12,992 tok | 169.1 tok/s | first try | [polystrata_coral.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/polystrata_coral.html) |
+| Coral reef (llama.cpp b13489) | 3D Scene | llama.cpp b13489 | 2.01 min | 9,717 tok | 81.0 tok/s | first try | [llamacpp_coral.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/llamacpp_coral.html) |
+| Coral reef (FLACT 0.1.0) | 3D Scene | FLACT 0.1.0 | 1.90 min | 13,769 tok | 121.5 tok/s | first try | [flact_coral.html](https://ar5en1c.github.io/ai-receipts/demos/qwen4-35b-eight-apps-12gb/flact_coral.html) |
 
 ## Sources & Links
 

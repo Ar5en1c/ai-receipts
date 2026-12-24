@@ -3,7 +3,7 @@
 - **Date:** 2026-11-30
 - **Hardware:** NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB system RAM, Windows 11
 - **Video:** [Watch on YouTube](https://youtu.be/NcEcRrpAFfk)
-- **Playable Demos:** [Open in Interactive Demo Hub](../../docs/index.html?episode=inkling2-mini-ista-12gb)
+- **Playable Demos:** [Play them in your browser](https://ar5en1c.github.io/ai-receipts/#receipt-inkling2-mini-ista-12gb)
 
 > Mainline b12864 + ISTA 3.5-bit cuts the CUDA compute buffer 5.9x, unlocking full 128K context, +26% faster decode, and 57/57 on MiniLisp.
 
@@ -64,10 +64,10 @@ llama-server -m Inkling-2-Mini-UD-IQ3_XXS.gguf --jinja -fa on -ctk q8_0 -ctv q8_
 
 | Build | Kind | Engine | Measured Result | File |
 | --- | --- | --- | --- | --- |
-| Harbor Cup 3D Kart (ISTA 128K R1, 1-Shot) | 3D Game | llama.cpp b12864 | 15.3 min | 43,454 tok | 48.40 tok/s | 151 meshes | 0 errors | [ista_kart_r1.html](../../docs/demos/inkling2-mini-ista-12gb/ista_kart_r1.html) |
-| Harbor Cup 3D Kart (ISTA 128K R2, Fixed) | 3D Game | llama.cpp b12864 | 23.6 min | 62,361 tok | 48.85 tok/s | 215 meshes | 0 errors | [ista_kart_r2_fix.html](../../docs/demos/inkling2-mini-ista-12gb/ista_kart_r2_fix.html) |
-| Pagoda Sky Island 3D (ISTA 3.5-bit R2) | 3D Scene | llama.cpp b12864 | 11.8 min | 33,878 tok | 48.88 tok/s | 295 meshes | 0 errors | [ista_pagoda_r2.html](../../docs/demos/inkling2-mini-ista-12gb/ista_pagoda_r2.html) |
-| Pagoda Sky Island 3D (Unsloth 3-bit R2) | 3D Scene | Unsloth llama.cpp b12588 | 22.6 min | 52,236 tok | 39.01 tok/s | 351 meshes | 0 errors | [iq3_pagoda_r2.html](../../docs/demos/inkling2-mini-ista-12gb/iq3_pagoda_r2.html) |
+| Harbor Cup 3D Kart (ISTA 128K R1, 1-Shot) | 3D Game | llama.cpp b12864 | 15.3 min | 43,454 tok | 48.40 tok/s | 151 meshes | 0 errors | [ista_kart_r1.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-ista-12gb/ista_kart_r1.html) |
+| Harbor Cup 3D Kart (ISTA 128K R2, Fixed) | 3D Game | llama.cpp b12864 | 23.6 min | 62,361 tok | 48.85 tok/s | 215 meshes | 0 errors | [ista_kart_r2_fix.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-ista-12gb/ista_kart_r2_fix.html) |
+| Pagoda Sky Island 3D (ISTA 3.5-bit R2) | 3D Scene | llama.cpp b12864 | 11.8 min | 33,878 tok | 48.88 tok/s | 295 meshes | 0 errors | [ista_pagoda_r2.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-ista-12gb/ista_pagoda_r2.html) |
+| Pagoda Sky Island 3D (Unsloth 3-bit R2) | 3D Scene | Unsloth llama.cpp b12588 | 22.6 min | 52,236 tok | 39.01 tok/s | 351 meshes | 0 errors | [iq3_pagoda_r2.html](https://ar5en1c.github.io/ai-receipts/demos/inkling2-mini-ista-12gb/iq3_pagoda_r2.html) |
 
 ## Sources & Links
 
