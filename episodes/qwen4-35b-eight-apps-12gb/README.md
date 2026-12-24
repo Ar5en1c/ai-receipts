@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-23
 - **Hardware:** NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB DDR5 RAM, Core i7-14700KF, Windows 11 (Linux apps in WSL2)
-- **Video:** [AI Receipts on YouTube](https://www.youtube.com/@AIReceiptsShow)
+- **Video:** [Watch on YouTube](https://youtu.be/T95qu8sjOds)
 - **Playable Demos:** [Play them in your browser](https://ar5en1c.github.io/ai-receipts/#receipt-qwen4-35b-eight-apps-12gb)
 
 > The same model on the same card, in eight apps: Basalt writes code at 241 tok/s, qwen4_fast at 200, Strata at 169 once it is set up. Four apps passed all 57 hidden tests twice, and the three fastest came out too close to call on 175 coding problems.
@@ -166,6 +166,7 @@ Settings, Context length: drag from 4k to 64k
 
 ## Sources & Links
 
+- [The video](https://youtu.be/T95qu8sjOds)
 - [Basalt](https://github.com/jesdga95/basalt)
 - [Strata releases](https://github.com/Niko1221/Strata/releases)
 - [qwen4_fast](https://github.com/chenwainuo/qwen4_fast)

@@ -41,6 +41,7 @@ All runs below were measured with strictly 1 GPU job at a time on Windows 11, NV
 ## Episode Index
 
 Latest videos (all verified settings live in [Can My GPU Run It?](https://ar5en1c.github.io/ai-receipts/can-i-run-it.html)):
+- **Dec 23:** [Running Qwen4 35B Locally? Watch This First! (8 Apps, 12GB GPU)](https://www.youtube.com/watch?v=T95qu8sjOds)
 - **Dec 14:** [DeepSeek V4.1 Flash Is Free on OpenCode (12GB GPU + Live Builds Test)](https://www.youtube.com/watch?v=dZV3DwFR3J4)
 - **Dec 14:** [I Ran Claude Code for FREE with Local Qwen4 (12GB Test)](https://www.youtube.com/watch?v=3TFisQeKDm8)
 - **Dec 7:** [Qwen4 35B vs Inkling 2 Mini on RTX 5070 12GB (12 Real Builds)](https://www.youtube.com/watch?v=SJJKDGjsPEM)
@@ -48,7 +49,7 @@ Latest videos (all verified settings live in [Can My GPU Run It?](https://ar5en1
 
 | Date | Episode | Headline Receipt | Video | Playable Demos |
 | --- | --- | --- | --- | --- |
-| 2026-12-23 | [qwen4-35b-eight-apps-12gb](episodes/qwen4-35b-eight-apps-12gb/README.md) | Same model, eight apps: Basalt `241 tok/s`, qwen4_fast `200`, Strata `169` tuned; four apps pass `57/57` MiniLisp | [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow) | [13 Demos (Karts, Reefs &amp; Brick Breaker)](https://ar5en1c.github.io/ai-receipts/#receipt-qwen4-35b-eight-apps-12gb) |
+| 2026-12-23 | [qwen4-35b-eight-apps-12gb](episodes/qwen4-35b-eight-apps-12gb/README.md) | Same model, eight apps: Basalt `241 tok/s`, qwen4_fast `200`, Strata `169` tuned; four apps pass `57/57` MiniLisp | [Watch](https://youtu.be/T95qu8sjOds) | [13 Demos (Karts, Reefs &amp; Brick Breaker)](https://ar5en1c.github.io/ai-receipts/#receipt-qwen4-35b-eight-apps-12gb) |
 | 2026-12-02 | [inkling2-mini-engine-race-12gb](episodes/inkling2-mini-engine-race-12gb/README.md) | Basalt + DSpark (`122.5 tok/s`) vs Strata `vram65` (`73.0 tok/s`) vs `llama.cpp` (`50.3 tok/s`) | [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow) | [7 Demos (Pagoda 3D &amp; VeloGrid Web)](docs/index.html?episode=inkling2-mini-engine-race-12gb) |
 | 2026-12-01 | [caveling-2-mini-12gb](episodes/caveling-2-mini-12gb/README.md) | 168-layer surgical graft cuts thinking tokens `41-70%`, hits `57/57` MiniLisp `50.8 min` faster | [Watch](https://youtu.be/BmXTF40eCSE) | [2 Demos (3D Kart &amp; Pagoda)](docs/index.html?episode=caveling-2-mini-12gb) |
 | 2026-12-01 | [cortheon-v2-12gb](episodes/cortheon-v2-12gb/README.md) | 2-bit `Qwen3.8-27B` jumps `26.7% -> 80.0%` on AIME 2025 Part I (`+4.62x` latency, Windows sandbox audit) | [Watch](https://youtu.be/p1F9Mg2RPeE) | Receipt Tables |

@@ -3,9 +3,9 @@
   "title": "Qwen4 35B on a 12 GB GPU: 8 Apps Tested, 2 Set Up From Zero",
   "short_title": "Qwen4 35B: 8 apps tested",
   "date": "2026-12-23",
-  "status": "staged",
-  "youtube_url": "https://www.youtube.com/@AIReceiptsShow",
-  "youtube_id": "",
+  "status": "published",
+  "youtube_url": "https://youtu.be/T95qu8sjOds",
+  "youtube_id": "T95qu8sjOds",
   "hardware": "NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB DDR5 RAM, Core i7-14700KF, Windows 11 (Linux apps in WSL2)",
   "tags": [
     "12GB VRAM",
@@ -360,6 +360,10 @@
     }
   ],
   "sources": [
+    {
+      "label": "The video",
+      "url": "https://youtu.be/T95qu8sjOds"
+    },
     {
       "label": "Basalt",
       "url": "https://github.com/jesdga95/basalt"
