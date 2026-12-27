@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Truck Ring Run</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05070d; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 10; background: rgba(5, 9, 16, 0.68); color: #e6ecf6; border: 1px solid rgba(155, 190, 255, 0.25); border-radius: 12px; padding: 9px 14px 7px; min-width: 520px; box-shadow: 0 8px 30px rgba(0,0,0,0.45); backdrop-filter: blur(6px); }
+  #stats { display: flex; justify-content: space-between; gap: 18px; font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
+  #stats span { white-space: nowrap; }
+  #keys { margin-top: 5px; font-size: 12px; line-height: 1.25; color: #b9c6dd; text-align: center; font-weight: 500; }
+  #message { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 11; background: rgba(30, 44, 28, 0.85); color: #f6ffe7; border: 1px solid rgba(170, 255, 145, 0.35); border-radius: 14px; padding: 12px 18px; font-size: 22px; font-weight: 800; text-align: center; box-shadow: 0 10px 36px rgba(0,0,0,.55); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="stats">
+    <span id="speed">0 km/h</span>
+    <span id="rings">0/12 rings</span>
+    <span id="time">00:00.0</span>
+  </div>
+  <div id="keys">W/↑ drive · S/↓ brake/reverse · A/D steer · Space handbrake · H lights · C camera · R reset</div>
+</div>
+<div id="message" class="hidden"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const wrapAngle = a => {
+    while (a > Math.PI) a -= TAU;
+    while (a < -Math.PI) a += TAU;
+    return a;
+  };
+  const approach = (v, target, delta) => Math.abs(v - target) <= delta ? target : v + Math.sign(target - v) * delta;
+  const approachRadians = (a, b, step) => Math.abs(b - a) <= step ? b : a + Math.sign(b - a) * step;
+  function formatTime(sec) {
+    sec = Math.max(0, sec);
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const t = Math.floor((sec % 1) * 10);
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + t;
+  }
+
+  let seed = 987654321;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  const size = 240;
+  const arenaRadius = 92;
+  const ramps = [
+    { x: -28, z: -18, angle: Math.PI * 0.26, len: 20, width: 7.5, rise: 5.0 },
+    { x: 33, z: -8, angle: -Math.PI * 0.18, len: 22, width: 8.0, rise: 6.0 },
+    { x: -8, z: 36, angle: Math.PI * 0.56, len: 22, width: 8.0, rise: 6.8 },
+    { x: 38, z: 38, angle: -Math.PI * 0.63, len: 17, width: 7.0, rise: 4.5 }
+  ];
+
+  function baseTerrain(x, z) {
+    return 2.25 * Math.sin(x * 0.055) * Math.cos(z * 0.047)
+      + 1.35 * Math.sin(x * 0.12 + 1.7) * Math.sin(z * 0.084 + 0.4)
+      + 0.55 * Math.sin((x + z) * 0.23)
+      + 0.28 * Math.sin(x * 0.34 + z * 0.19);
+  }
+  function rampExtra(x, z) {
+    let extra = 0;
+    for (const r of ramps) {
+      const dx = x - r.x, dz = z - r.z;
+      const lx = dx * Math.cos(r.angle) - dz * Math.sin(r.angle);
+      const lz = dx * Math.sin(r.angle) + dz * Math.cos(r.angle);
+      if (Math.abs(lz) <= r.width * 0.5 && Math.abs(lx) <= r.len * 0.5) {
+        const t = lx / r.len + 0.5;
+        extra += r.rise * t;
+      }
+    }
+    return extra;
+  }
+  function heightAt(x, z) { return baseTerrain(x, z) + rampExtra(x, z); }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060914);
+  scene.fog = new THREE.Fog(0x05070d, 42, 170);
+
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 450);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  document.body.appendChild(renderer.domElement);
+
+  const ambient = new THREE.AmbientLight(0x20304d, 0.32);
+  scene.add(ambient);
+  const hemi = new THREE.HemisphereLight(0x36547e, 0x050711, 0.72);
+  scene.add(hemi);
+
+  const moonLight = new THREE.DirectionalLight(0x9fb8ff, 0.58);
+  moonLight.position.set(-70, 105, -45);
+  moonLight.target.position.set(0, 0, 0);
+  moonLight.castShadow = true;
+  moonLight.shadow.mapSize.set(2048, 2048);
+  moonLight.shadow.camera.left = -120;
+  moonLight.shadow.camera.right = 120;
+  moonLight.shadow.camera.top = 120;
+  moonLight.shadow.camera.bottom = -120;
+  moonLight.shadow.camera.near = 1;
+  moonLight.shadow.camera.far = 260;
+  moonLight.shadow.bias = -0.00055;
+  scene.add(moonLight);
+  scene.add(moonLight.target);
+
+  const moonMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(7.2, 28, 28),
+    new THREE.MeshBasicMaterial({ color: 0xeaf2ff })
+  );
+  moonMesh.position.set(-135, 112, -95);
+  scene.add(moonMesh);
+
+  const groundGeo = new THREE.PlaneGeometry(size, size, 118, 118);
+  groundGeo.rotateX(-Math.PI / 2);
+  const groundPos = groundGeo.attributes.position;
+  for (let i = 0; i < groundPos.count; i++) {
+    const x = groundPos.getX(i);
+    const z = groundPos.getZ(i);
+    groundPos.setY(i, heightAt(x, z));
+  }
+  groundPos.needsUpdate = true;
+  groundGeo.computeVertexNormals();
+  const ground = new THREE.Mesh(
+    groundGeo,
+    new THREE.MeshStandardMaterial({ color: 0x1e3a24, roughness: 0.96, metalness: 0.0 })
+  );
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  function makeRamp(r) {
+    const group = new THREE.Group();
+    group.position.set(r.x, 0, r.z);
+    group.rotation.y = r.angle;
+    const base = baseTerrain(r.x, r.z);
+    const top = base + r.rise * 0.5;
+    const pitch = Math.atan2(r.rise, r.len);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x8a6238, roughness: 0.88, metalness: 0.05 });
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(r.len, 0.38, r.width), mat);
+    slab.rotation.z = pitch;
+    slab.position.y = top;
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    group.add(slab);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x5f4124, roughness: 0.92 });
+    for (const s of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(r.len, 0.14, 0.14), railMat);
+      rail.rotation.z = pitch;
+      rail.position.set(0, top + 0.58, s * (r.width * 0.5 - 0.08));
+      rail.castShadow = true;
+      group.add(rail);
+      for (let d = -1; d <= 1; d += 2) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.66, 0.16), railMat);
+        post.position.set(d * r.len * 0.38, top + 0.24, s * (r.width * 0.5 - 0.08));
+        post.rotation.z = pitch;
+        post.castShadow = true;
+        group.add(post);
+      }
+    }
+    scene.add(group);
+  }
+  ramps.forEach(makeRamp);
+
+  const obstacles = [];
+  const trees = new THREE.Group();
+  scene.add(trees);
+
+  function clearOfSpecial(x, z) {
+    if (Math.hypot(x, z) < 14) return false;
+    for (const r of ramps) {
+      const dx = x - r.x, dz = z - r.z;
+      const lx = dx * Math.cos(r.angle) - dz * Math.sin(r.angle);
+      const lz = dx * Math.sin(r.angle) + dz * Math.cos(r.angle);
+      if (Math.abs(lx) < r.len * 0.62 && Math.abs(lz) < r.width * 0.72) return false;
+    }
+    return true;
+  }
+
+  for (let i = 0; i < 76; i++) {
+    const a = rand() * TAU;
+    const rr = 18 + Math.sqrt(rand()) * 68;
+    const x = Math.cos(a) * rr;
+    const z = Math.sin(a) * rr;
+    if (!clearOfSpecial(x, z)) continue;
+    const y = heightAt(x, z);
+    const tree = new THREE.Group();
+    tree.position.set(x, y, z);
+    const scale = 0.82 + rand() * 0.7;
+    tree.scale.setScalar(scale);
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22, 0.31, 2.35, 9),
+      new THREE.MeshStandardMaterial({ color: 0x4a2e1e, roughness: 0.95 })
+    );
+    trunk.position.y = 1.08;
+    trunk.castShadow = true;
+    tree.add(trunk);
+    const colors = [0x16361d, 0x1d4326, 0x24502d];
+    for (let k = 0; k < 3; k++) {
+      const leaf = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.42 + k * 0.26, 1),
+        new THREE.MeshStandardMaterial({ color: colors[(i + k) % colors.length], roughness: 0.9 })
+      );
+      leaf.position.set((rand() - 0.5) * 0.45, 2.38 + k * 0.82, (rand() - 0.5) * 0.45);
+      leaf.castShadow = true;
+      tree.add(leaf);
+    }
+    trees.add(tree);
+    obstacles.push({ x, z, r: 1.05 * scale, type: 'tree' });
+  }
+
+  const rocks = new THREE.Group();
+  scene.add(rocks);
+  for (let i = 0; i < 42; i++) {
+    const a = rand() * TAU;
+    const rr = 16 + Math.sqrt(rand()) * 72;
+    const x = Math.cos(a) * rr;
+    const z = Math.sin(a) * rr;
+    if (!clearOfSpecial(x, z)) continue;
+    const y = heightAt(x, z);
+    const s = 0.65 + rand() * 1.25;
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(1.0, 0),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.08, 0.04, 0.28 + rand() * 0.12), roughness: 0.97 })
+    );
+    rock.position.set(x, y + s * 0.35, z);
+    rock.scale.set(s * (0.75 + rand() * 0.8), s * 0.72, s * (0.75 + rand() * 0.7));
+    rock.rotation.set(rand() * TAU, rand() * TAU, rand() * TAU);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    rocks.add(rock);
+    obstacles.push({ x, z, r: 1.18 * s, type: 'rock' });
+  }
+
+  const truckMaterials = {
+    body: new THREE.MeshStandardMaterial({ color: 0xd0472a, roughness: 0.58, metalness: 0.18 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x171a1f, roughness: 0.82 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x7ba7d6, roughness: 0.15, metalness: 0.0, transparent: true, opacity: 0.82 }),
+    tire: new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.94 }),
+    rim: new THREE.MeshStandardMaterial({ color: 0x8d9094, roughness: 0.45, metalness: 0.55 }),
+    light: new THREE.MeshStandardMaterial({ color: 0xffe7a0, emissive: 0xffca5c, emissiveIntensity: 0.55 })
+  };
+
+  const truck = new THREE.Group();
+  truck.rotation.order = 'YXZ';
+  scene.add(truck);
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.48, 2.55), truckMaterials.body);
+  chassis.position.y = 0.62;
+  chassis.castShadow = true;
+  truck.add(chassis);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.34, 0.96), truckMaterials.body);
+  hood.position.set(0, 0.94, 0.78);
+  hood.castShadow = true;
+  truck.add(hood);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.62, 1.08), truckMaterials.body);
+  cabin.position.set(0, 1.17, -0.38);
+  cabin.castShadow = true;
+  truck.add(cabin);
+  const windows = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.4, 0.78), truckMaterials.glass);
+  windows.position.set(0, 1.24, -0.42);
+  truck.add(windows);
+  const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.25, 0.32), truckMaterials.dark);
+  frontBumper.position.set(0, 0.48, 1.38);
+  truck.add(frontBumper);
+  const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.25, 0.30), truckMaterials.dark);
+  rearBumper.position.set(0, 0.48, -1.35);
+  truck.add(rearBumper);
+  const frontLightBar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.08), truckMaterials.light);
+  frontLightBar.position.set(-0.56, 0.83, 1.39);
+  truck.add(frontLightBar);
+  const frontLightBar2 = frontLightBar.clone();
+  frontLightBar2.position.x = 0.56;
+  truck.add(frontLightBar2);
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x8d1717, emissive: 0x6d0d0d, emissiveIntensity: 0.6 });
+  for (const s of [-1, 1]) {
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), tailMat);
+    tail.position.set(s * 0.56, 0.76, -1.37);
+    truck.add(tail);
+  }
+
+  const wheelGeo = new THREE.CylinderGeometry(0.43, 0.43, 0.36, 18);
+  const rimGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.39, 12);
+  const wheelGroups = [];
+  const frontWheelGroups = [];
+  const wheelPositions = [[-0.83, 0.84, true], [0.83, 0.84, true], [-0.83, -0.84, false], [0.83, -0.84, false]];
+  for (const [wx, wz, front] of wheelPositions) {
+    const wg = new THREE.Group();
+    wg.position.set(wx, 0.39, wz);
+    const tire = new THREE.Mesh(wheelGeo, truckMaterials.tire);
+    tire.rotation.z = Math.PI / 2;
+    tire.castShadow = true;
+    const rim = new THREE.Mesh(rimGeo, truckMaterials.rim);
+    rim.rotation.z = Math.PI / 2;
+    wg.add(tire);
+    wg.add(rim);
+    truck.add(wg);
+    wheelGroups.push(wg);
+    if (front) frontWheelGroups.push(wg);
+  }
+
+  function makeHeadlight(x) {
+    const light = new THREE.SpotLight(0xfff1c3, 2.75, 46, 0.45, 0.55, 1.35);
+    light.position.set(x, 0.88, 1.28);
+    const target = new THREE.Object3D();
+    target.position.set(x * 0.66, 0.1, 12.5);
+    truck.add(target);
+    light.target = target;
+    truck.add(light);
+    return light;
+  }
+  const spot1 = makeHeadlight(-0.56);
+  const spot2 = makeHeadlight(0.56);
+
+  const ringRadius = 12;
+  const ringMeshes = [];
+  const ringGeo = new THREE.TorusGeometry(1.72, 0.13, 14, 42);
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x211f06, emissive: 0xffd84d, emissiveIntensity: 1.85, roughness: 0.35, metalness: 0.05 });
+  for (let i = 0; i < ringRadius; i++) {
+    const a = i * 2.399963 + 0.35;
+    const radius = 24 + ((i * 11) % 5) * 11;
+    const x = Math.cos(a) * radius;
+    const z = Math.sin(a) * radius;
+    const y = heightAt(x, z) + 2.35;
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.set(x, y, z);
+    const radial = new THREE.Vector3(x, 0, z).normalize();
+    ring.rotation.y = Math.atan2(radial.x, radial.z);
+    ring.userData = { collected: false, baseY: y, phase: rand() * TAU };
+    scene.add(ring);
+    ringMeshes.push(ring);
+  }
+
+  const clusters = [];
+  const items = [];
+  const crateMat = new THREE.MeshStandardMaterial({ color: 0x9c6a38, roughness: 0.84 });
+  const barrelMats = [
+    new THREE.MeshStandardMaterial({ color: 0xb94735, roughness: 0.68 }),
+    new THREE.MeshStandardMaterial({ color: 0x2f74a7, roughness: 0.68 }),
+    new THREE.MeshStandardMaterial({ color: 0xd1a63b, roughness: 0.72 })
+  ];
+  for (let c = 0; c < 12; c++) {
+    const a = 0.72 + c * 2.19;
+    const r = 23 + ((c * 13) % 6) * 9;
+    let x = Math.cos(a) * r;
+    let z = Math.sin(a) * r;
+    if (Math.hypot(x, z) < 13) { x += 18; z += 6; }
+    const cluster = { x, z, items: [] };
+    clusters.push(cluster);
+    const count = 3;
+    for (let k = 0; k < count; k++) {
+      const isCrate = rand() < 0.58;
+      const size = isCrate ? 0.92 : 0.82;
+      const mat = isCrate ? crateMat : barrelMats[Math.floor(rand() * barrelMats.length)];
+      const mesh = isCrate
+        ? new THREE.Mesh(new THREE.BoxGeometry(size, size, size), mat)
+        : new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.92, 14), mat);
+      const gy = heightAt(x, z);
+      const half = size * 0.5;
+      const i = items.length;
+      items.push({
+        mesh, x, z, y: gy + half + k * (size + 0.09),
+        restY: gy + half + k * (size + 0.09),
+        vx: 0, vy: 0, vz: 0,
+        av: new THREE.Vector3(0, 0, 0),
+        radius: isCrate ? 0.58 : 0.52,
+        isCrate, cluster,
+        resting: true, lastHit: -10
+      });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.position.set(x, items[i].y, z);
+      mesh.rotation.y = rand() * TAU;
+      scene.add(mesh);
+      cluster.items.push(items[i]);
+      items[i].mesh.userData.itemRef = items[i];
+    }
+  }
+
+  const state = {
+    x: 0, z: 0, y: heightAt(0, 0), heading: 0, speed: 0,
+    steer: 0, pitch: 0, roll: 0,
+    ringsCollected: 0, started: false, startedAt: 0, finished: false, finishTime: 0,
+    cameraMode: 0, lights: true, shake: 0
+  };
+
+  let demo = window.location.hash.toLowerCase().endsWith('#demo');
+  let demoReverse = 0;
+  let demoStuck = 0;
+
+  const keys = {};
+  const speedEl = document.getElementById('speed');
+  const ringsEl = document.getElementById('rings');
+  const timeEl = document.getElementById('time');
+  const messageEl = document.getElementById('message');
+
+  function nowSec() { return performance.now() / 1000; }
+  function markMove() {
+    if (!state.started) {
+      state.started = true;
+      state.startedAt = performance.now();
+    }
+  }
+  function currentElapsed() {
+    if (!state.started) return 0;
+    if (state.finished) return state.finishTime;
+    return (performance.now() - state.startedAt) / 1000;
+  }
+
+  function toggleLights() {
+    state.lights = !state.lights;
+    spot1.intensity = state.lights ? 2.75 : 0;
+    spot2.intensity = state.lights ? 2.75 : 0;
+  }
+  function cycleCamera() {
+    state.cameraMode = (state.cameraMode + 1) % 3;
+  }
+  function resetTruck() {
+    state.speed = 0;
+    state.steer = 0;
+    state.pitch = 0;
+    state.roll = 0;
+    state.y = heightAt(state.x, state.z);
+    state.shake = 0.18;
+  }
+  window.__game = function () {
+    return {
+      x: state.x, z: state.z, heading: state.heading, speed: state.speed,
+      rings: state.ringsCollected, time: currentElapsed(),
+      camera: state.cameraMode, lights: state.lights
+    };
+  };
+
+  const manualMoveKeys = new Set(['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight']);
+  window.addEventListener('keydown', e => {
+    const code = e.code;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) e.preventDefault();
+    if (code === 'KeyH' && !e.repeat) { toggleLights(); return; }
+    if (code === 'KeyC' && !e.repeat) { cycleCamera(); return; }
+    if (code === 'KeyR' && !e.repeat) { resetTruck(); return; }
+    keys[code] = true;
+    if (manualMoveKeys.has(code)) {
+      demo = false;
+      markMove();
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  window.addEventListener('blur', () => {
+    for (const k in keys) keys[k] = false;
+  });
+
+  function manualInput() {
+    return {
+      throttle: !!(keys.KeyW || keys.ArrowUp),
+      back: !!(keys.KeyS || keys.ArrowDown),
+      steer: (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0),
+      handbrake: !!keys.Space
+    };
+  }
+
+  function targetRing() {
+    let best = null, bestD = Infinity;
+    for (const r of ringMeshes) {
+      if (r.userData.collected) continue;
+      const dx = r.position.x - state.x;
+      const dz = r.position.z - state.z;
+      const d = dx * dx + dz * dz;
+      if (d < bestD) { bestD = d; best = r; }
+    }
+    return best;
+  }
+  function demoInput(dt) {
+    const ring = targetRing();
+    if (demoReverse > 0) {
+      demoReverse -= dt;
+      return { throttle: false, back: true, steer: 0.25, handbrake: false };
+    }
+    if (!ring) return { throttle: false, back: false, steer: 0, handbrake: false };
+    const dx = ring.position.x - state.x;
+    const dz = ring.position.z - state.z;
+    const dist = Math.hypot(dx, dz);
+    const desired = Math.atan2(dx, dz);
+    const diff = wrapAngle(desired - state.heading);
+    const steer = clamp(diff * 1.85, -1, 1);
+    let throttle = Math.abs(diff) < 1.25 ? 1 : 0.35;
+    if (dist < 4.2) throttle = 0.35;
+    if (effSpeedLow(Math.abs(state.speed)) && !ring.userData.collected) demoStuck += dt;
+    else demoStuck = 0;
+    if (demoStuck > 1.25) {
+      demoReverse = 0.75;
+      demoStuck = 0;
+    }
+    return { throttle: throttle > 0, back: false, steer, handbrake: false };
+  }
+  function effSpeedLow(v) { return v < 0.45; }
+
+  function triggerCluster(cluster, impulseForward) {
+    const shot = nowSec();
+    for (const item of cluster.items) {
+      if (shot - item.lastHit < 0.22) continue;
+      item.lastHit = shot;
+      const nx = item.x - state.x, nz = item.z - state.z;
+      const d = Math.hypot(nx, nz) || 1;
+      const fx = impulseForward.x * (0.9 + rand() * 0.35) + (nx / d) * 1.35;
+      const fz = impulseForward.z * (0.9 + rand() * 0.35) + (nz / d) * 1.35;
+      item.vx = fx * Math.max(3.2, Math.abs(state.speed) * 0.78) + (rand() - 0.5) * 2.5;
+      item.vz = fz * Math.max(3.2, Math.abs(state.speed) * 0.78) + (rand() - 0.5) * 2.5;
+      item.vy = 4.2 + Math.abs(state.speed) * 0.32 + rand() * 3.2;
+      item.av.set((rand() - 0.5) * 12, (rand() - 0.5) * 10, (rand() - 0.5) * 12);
+      item.resting = false;
+      item.mesh.visible = true;
+    }
+    state.speed *= 0.52;
+    state.shake = Math.max(state.shake, 0.38);
+  }
+
+  function updateItems(dt) {
+    for (const item of items) {
+      if (item.resting) continue;
+      item.vy -= 9.8 * dt;
+      item.x += item.vx * dt;
+      item.y += item.vy * dt;
+      item.z += item.vz * dt;
+      item.restY += 0; // no accidental re-rest if it moved
+      item.mesh.rotation.x += item.av.x * dt;
+      item.mesh.rotation.y += item.av.y * dt;
+      item.mesh.rotation.z += item.av.z * dt;
+      const gy = heightAt(item.x, item.z);
+      const minY = gy + (item.isCrate ? 0.46 : 0.46);
+      if (item.y <= minY) {
+        item.y = minY;
+        item.vy = Math.abs(item.vy) > 1.2 ? -item.vy * 0.34 : 0;
+        item.vx *= 0.62;
+        item.vz *= 0.62;
+        item.av.multiplyScalar(0.5);
+        if (Math.abs(item.vy) < 1.2 && Math.abs(item.vx) < 0.7 && Math.abs(item.vz) < 0.7) {
+          item.resting = true;
+          item.vy = 0;
+          item.vx = 0;
+          item.vz = 0;
+          item.mesh.rotation.x = Math.round(item.mesh.rotation.x * 2) / 2 * 0.06;
+          item.mesh.rotation.z = Math.round(item.mesh.rotation.z * 2) / 2 * 0.06;
+        }
+      }
+      item.mesh.position.set(item.x, item.y, item.z);
+    }
+  }
+
+  const clock = new THREE.Clock();
+  const camForward = new THREE.Vector3();
+  const camRight = new THREE.Vector3();
+  const targetV = new THREE.Vector3();
+  const desiredV = new THREE.Vector3();
+
+  function updateCamera(dt) {
+    const time = performance.now() * 0.001;
+    camForward.set(Math.sin(state.heading), 0, Math.cos(state.heading));
+    camRight.set(camForward.z, 0, -camForward.x);
+    state.shake = Math.max(0, state.shake - dt * 1.8);
+    const sh = state.shake;
+    let lookTarget;
+    if (state.cameraMode === 0) {
+      desiredV.set(state.x, state.y, state.z)
+        .addScaledVector(camForward, -7.75)
+        .addScaledVector(camRight, 0.18)
+        .add(new THREE.Vector3(0, 3.05, 0));
+      const aim = targetV.set(state.x, state.y, state.z)
+        .addScaledVector(camForward, 6.6)
+        .add(new THREE.Vector3(0, 1.55, 0));
+      lookTarget = aim;
+      camera.position.lerp(desiredV, 1 - Math.exp(-6.3 * dt));
+    } else if (state.cameraMode === 1) {
+      desiredV.set(state.x, state.y, state.z)
+        .addScaledVector(camForward, 0.12)
+        .addScaledVector(camRight, 0.0)
+        .add(new THREE.Vector3(0, 1.32, 0));
+      const aim = targetV.set(state.x, state.y, state.z)
+        .addScaledVector(camForward, 13.5)
+        .add(new THREE.Vector3(0, 1.18, 0));
+      lookTarget = aim;
+      camera.position.lerp(desiredV, 1 - Math.exp(-11 * dt));
+    } else {
+      desiredV.set(state.x, state.y + 47, state.z + 0.9);
+      const aim = targetV.set(state.x, state.y, state.z);
+      lookTarget = aim;
+      camera.position.lerp(desiredV, 1 - Math.exp(-8 * dt));
+    }
+    const shakeX = (Math.random() - 0.5) * sh;
+    const shakeY = (Math.random() - 0.5) * sh;
+    camera.position.x += shakeX;
+    camera.position.y += shakeY;
+    camera.up.set(0, 1, 0);
+    camera.lookAt(lookTarget.x + shakeX * 0.5, lookTarget.y + shakeY * 0.5, lookTarget.z);
+    if (state.shake > 0.001) {
+      camera.fov = 62 + Math.sin(time * 28) * 2.2 * state.shake;
+      camera.updateProjectionMatrix();
+    } else {
+      camera.fov = 62;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  function update(dt) {
+    markMove();
+    const input = demo ? demoInput(dt) : manualInput();
+    const steerInput = clamp(input.steer, -1, 1);
+    const steerTarget = steerInput * 0.56;
+    state.steer = approachRadians(state.steer, steerTarget, (input.steer ? 3.8 : 4.6) * dt);
+
+    const forward = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
+    const aheadH = heightAt(state.x + forward.x * 1.35, state.z + forward.z * 1.35);
+    const behindH = heightAt(state.x - forward.x * 1.35, state.z - forward.z * 1.35);
+    const grade = (aheadH - behindH) / 2.7;
+
+    let accel = 0;
+    if (input.throttle) accel += 7.6;
+    if (input.back) {
+      if (state.speed > 0.35) accel -= 12.5;
+      else accel -= 4.9;
+    }
+    accel -= 7.8 * grade;
+    accel -= Math.sign(state.speed) * Math.abs(state.speed) * 0.34;
+
+    if (input.handbrake) {
+      state.speed = approach(state.speed, 0, 13.0 * dt);
+    } else {
+      state.speed += accel * dt;
+    }
+    state.speed = clamp(state.speed, -5.8, 16.8);
+    if (Math.abs(state.speed) < 0.045 && !input.throttle && !input.back) state.speed = 0;
+
+    state.heading += (state.speed / 2.05) * Math.tan(state.steer) * dt;
+    state.x += Math.sin(state.heading) * state.speed * dt;
+    state.z += Math.cos(state.heading) * state.speed * dt;
+
+    const r = Math.hypot(state.x, state.z);
+    if (r > arenaRadius) {
+      const s = arenaRadius / r;
+      state.x *= s;
+      state.z *= s;
+      state.speed *= 0.45;
+    }
+
+    for (const o of obstacles) {
+      const dx = state.x - o.x, dz = state.z - o.z;
+      const rr = o.r + 1.18;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < rr * rr) {
+        const d = Math.sqrt(d2) || 0.001;
+        const nx = dx / d, nz = dz / d;
+        state.x = o.x + nx * rr;
+        state.z = o.z + nz * rr;
+        if (Math.abs(state.speed) > 2) state.shake = Math.max(state.shake, Math.min(0.25, Math.abs(state.speed) * 0.025));
+        state.speed = 0;
+      }
+    }
+
+    const hitForward = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
+    for (const cluster of clusters) {
+      let hit = false;
+      for (const item of cluster.items) {
+        const dx = item.x - state.x, dz = item.z - state.z;
+        if (dx * dx + dz * dz < 2.05 * 2.05) { hit = true; break; }
+      }
+      if (hit) triggerCluster(cluster, hitForward);
+    }
+
+    updateItems(dt);
+
+    const targetY = heightAt(state.x, state.z);
+    state.y = lerp(state.y, targetY, Math.min(1, dt * 12));
+
+    const right = new THREE.Vector3(Math.cos(state.heading), 0, -Math.sin(state.heading));
+    const f = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
+    const frontH = heightAt(state.x + f.x * 1.25, state.z + f.z * 1.25);
+    const backH = heightAt(state.x - f.x * 1.25, state.z - f.z * 1.25);
+    const rightH = heightAt(state.x + right.x * 0.9, state.z + right.z * 0.9);
+    const leftH = heightAt(state.x - right.x * 0.9, state.z - right.z * 0.9);
+    const pitchTarget = -Math.atan2(frontH - backH, 2.5);
+    const rollTarget = Math.atan2(rightH - leftH, 1.8);
+    state.pitch = lerp(state.pitch, clamp(pitchTarget, -0.7, 0.7), Math.min(1, dt * 8.5));
+    state.roll = lerp(state.roll, clamp(rollTarget, -0.75, 0.75), Math.min(1, dt * 8.0));
+
+    for (const ring of ringMeshes) {
+      const ud = ring.userData;
+      if (ud.collected) continue;
+      const dx = ring.position.x - state.x;
+      const dz = ring.position.z - state.z;
+      if (dx * dx + dz * dz < 2.45 * 2.45) {
+        ud.collected = true;
+        ring.visible = false;
+        state.ringsCollected++;
+        if (state.ringsCollected >= ringRadius && !state.finished) {
+          state.finished = true;
+          state.finishTime = currentElapsed();
+          messageEl.textContent = `All 12 rings collected! Time: ${formatTime(state.finishTime)}`;
+          messageEl.classList.remove('hidden');
+        }
+      } else {
+        const phase = ud.phase;
+        ring.position.y = ud.baseY + Math.sin(performance.now() * 0.0018 + phase) * 0.32;
+        ring.rotation.y += dt * 0.72;
+      }
+    }
+
+    truck.position.set(state.x, state.y, state.z);
+    truck.rotation.y = state.heading;
+    truck.rotation.x = state.pitch;
+    truck.rotation.z = state.roll;
+    for (const wg of frontWheelGroups) wg.rotation.y = state.steer;
+
+    updateCamera(dt);
+
+    // Demo stays alive; rear-wheel spin is enough with steering.
+    for (const wg of wheelGroups) wg.rotation.x += state.speed * dt * 0.9;
+  }
+
+  function hud() {
+    const elapsed = currentElapsed();
+    speedEl.textContent = Math.round(Math.abs(state.speed) * 3.6) + ' km/h';
+    ringsEl.textContent = `${state.ringsCollected}/12 rings`;
+    timeEl.textContent = formatTime(elapsed);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if (dt > 0) {
+      update(dt);
+      hud();
+    }
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  resetTruck();
+  window.__game();
+  animate();
+})();
+</script>
+</body>
+</html>

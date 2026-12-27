@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Trail — Off-Road</title>
+<style>
+  html, body { margin:0; padding:0; overflow:hidden; background:#05070f; font-family:monospace; height:100%; }
+  canvas { display:block; }
+  #hud {
+    position:fixed; top:10px; left:10px; z-index:10;
+    color:#dfeee6; background:rgba(8,12,20,.62); border:1px solid rgba(90,220,180,.25);
+    padding:8px 12px; border-radius:8px; font-size:15px; letter-spacing:.5px;
+    text-shadow:0 1px 2px #000; line-height:1.5; user-select:none; pointer-events:none;
+  }
+  #hud .dim { color:#8fa9a2; }
+  #keys {
+    position:fixed; bottom:12px; left:50%; transform:translateX(-50%); z-index:10;
+    color:#c9d6cf; background:rgba(8,12,20,.62); border:1px solid rgba(90,220,180,.22);
+    padding:6px 14px; border-radius:8px; font-size:12px; user-select:none; pointer-events:none; white-space:nowrap;
+  }
+  #msg {
+    position:fixed; top:22%; left:50%; transform:translate(-50%,-50%); z-index:11;
+    color:#ffe9a8; background:rgba(10,10,18,.78); border:2px solid rgba(255,230,150,.55);
+    padding:18px 30px; border-radius:12px; font-size:26px; letter-spacing:1px;
+    text-shadow:0 0 12px rgba(255,210,110,.6); display:none; text-align:center; pointer-events:none; white-space:nowrap;
+  }
+  #msg.show { display:block; }
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:5;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,5,.55) 100%); }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<div id="hud"></div>
+<div id="keys">W/↑ drive · S/↓ brake/reverse · A,D steer · Space handbrake · H lights · C camera · R reset</div>
+<div id="msg"></div>
+<div id="vignette"></div>
+<script>
+(function(){
+'use strict';
+
+// ---------- helpers ----------
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const rng = mulberry32(1337);
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function wrapAngle(a){ while(a>Math.PI) a-=2*Math.PI; while(a<-Math.PI) a+=2*Math.PI; return a; }
+function smoothstep(a,b,x){ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }
+function fmt(t){ const m=Math.floor(t/60); const s=t-m*60; return m+':'+s.toFixed(1).padStart(4,'0'); }
+
+// ---------- ramps (part of the analytic terrain) ----------
+const ramps = [
+  { x: 28,  z: 10,  yaw: 0.5,  len: 16, w: 6, rise: 3.2 },
+  { x:-72,  z:-32,  yaw: 2.2,  len: 14, w: 6, rise: 3.0 },
+  { x: 64,  z:-58,  yaw:-0.9,  len: 17, w: 6, rise: 3.5 },
+  { x:-34,  z: 82,  yaw: 3.6,  len: 13, w: 6, rise: 2.8 }
+];
+function rampBump(x,z){
+  let total = 0;
+  for (let i=0;i<ramps.length;i++){
+    const r = ramps[i];
+    const dx = x - r.x, dz = z - r.z;
+    const sinY = Math.sin(r.yaw), cosY = Math.cos(r.yaw);
+    const lz = dx*sinY + dz*cosY;
+    const lx = dx*cosY - dz*sinY;
+    if (Math.abs(lx) < r.w/2 && lz > -r.len/2 && lz < r.len/2){
+      const u = (lz + r.len/2) / r.len;
+      total += r.rise * Math.sin(Math.PI * u);
+    }
+  }
+  return total;
+}
+function terrainHeight(x, z){
+  const d = Math.hypot(x, z);
+  const flat = smoothstep(10, 45, d);
+  let h = 3.6*Math.sin(x*0.045+1.3)*Math.cos(z*0.05+0.4)
+        + 2.4*Math.sin(x*0.09+0.2)*Math.sin(z*0.075+1.1)
+        + 1.3*Math.sin(x*0.17+2.0)*Math.cos(z*0.14+0.8);
+  h *= 0.25 + 0.75*flat;
+  if (d > 150) h += (d-150)*0.05;
+  return h + rampBump(x, z);
+}
+
+// ---------- three basics ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070f);
+scene.fog = new THREE.FogExp2(0x05070f, 0.0038);
+
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.1, 900);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0x2a3450, 0x05070c, 0.65);
+scene.add(hemi);
+const moonLight = new THREE.DirectionalLight(0x9db4ff, 0.5);
+moonLight.position.set(-70, 110, -50);
+scene.add(moonLight);
+scene.add(new THREE.AmbientLight(0x141a28, 0.5));
+
+const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(13, 20, 20), new THREE.MeshBasicMaterial({ color:0xe8eeff, fog:false }));
+moonMesh.position.set(-230, 190, -150);
+scene.add(moonMesh);
+const halo = new THREE.Mesh(new THREE.SphereGeometry(22, 20, 20), new THREE.MeshBasicMaterial({ color:0x9db4ff, transparent:true, opacity:0.12, fog:false }));
+halo.position.copy(moonMesh.position);
+scene.add(halo);
+
+(function(){
+  const N = 420; const pos = new Float32Array(N*3);
+  for (let i=0;i<N;i++){
+    const theta = rng()*Math.PI*2, phi = Math.acos(rng()*0.85);
+    const r = 420;
+    pos[i*3]   = Math.sin(phi)*Math.cos(theta)*r;
+    pos[i*3+1] = Math.cos(phi)*r*0.9 + 40;
+    pos[i*3+2] = Math.sin(phi)*Math.sin(theta)*r;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({ color:0xcfd8ff, size:1.6, sizeAttenuation:false, transparent:true, opacity:0.9, fog:false });
+  scene.add(new THREE.Points(g, m));
+})();
+
+// ---------- terrain ----------
+const TERRAIN_SIZE = 520, SEG = 150;
+const tGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, SEG, SEG);
+tGeo.rotateX(-Math.PI/2);
+(function(){
+  const pos = tGeo.attributes.position;
+  const colors = new Float32Array(pos.count*3);
+  const c = new THREE.Color();
+  for (let i=0;i<pos.count;i++){
+    const x = pos.getX(i), z = pos.getZ(i);
+    const y = terrainHeight(x, z);
+    pos.setY(i, y);
+    const hN = clamp((y+6)/16, 0, 1);
+    const jitter = Math.sin(x*12.9 + z*7.7)*0.02;
+    c.setHSL(0.33 - hN*0.05, 0.30, 0.085 + hN*0.09 + jitter);
+    colors[i*3] = c.r; colors[i*3+1] = c.g; colors[i*3+2] = c.b;
+  }
+  tGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  tGeo.computeVertexNormals();
+})();
+const terrain = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ vertexColors:true, roughness:1, metalness:0 }));
+scene.add(terrain);
+
+// ---------- ramps ----------
+(function(){
+  const wood = new THREE.MeshStandardMaterial({ color:0x6b4a2a, roughness:0.85, metalness:0.05 });
+  const woodDark = new THREE.MeshStandardMaterial({ color:0x3f2d18, roughness:0.9 });
+  ramps.forEach(function(r){
+    const a = Math.atan2(r.rise, r.len);
+    const h = terrainHeight(r.x, r.z);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.4, r.len), wood);
+    mesh.position.set(r.x, h + r.rise/2 + 0.1, r.z);
+    mesh.rotation.y = r.yaw;
+    mesh.rotation.x = -a;
+    scene.add(mesh);
+    for (let i=-1;i<=1;i++){
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.18, 0.5), woodDark);
+      const lx = Math.cos(r.yaw)*i*3.8, lz = -Math.sin(r.yaw)*i*3.8;
+      beam.position.set(r.x + lx, h + r.rise/2 + 0.12, r.z + lz);
+      beam.rotation.y = r.yaw;
+      beam.rotation.x = -a;
+      scene.add(beam);
+    }
+  });
+})();
+
+// ---------- obstacles / props ----------
+const obstacles = [];
+const trees = new THREE.Group(); scene.add(trees);
+const rockGeo = new THREE.DodecahedronGeometry(1.2, 0);
+const rockMat = new THREE.MeshStandardMaterial({ color:0x3a3f47, roughness:0.95 });
+const trunkGeo = new THREE.CylinderGeometry(0.32, 0.5, 1.6, 6);
+const trunkMat = new THREE.MeshStandardMaterial({ color:0x3a2a1c, roughness:1 });
+const leafMat = new THREE.MeshStandardMaterial({ color:0x122416, roughness:0.95 });
+
+function addTree(x, z, s){
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(trunkGeo, trunkMat); trunk.position.y = 0.8; g.add(trunk);
+  const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.0, 3.4, 7), leafMat); c1.position.y = 2.9; g.add(c1);
+  const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.6, 7), leafMat); c2.position.y = 4.6; g.add(c2);
+  g.position.set(x, terrainHeight(x,z), z);
+  g.scale.setScalar(s);
+  g.rotation.y = rng()*Math.PI*2;
+  trees.add(g);
+  obstacles.push({ x:x, z:z, r:1.7*s });
+}
+function addRock(x, z){
+  const s = 0.7 + rng()*1.2;
+  const m = new THREE.Mesh(rockGeo, rockMat);
+  m.position.set(x, terrainHeight(x,z) + s*0.35, z);
+  m.scale.set(s, s*0.8, s);
+  m.rotation.set(rng()*3, rng()*3, rng()*3);
+  scene.add(m);
+  obstacles.push({ x:x, z:z, r:1.05*s });
+}
+for (let i=0;i<26;i++){
+  const a = i/26*Math.PI*2 + 0.12;
+  addTree(Math.sin(a)*225, Math.cos(a)*225, 1.2 + rng()*0.7);
+}
+for (let i=0;i<52;i++){
+  const a = rng()*Math.PI*2, r = 28 + rng()*175;
+  const x = Math.sin(a)*r, z = Math.cos(a)*r;
+  if (Math.hypot(x,z) < 20) continue;
+  addTree(x, z, 0.75 + rng()*0.85);
+}
+for (let i=0;i<38;i++){
+  const a = rng()*Math.PI*2, r = 24 + rng()*170;
+  addRock(Math.sin(a)*r, Math.cos(a)*r);
+}
+
+// ---------- crates & barrels ----------
+const debris = [];
+const crateMat = new THREE.MeshStandardMaterial({ color:0x7a5230, roughness:0.9 });
+const barrelMat = new THREE.MeshStandardMaterial({ color:0x6d2a1c, roughness:0.6, metalness:0.3 });
+const barrelBand = new THREE.MeshStandardMaterial({ color:0x2c2f36, roughness:0.4, metalness:0.5 });
+function addDebrisItem(x, z, yBase, i){
+  const isBarrel = rng() < 0.4;
+  const size = isBarrel ? 1.5 : 1.35 + rng()*0.35;
+  const mesh = isBarrel ? new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 1.5, 12), barrelMat)
+                        : new THREE.Mesh(new THREE.BoxGeometry(size, size, size), crateMat);
+  const half = isBarrel ? 0.75 : size/2;
+  const px = x + (rng()-0.5)*0.35, pz = z + (rng()-0.5)*0.35;
+  mesh.position.set(px, yBase + half + i*half*2, pz);
+  mesh.rotation.y = rng()*Math.PI*2;
+  scene.add(mesh);
+  if (isBarrel){
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.22, 12), barrelBand);
+    mesh.add(band);
+  }
+  debris.push({ mesh:mesh, half:half, dynamic:false, vel:new THREE.Vector3(), avel:new THREE.Vector3() });
+}
+for (let s=0;s<9;s++){
+  const a = rng()*Math.PI*2, r = 22 + rng()*85;
+  const sx = Math.sin(a)*r, sz = Math.cos(a)*r;
+  const gy = terrainHeight(sx, sz);
+  const n = 2 + Math.floor(rng()*3);
+  for (let i=0;i<n;i++) addDebrisItem(sx, sz, gy, i);
+}
+
+// ---------- rings ----------
+const rings = [];
+const ringGeo = new THREE.TorusGeometry(3.2, 0.32, 10, 36);
+for (let i=0;i<12;i++){
+  const a = i/12*Math.PI*2 + (rng()-0.5)*0.5;
+  const r = 28 + rng()*70;
+  const x = Math.sin(a)*r, z = Math.cos(a)*r;
+  const mesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color:0x2ef2c8, fog:false }));
+  const y = terrainHeight(x,z) + 2.8;
+  mesh.position.set(x, y, z);
+  scene.add(mesh);
+  rings.push({ mesh:mesh, x:x, z:z, yBase:y, taken:false, phase:rng()*Math.PI*2 });
+}
+let ringsCollected = 0;
+
+// ---------- truck ----------
+const truckGroup = new THREE.Group(); scene.add(truckGroup);
+const bodyMat = new THREE.MeshStandardMaterial({ color:0xb3541e, roughness:0.55, metalness:0.25 });
+const cabMat  = new THREE.MeshStandardMaterial({ color:0x8c421a, roughness:0.6, metalness:0.25 });
+const darkMat = new THREE.MeshStandardMaterial({ color:0x15181f, roughness:0.8 });
+const glassMat = new THREE.MeshStandardMaterial({ color:0x16202c, roughness:0.2, metalness:0.6 });
+const tireMat = new THREE.MeshStandardMaterial({ color:0x0e1013, roughness:0.95 });
+const hubMat  = new THREE.MeshStandardMaterial({ color:0x6b7078, roughness:0.4, metalness:0.6 });
+
+function buildTruck(){
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.72, 3.6), bodyMat); body.position.set(0, 1.02, 0); truckGroup.add(body);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.42, 1.05), bodyMat); hood.position.set(0, 1.35, 1.28); truckGroup.add(hood);
+  const cab  = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.85, 1.45), cabMat); cab.position.set(0, 1.78, -0.35); truckGroup.add(cab);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.5, 0.12), glassMat); glass.position.set(0, 1.85, 0.42); truckGroup.add(glass);
+  const bed  = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.4, 1.0), darkMat); bed.position.set(0, 1.5, -1.35); truckGroup.add(bed);
+  const roll = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.12), darkMat); roll.position.set(0, 2.45, -0.3); truckGroup.add(roll);
+
+  const headlightMat = new THREE.MeshBasicMaterial({ color:0xffe9b0 });
+  const hl0 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.1), headlightMat); hl0.position.set(-0.7, 1.1, 1.83); truckGroup.add(hl0);
+  const hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.1), headlightMat); hl1.position.set(0.7, 1.1, 1.83); truckGroup.add(hl1);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.18, 0.08), new THREE.MeshBasicMaterial({ color:0xff3b30 })); tl.position.set(-0.7, 1.1, -1.83); truckGroup.add(tl);
+  const tl2 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.18, 0.08), new THREE.MeshBasicMaterial({ color:0xff3b30 })); tl2.position.set(0.7, 1.1, -1.83); truckGroup.add(tl2);
+
+  const wheels = [];
+  const wheelPositions = [[-1.2, 1.25], [1.2, 1.25], [-1.2, -1.25], [1.2, -1.25]];
+  wheelPositions.forEach(function(p, idx){
+    const steerG = new THREE.Group(); steerG.position.set(p[0], 0.62, p[1]);
+    const spinG = new THREE.Group(); steerG.add(spinG);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.5, 14), tireMat);
+    tire.rotation.z = Math.PI/2; spinG.add(tire);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.54, 8), hubMat);
+    hub.rotation.z = Math.PI/2; spinG.add(hub);
+    truckGroup.add(steerG);
+    wheels.push({ steer:steerG, spin:spinG, front: idx<2 });
+  });
+  return { wheels:wheels, headlightMat:headlightMat };
+}
+const truckParts = buildTruck();
+
+const spotL = new THREE.SpotLight(0xffe2a8, 3.0, 70, 0.48, 0.5, 1.0);
+spotL.position.set(-0.7, 1.1, 1.75);
+truckGroup.add(spotL);
+const spotLTarget = new THREE.Object3D(); spotLTarget.position.set(-1.4, 0.2, 18);
+truckGroup.add(spotLTarget); spotL.target = spotLTarget;
+const spotR = new THREE.SpotLight(0xffe2a8, 3.0, 70, 0.48, 0.5, 1.0);
+spotR.position.set(0.7, 1.1, 1.75);
+truckGroup.add(spotR);
+const spotRTarget = new THREE.Object3D(); spotRTarget.position.set(1.4, 0.2, 18);
+truckGroup.add(spotRTarget); spotR.target = spotRTarget;
+
+// ---------- game state ----------
+const isDemo = /demo/.test(location.hash);
+const truck = { x:0, z:0, y:0, heading:0, speed:0 };
+let camIndex = 0;
+let lightsOn = true;
+let timeStarted = false;
+let time = 0, finalTime = 0, allDone = false;
+let shake = 0;
+let pitch = 0, roll = 0;
+let spinAngle = 0;
+let stuckTimer = 0, reverseMode = 0;
+const keys = {};
+
+// ---------- HUD ----------
+const hudEl = document.getElementById('hud');
+const msgEl = document.getElementById('msg');
+function updateHUD(){
+  hudEl.innerHTML = '<span class="dim">SPEED</span> ' + Math.round(Math.abs(truck.speed)*3.6) + ' km/h<br>' +
+    '<span class="dim">RINGS</span> ' + ringsCollected + '/12' +
+    ' &nbsp; <span class="dim">TIME</span> ' + fmt(allDone ? finalTime : time);
+}
+function showMessage(){
+  msgEl.textContent = '★ All 12 rings collected! Time: ' + fmt(finalTime) + ' ★';
+  msgEl.classList.add('show');
+}
+
+// ---------- input ----------
+addEventListener('keydown', function(e){
+  const k = e.code;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(k) >= 0) e.preventDefault();
+  if (!e.repeat){
+    if (k === 'KeyH') toggleLights();
+    if (k === 'KeyC') camIndex = (camIndex+1)%3;
+    if (k === 'KeyR') resetTruck();
+  }
+  keys[k] = true;
+});
+addEventListener('keyup', function(e){ keys[e.code] = false; });
+addEventListener('blur', function(){ for (const k in keys) keys[k] = false; });
+function toggleLights(){
+  lightsOn = !lightsOn;
+  spotL.intensity = lightsOn ? 3.0 : 0;
+  spotR.intensity = lightsOn ? 3.0 : 0;
+  truckParts.headlightMat.color.setHex(lightsOn ? 0xffe9b0 : 0x2a2c33);
+}
+function resetTruck(){
+  truck.x = 0; truck.z = 0; truck.heading = 0; truck.speed = 0;
+  truck.y = terrainHeight(0,0);
+}
+
+// ---------- physics ----------
+function sampleWheelGround(){
+  const fx = Math.sin(truck.heading), fz = Math.cos(truck.heading);
+  const rx = Math.cos(truck.heading), rz = -Math.sin(truck.heading);
+  const hF = terrainHeight(truck.x + fx*1.25, truck.z + fz*1.25);
+  const hB = terrainHeight(truck.x - fx*1.25, truck.z - fz*1.25);
+  const hL = terrainHeight(truck.x + rx*1.2,  truck.z + rz*1.2);
+  const hR = terrainHeight(truck.x - rx*1.2,  truck.z - rz*1.2);
+  return { hF:hF, hB:hB, hL:hL, hR:hR };
+}
+
+function update(dt, now){
+  let throttle = 0, steer = 0, handbrake = false;
+  if (isDemo && !allDone){
+    let best = null, bd = 1e9;
+    for (let i=0;i<rings.length;i++){
+      const r = rings[i];
+      if (r.taken) continue;
+      const d = Math.hypot(r.x - truck.x, r.z - truck.z);
+      if (d < bd){ bd = d; best = r; }
+    }
+    if (best){
+      const dx = best.x - truck.x, dz = best.z - truck.z;
+      const dist = Math.hypot(dx, dz);
+      const desired = Math.atan2(dx, dz);
+      const diff = wrapAngle(desired - truck.heading);
+      steer = clamp(diff * 1.8, -1, 1);
+      throttle = dist < 9 ? 0.45 : 1.0;
+      if (reverseMode > 0){
+        throttle = -0.7; reverseMode -= dt;
+      } else if (Math.abs(truck.speed) < 0.6 && throttle > 0){
+        stuckTimer += dt;
+        if (stuckTimer > 2.2){ reverseMode = 1.1; stuckTimer = 0; }
+      } else {
+        stuckTimer = 0;
+      }
+    }
+  } else {
+    if (keys['KeyW'] || keys['ArrowUp']) throttle = 1;
+    else if (keys['KeyS'] || keys['ArrowDown']) throttle = -1;
+    if (keys['KeyA'] || keys['ArrowLeft']) steer = 1;
+    else if (keys['KeyD'] || keys['ArrowRight']) steer = -1;
+    handbrake = !!keys['Space'];
+  }
+
+  if (throttle !== 0 && !timeStarted) timeStarted = true;
+  if (timeStarted && !allDone) time += dt;
+
+  const fx = Math.sin(truck.heading), fz = Math.cos(truck.heading);
+  const hHere = terrainHeight(truck.x, truck.z);
+  const hAhead = terrainHeight(truck.x + fx*2.5, truck.z + fz*2.5);
+  const grade = (hAhead - hHere) / 2.5;
+
+  if (throttle > 0){
+    if (truck.speed < -0.5) truck.speed += 26*dt;
+    else truck.speed += 14*dt;
+  } else if (throttle < 0){
+    if (truck.speed > 0.5) truck.speed -= 30*dt;
+    else truck.speed -= 9*dt;
+  }
+  truck.speed -= grade * 11.0 * dt;
+  truck.speed -= truck.speed * (0.35 + Math.abs(truck.speed)*0.02) * dt;
+  if (handbrake) truck.speed -= truck.speed * 7.5 * dt;
+  truck.speed = clamp(truck.speed, -9, 24);
+
+  // steering — works even at a standstill (arcade pivot)
+  const lowSpeedFactor = clamp(Math.abs(truck.speed)/8, 0, 1);
+  const yawRate = 1.9 * (0.38 + 0.62 * lowSpeedFactor) * (truck.speed < -0.4 ? -1 : 1) * (handbrake ? 1.7 : 1);
+  truck.heading += steer * yawRate * dt;
+
+  truck.x += Math.sin(truck.heading) * truck.speed * dt;
+  truck.z += Math.cos(truck.heading) * truck.speed * dt;
+
+  const d = Math.hypot(truck.x, truck.z);
+  if (d > 205){
+    truck.x *= 205/d; truck.z *= 205/d;
+    truck.speed *= 0.5;
+  }
+
+  for (let i=0;i<obstacles.length;i++){
+    const o = obstacles[i];
+    const dx = truck.x - o.x, dz = truck.z - o.z;
+    const dist = Math.hypot(dx, dz);
+    const min = o.r + 1.5;
+    if (dist < min && dist > 0.001){
+      truck.x = o.x + dx/dist*min;
+      truck.z = o.z + dz/dist*min;
+      if (Math.abs(truck.speed) > 1) shake = Math.max(shake, 0.28);
+      truck.speed = -truck.speed * 0.18;
+    }
+  }
+
+  for (let i=0;i<debris.length;i++){
+    const o = debris[i];
+    const dx = truck.x - o.mesh.position.x, dz = truck.z - o.mesh.position.z;
+    const dist = Math.hypot(dx, dz);
+    const py = o.mesh.position.y - (truck.y + 1.0);
+    if (!o.dynamic && dist < o.half + 1.9 && Math.abs(py) < 2.4 && Math.abs(truck.speed) > 0.5){
+      o.dynamic = true;
+      o.vel.set(fx*truck.speed*0.85 + (rng()-0.5)*4, 6.5 + rng()*5.5, fz*truck.speed*0.85 + (rng()-0.5)*4);
+      o.avel.set(rng()*9-4.5, rng()*9-4.5, rng()*9-4.5);
+      truck.speed = -truck.speed * 0.22;
+      shake = Math.max(shake, 0.5);
+    }
+    if (o.dynamic){
+      o.vel.y -= 20*dt;
+      o.mesh.position.addScaledVector(o.vel, dt);
+      o.mesh.rotation.x += o.avel.x*dt;
+      o.mesh.rotation.y += o.avel.y*dt;
+      o.mesh.rotation.z += o.avel.z*dt;
+      const gy = terrainHeight(o.mesh.position.x, o.mesh.position.z) + o.half;
+      if (o.mesh.position.y < gy){
+        o.mesh.position.y = gy;
+        if (Math.abs(o.vel.y) > 2) o.vel.y *= -0.38;
+        else { o.vel.y = 0; o.vel.x *= 0.7; o.vel.z *= 0.7; o.avel.multiplyScalar(0.6); }
+        o.vel.x *= 0.82; o.vel.z *= 0.82;
+        if (o.vel.length() < 0.6 && o.avel.length() < 0.8){ o.dynamic = false; o.vel.set(0,0,0); o.avel.set(0,0,0); }
+      }
+    }
+  }
+
+  for (let i=0;i<rings.length;i++){
+    const r = rings[i];
+    if (r.taken) continue;
+    const dist = Math.hypot(r.x - truck.x, r.z - truck.z);
+    const py = Math.abs((truck.y + 1.6) - r.mesh.position.y);
+    if (dist < 3.9 && py < 4.6){
+      r.taken = true;
+      r.mesh.visible = false;
+      ringsCollected++;
+      if (ringsCollected === 12){
+        allDone = true;
+        finalTime = time;
+        showMessage();
+      }
+    }
+  }
+
+  // ---- visual state ----
+  const sm = sampleWheelGround();
+  const targetY = (sm.hF + sm.hB + sm.hL + sm.hR) / 4;
+  truck.y += (targetY - truck.y) * (1 - Math.exp(-10*dt));
+  const targetPitch = clamp(Math.atan2(sm.hB - sm.hF, 2.5), -0.6, 0.6);
+  const targetRoll = clamp(Math.atan2(sm.hL - sm.hR, 2.4), -0.6, 0.6);
+  pitch += (targetPitch - pitch) * (1 - Math.exp(-8*dt));
+  roll += (targetRoll - roll) * (1 - Math.exp(-8*dt));
+
+  truckGroup.position.set(truck.x, truck.y, truck.z);
+  const targetQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, truck.heading, roll, 'YXZ'));
+  truckGroup.quaternion.slerp(targetQuat, 1 - Math.exp(-9*dt));
+
+  spinAngle += truck.speed * dt / 0.62;
+  for (let i=0;i<truckParts.wheels.length;i++){
+    const w = truckParts.wheels[i];
+    w.spin.rotation.x = spinAngle;
+    if (w.front) w.steer.rotation.y = steer * 0.45;
+  }
+
+  for (let i=0;i<rings.length;i++){
+    const r = rings[i];
+    if (r.taken) continue;
+    r.mesh.rotation.y += dt*0.9;
+    const s = 1 + 0.06*Math.sin(now*2.2 + r.phase);
+    r.mesh.scale.set(s, s, s);
+    r.mesh.position.y = r.yBase + Math.sin(now*1.6 + r.phase)*0.35;
+  }
+
+  updateCamera(dt);
+  updateHUD();
+}
+
+// ---------- camera ----------
+const _look = new THREE.Vector3();
+const _ideal = new THREE.Vector3();
+const _f = new THREE.Vector3();
+function updateCamera(dt){
+  _f.set(Math.sin(truck.heading), 0, Math.cos(truck.heading));
+  if (camIndex === 0){
+    _ideal.set(truck.x - _f.x*10.5, truck.y + 4.7, truck.z - _f.z*10.5);
+    _look.set(truck.x + _f.x*7, truck.y + 1.7, truck.z + _f.z*7);
+  } else if (camIndex === 1){
+    _ideal.set(truck.x + _f.x*0.4, truck.y + 2.15, truck.z + _f.z*0.4);
+    _look.set(truck.x + _f.x*18, truck.y + 1.6, truck.z + _f.z*18);
+  } else {
+    _ideal.set(truck.x, truck.y + 52, truck.z + 6);
+    _look.set(truck.x, truck.y, truck.z + 2);
+  }
+  const k = camIndex === 1 ? 1 - Math.exp(-16*dt) : 1 - Math.exp(-6*dt);
+  camera.position.lerp(_ideal, k);
+  if (shake > 0.01){
+    camera.position.x += (Math.random()-0.5)*shake*1.6;
+    camera.position.y += (Math.random()-0.5)*shake*0.9;
+    camera.position.z += (Math.random()-0.5)*shake*1.6;
+  }
+  camera.lookAt(_look);
+  shake = Math.max(0, shake - dt*1.5);
+}
+
+// ---------- main loop ----------
+const clock = new THREE.Clock();
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const now = clock.elapsedTime;
+  update(dt, now);
+  renderer.render(scene, camera);
+}
+addEventListener('resize', function(){
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+spotL.intensity = lightsOn ? 3.0 : 0;
+spotR.intensity = lightsOn ? 3.0 : 0;
+truck.y = terrainHeight(0,0);
+camera.position.set(0, 6, -14);
+camera.lookAt(0, 1, 0);
+
+window.__game = function(){
+  return {
+    x: truck.x, z: truck.z, heading: truck.heading, speed: truck.speed,
+    rings: ringsCollected, time: allDone ? finalTime : time,
+    camera: camIndex, lights: lightsOn
+  };
+};
+
+loop();
+})();
+</script>
+</body>
+</html>

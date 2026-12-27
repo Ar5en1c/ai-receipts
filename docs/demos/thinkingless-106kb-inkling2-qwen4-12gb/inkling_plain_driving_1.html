@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Night Run — Off-Road Rings</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#05080f; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+  .hud { position:fixed; z-index:10; color:#dcecff; font-family:'Courier New', ui-monospace, monospace; user-select:none; pointer-events:none; }
+  #score { top:14px; left:14px; background:rgba(6,10,20,.62); border:1px solid rgba(110,170,255,.28); border-radius:12px; padding:12px 16px; min-width:240px; box-shadow:0 4px 24px rgba(0,0,0,.55); }
+  .row { display:flex; align-items:baseline; gap:12px; margin:3px 0; }
+  .label { font-size:11px; letter-spacing:2px; color:#7f95c0; width:64px; }
+  #speed { font-size:38px; font-weight:700; color:#8ff2ff; text-shadow:0 0 14px rgba(110,230,255,.45); line-height:1; }
+  .unit { font-size:12px; color:#8fa3cc; }
+  #rings { font-size:20px; font-weight:700; color:#9dffd8; text-shadow:0 0 10px rgba(90,255,180,.35); }
+  #time { font-size:20px; font-weight:700; color:#ffd98a; text-shadow:0 0 10px rgba(255,200,110,.35); }
+  #keys { left:50%; bottom:14px; transform:translateX(-50%); background:rgba(6,10,20,.6); border:1px solid rgba(110,170,255,.22); padding:8px 18px; border-radius:999px; font-size:12px; letter-spacing:1px; color:#c8d6f2; white-space:nowrap; }
+  #msg { top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; font-size:32px; font-weight:700; letter-spacing:2px; color:#eafff3; text-shadow:0 0 22px rgba(80,255,170,.55),0 2px 8px rgba(0,0,0,.6); background:rgba(8,14,26,.78); border:1px solid rgba(120,255,190,.45); border-radius:18px; padding:26px 40px; transition:opacity .4s; }
+  .hidden { opacity:0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="hud" id="score">
+  <div class="row"><span class="label">SPEED</span><span id="speed">0</span><span class="unit">km/h</span></div>
+  <div class="row"><span class="label">RINGS</span><span id="rings">0 / 12</span></div>
+  <div class="row"><span class="label">TIME</span><span id="time">0:00.0</span></div>
+</div>
+<div class="hud" id="keys">W/&uarr; drive &nbsp;&middot;&nbsp; S/&darr; brake &amp; reverse &nbsp;&middot;&nbsp; A D steer &nbsp;&middot;&nbsp; SPACE handbrake &nbsp;&middot;&nbsp; H lights &nbsp;&middot;&nbsp; C camera &nbsp;&middot;&nbsp; R reset</div>
+<div class="hud hidden" id="msg"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+// ---------------- helpers ----------------
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth01=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+const wrapAngle=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
+const demo=location.hash.endsWith('demo');
+
+// ---------------- DOM ----------------
+const $=id=>document.getElementById(id);
+const speedEl=$('speed'), ringsEl=$('rings'), timeEl=$('time'), msgEl=$('msg');
+
+// ---------------- three setup ----------------
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x060a14);
+scene.fog=new THREE.Fog(0x060a14, 45, 175);
+let W=window.innerWidth, H=window.innerHeight;
+const camera=new THREE.PerspectiveCamera(62, W/H, 0.1, 700);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(W,H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+document.getElementById('app').appendChild(renderer.domElement);
+
+window.addEventListener('resize',()=>{
+  W=window.innerWidth; H=window.innerHeight;
+  camera.aspect=W/H; camera.updateProjectionMatrix();
+  renderer.setSize(W,H);
+});
+
+// ---------------- noise & terrain ----------------
+function hash2(ix,iz){let n=(ix*374761393+iz*668265263)|0;n=(n^(n>>>13))*1274126177|0;return((n^(n>>>16))>>>0)/4294967295;}
+function vnoise(x,z){
+  const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
+  const a=hash2(ix,iz),b=hash2(ix+1,iz),c=hash2(ix,iz+1),d=hash2(ix+1,iz+1);
+  const u=smooth01(fx),v=smooth01(fz);
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+}
+function fbm(x,z){return vnoise(x,z)*0.55+vnoise(x*2.3+11.7,z*2.3+5.1)*0.3+vnoise(x*5.1+29.3,z*5.1+17.9)*0.15;}
+
+function naturalHeight(x,z){
+  const d=Math.hypot(x,z);
+  let h=5.5*fbm(x*0.028+13.7, z*0.028+7.3) + 2.2*fbm(x*0.07+3.1, z*0.07+9.7) - 4.0;
+  const flat=smooth01((d-7)/16);
+  h=h*(0.12+0.88*flat);
+  if(d>78) h+=Math.pow((d-78)/22,2)*9;
+  return h;
+}
+
+const ramps=[
+  {x:-18,z:-14,angle:0.5,len:13,wid:5.5,rise:3.6,base:0},
+  {x:22,z:16,angle:-1.15,len:12,wid:5,rise:4.2,base:0},
+  {x:14,z:-30,angle:2.0,len:11,wid:4.6,rise:3.2,base:0}
+];
+for(const r of ramps) r.base=naturalHeight(r.x,r.z);
+
+function onRamp(x,z,margin){
+  for(const r of ramps){
+    const dx=x-r.x,dz=z-r.z;
+    const ca=Math.cos(r.angle),sa=Math.sin(r.angle);
+    const u=dx*ca+dz*sa, v=-dx*sa+dz*ca;
+    if(Math.abs(u)<r.len/2+margin && Math.abs(v)<r.wid/2+margin) return true;
+  }
+  return false;
+}
+
+function terrainHeight(x,z){
+  let h=naturalHeight(x,z);
+  for(const r of ramps){
+    const dx=x-r.x,dz=z-r.z;
+    const ca=Math.cos(r.angle),sa=Math.sin(r.angle);
+    const u=dx*ca+dz*sa, v=-dx*sa+dz*ca;
+    const L2=r.len/2,W2=r.wid/2,blend=2.2;
+    if(u<-L2-blend||u>L2+blend||Math.abs(v)>W2+blend) continue;
+    const t=clamp((u+L2)/r.len,0,1);
+    const target=r.base+t*r.rise;
+    let f=1;
+    if(Math.abs(v)>W2) f=(W2+blend-Math.abs(v))/blend;
+    if(u<-L2) f=Math.min(f,(u+L2+blend)/blend);
+    if(u>L2) f=Math.min(f,(L2+blend-u)/blend);
+    f=clamp(f,0,1);
+    h=h+(target-h)*smooth01(f);
+  }
+  return h;
+}
+
+// ---------------- sky / moon / lights ----------------
+const moonDir=new THREE.Vector3(-0.42,0.5,-0.62).normalize();
+const moon=new THREE.Mesh(new THREE.SphereGeometry(15,24,24), new THREE.MeshBasicMaterial({color:0xe9efff,fog:false}));
+moon.position.copy(moonDir).multiplyScalar(330);
+scene.add(moon);
+
+const starCount=420;
+const starPos=new Float32Array(starCount*3);
+for(let i=0;i<starCount;i++){
+  const a=Math.random()*Math.PI*2, e=0.12+Math.random()*0.8, r=340;
+  starPos[i*3]=Math.cos(a)*Math.cos(e)*r;
+  starPos[i*3+1]=Math.sin(e)*r;
+  starPos[i*3+2]=Math.sin(a)*Math.cos(e)*r;
+}
+const starGeo=new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+const stars=new THREE.Points(starGeo, new THREE.PointsMaterial({color:0xcdd8ff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:0.85}));
+scene.add(stars);
+
+const hemi=new THREE.HemisphereLight(0x25345c, 0x0a0f18, 0.6);
+scene.add(hemi);
+const dirLight=new THREE.DirectionalLight(0x8fb0e0, 0.8);
+dirLight.castShadow=true;
+dirLight.shadow.mapSize.set(1024,1024);
+dirLight.shadow.camera.left=-45; dirLight.shadow.camera.right=45;
+dirLight.shadow.camera.top=45; dirLight.shadow.camera.bottom=-45;
+dirLight.shadow.camera.near=10; dirLight.shadow.camera.far=260;
+dirLight.shadow.bias=-0.0006;
+scene.add(dirLight);
+scene.add(dirLight.target);
+
+// ---------------- terrain mesh ----------------
+const TER_SIZE=220, TER_SEG=150;
+const geo=new THREE.PlaneGeometry(TER_SIZE,TER_SIZE,TER_SEG,TER_SEG);
+geo.rotateX(-Math.PI/2);
+const pos=geo.attributes.position;
+const colors=new Float32Array(pos.count*3);
+const cLow=new THREE.Color(0x151f17), cHigh=new THREE.Color(0x2c3a28);
+for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i), z=pos.getZ(i);
+  const y=terrainHeight(x,z);
+  pos.setY(i,y);
+  const t=clamp((y+2)/9,0,1);
+  const n=vnoise(x*0.15+100,z*0.15+50);
+  const c=cLow.clone().lerp(cHigh, clamp(t*0.7+n*0.35,0,1));
+  colors[i*3]=c.r; colors[i*3+1]=c.g; colors[i*3+2]=c.b;
+}
+geo.setAttribute('color', new THREE.BufferAttribute(colors,3));
+geo.computeVertexNormals();
+const terrain=new THREE.Mesh(geo, new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0}));
+terrain.receiveShadow=true;
+scene.add(terrain);
+
+// ---------------- ramp meshes ----------------
+const rampMat=new THREE.MeshStandardMaterial({color:0x6e4a2a,roughness:0.85});
+const rampRailMat=new THREE.MeshStandardMaterial({color:0x4a3018,roughness:0.9});
+for(const r of ramps){
+  const g=new THREE.Group();
+  const tilt=new THREE.Group();
+  const slope=Math.atan2(r.rise,r.len);
+  const box=new THREE.Mesh(new THREE.BoxGeometry(r.len,0.32,r.wid), rampMat);
+  box.castShadow=true; box.receiveShadow=true;
+  tilt.add(box);
+  for(const s of [-1,1]){
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(r.len,0.28,0.28), rampRailMat);
+    rail.position.set(0,0.32,s*(r.wid/2-0.2));
+    rail.castShadow=true;
+    tilt.add(rail);
+  }
+  tilt.rotation.z=slope;
+  g.add(tilt);
+  g.position.set(r.x, r.base + r.rise/2 + 0.05, r.z);
+  g.rotation.y=-r.angle;
+  scene.add(g);
+}
+
+// ---------------- rings ----------------
+function nearRamp(x,z,margin){ return onRamp(x,z,margin); }
+const ringData=[];
+let tries=0;
+while(ringData.length<12 && tries<600){
+  tries++;
+  const a=Math.random()*Math.PI*2, r=16+Math.random()*52;
+  const x=Math.cos(a)*r, z=Math.sin(a)*r;
+  if(Math.hypot(x,z)<13) continue;
+  if(nearRamp(x,z,5)) continue;
+  let ok=true;
+  for(const rr of ringData) if(Math.hypot(x-rr.x,z-rr.z)<14){ ok=false; break; }
+  if(!ok) continue;
+  ringData.push({x,z, baseY:terrainHeight(x,z)+2.3, phase:Math.random()*Math.PI*2, taken:false, anim:0});
+}
+const ringMatBase=new THREE.MeshStandardMaterial({color:0x0d2e3a,emissive:0x35f2ff,emissiveIntensity:1.7,roughness:0.3,metalness:0.1});
+const ringBeamGeo=new THREE.CylinderGeometry(0.9,1.7,7,12,1,true);
+const ringBeamMat=new THREE.MeshBasicMaterial({color:0x35f2ff,transparent:true,opacity:0.08,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+for(const r of ringData){
+  const m=new THREE.Mesh(new THREE.TorusGeometry(2.3,0.26,12,36), ringMatBase.clone());
+  m.castShadow=true;
+  m.position.set(r.x,r.baseY,r.z);
+  m.rotation.y=Math.random()*Math.PI*2;
+  scene.add(m);
+  r.mesh=m;
+  const beam=new THREE.Mesh(ringBeamGeo, ringBeamMat);
+  beam.position.set(r.x,r.baseY-2.2,r.z);
+  scene.add(beam);
+  r.beam=beam;
+}
+
+// ---------------- statics: trees & rocks ----------------
+const statics=[];
+const pileCenters=[];
+tries=0;
+while(pileCenters.length<5 && tries<400){
+  tries++;
+  const a=Math.random()*Math.PI*2, r=15+Math.random()*42;
+  const x=Math.cos(a)*r, z=Math.sin(a)*r;
+  if(Math.hypot(x,z)<12) continue;
+  if(onRamp(x,z,6)) continue;
+  let ok=true;
+  for(const rr of ringData) if(Math.hypot(x-rr.x,z-rr.z)<4.5){ok=false;break;}
+  if(!ok) continue;
+  for(const p of pileCenters) if(Math.hypot(x-p.x,z-p.z)<13){ok=false;break;}
+  if(ok) pileCenters.push({x,z});
+}
+
+// trees
+const trunkGeo=new THREE.CylinderGeometry(0.3,0.42,2.0,7);
+const trunkMat=new THREE.MeshStandardMaterial({color:0x3a2a1c,roughness:1});
+const coneMat=new THREE.MeshStandardMaterial({color:0x1d3a24,roughness:1});
+const coneMat2=new THREE.MeshStandardMaterial({color:0x274a2c,roughness:1});
+function addTree(x,z,scale){
+  const g=new THREE.Group();
+  const s=scale*(0.85+Math.random()*0.45);
+  const trunk=new THREE.Mesh(trunkGeo,trunkMat);
+  trunk.position.y=1.0; trunk.scale.setScalar(s); trunk.castShadow=true;
+  const c1=new THREE.Mesh(new THREE.ConeGeometry(1.55,2.7,7),coneMat);
+  c1.position.y=2.6*s; c1.scale.setScalar(s); c1.castShadow=true;
+  const c2=new THREE.Mesh(new THREE.ConeGeometry(1.05,1.9,7),coneMat2);
+  c2.position.y=3.85*s; c2.scale.setScalar(s); c2.castShadow=true;
+  g.add(trunk); g.add(c1); g.add(c2);
+  g.position.set(x,terrainHeight(x,z),z);
+  g.rotation.y=Math.random()*Math.PI*2;
+  scene.add(g);
+  statics.push({x,z,r:0.62*s,type:'tree'});
+}
+const scatteredTrees=36;
+// border ring
+for(let i=0;i<32;i++){
+  const a=i/32*Math.PI*2+Math.random()*0.2;
+  const rr=92+Math.random()*14;
+  addTree(Math.cos(a)*rr, Math.sin(a)*rr, 1.2);
+}
+tries=0;
+let treeCount=0;
+while(treeCount<scatteredTrees && tries<600){
+  tries++;
+  const a=Math.random()*Math.PI*2, rr=11+Math.random()*72;
+  const x=Math.cos(a)*rr, z=Math.sin(a)*rr;
+  if(Math.hypot(x,z)<10) continue;
+  if(onRamp(x,z,4)) continue;
+  if(Math.hypot(x-0,z-0)<9) continue;
+  let ok=true;
+  for(const rr2 of ringData) if(Math.hypot(x-rr2.x,z-rr2.z)<4.5){ok=false;break;}
+  if(!ok) continue;
+  for(const p of pileCenters) if(Math.hypot(x-p.x,z-p.z)<4){ok=false;break;}
+  if(!ok) continue;
+  for(const s of statics) if(s.type==='tree' && Math.hypot(x-s.x,z-s.z)<3.2){ok=false;break;}
+  if(!ok) continue;
+  addTree(x,z,1.0+Math.random()*0.5);
+  treeCount++;
+}
+// rocks
+const rockGeo=new THREE.IcosahedronGeometry(1,0);
+const rockMat=new THREE.MeshStandardMaterial({color:0x5a6068,roughness:0.95,flatShading:true});
+let rockCount=0; tries=0;
+while(rockCount<20 && tries<400){
+  tries++;
+  const a=Math.random()*Math.PI*2, rr=12+Math.random()*66;
+  const x=Math.cos(a)*rr, z=Math.sin(a)*rr;
+  if(onRamp(x,z,4)) continue;
+  if(Math.hypot(x,z)<9) continue;
+  let ok=true;
+  for(const rr2 of ringData) if(Math.hypot(x-rr2.x,z-rr2.z)<4){ok=false;break;}
+  if(!ok) continue;
+  for(const p of pileCenters) if(Math.hypot(x-p.x,z-p.z)<3.5){ok=false;break;}
+  if(!ok) continue;
+  for(const s of statics) if(Math.hypot(x-s.x,z-s.z)<3){ok=false;break;}
+  if(!ok) continue;
+  const s=0.7+Math.random()*0.9;
+  const m=new THREE.Mesh(rockGeo, rockMat);
+  m.position.set(x, terrainHeight(x,z)+s*0.28, z);
+  m.scale.set(s, s*0.7, s*(0.75+Math.random()*0.5));
+  m.rotation.set(Math.random()*0.4, Math.random()*Math.PI*2, Math.random()*0.4);
+  m.castShadow=true; m.receiveShadow=true;
+  scene.add(m);
+  statics.push({x,z,r:s*0.85,type:'rock'});
+  rockCount++;
+}
+
+// ---------------- truck ----------------
+const truck=new THREE.Group();
+truck.rotation.order='YXZ';
+const bodyMat=new THREE.MeshStandardMaterial({color:0xd97b2e,roughness:0.45,metalness:0.2});
+const darkMat=new THREE.MeshStandardMaterial({color:0x22262e,roughness:0.8});
+const glassMat=new THREE.MeshStandardMaterial({color:0x0d141c,roughness:0.12,metalness:0.6,emissive:0x101820,emissiveIntensity:0.4});
+const chassis=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.5,3.5), bodyMat); chassis.position.y=0.82; truck.add(chassis);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.32,1.15), bodyMat); hood.position.set(0,1.08,1.12); truck.add(hood);
+const cab=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.68,1.5), bodyMat); cab.position.set(0,1.46,-0.32); truck.add(cab);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(1.72,0.12,1.62), darkMat); roof.position.set(0,1.85,-0.32); truck.add(roof);
+const shield=new THREE.Mesh(new THREE.BoxGeometry(1.42,0.48,0.06), glassMat); shield.position.set(0,1.5,0.55); shield.rotation.x=-0.32; truck.add(shield);
+const winL=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.4,1.3), glassMat); winL.position.set(0.81,1.5,-0.32); truck.add(winL);
+const winR=winL.clone(); winR.position.x=-0.81; truck.add(winR);
+// roll bar / antenna
+const antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.2,5), darkMat); antenna.position.set(-0.7,2.35,-0.9); truck.add(antenna);
+// bumpers
+const bumperF=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.22,0.22), darkMat); bumperF.position.set(0,0.62,1.78); truck.add(bumperF);
+const bumperR=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.22,0.22), darkMat); bumperR.position.set(0,0.62,-1.78); truck.add(bumperR);
+// lights
+const bulbMat=new THREE.MeshStandardMaterial({color:0x2a2a2a,emissive:0xffe9b0,emissiveIntensity:2.2});
+const bulbGeo=new THREE.BoxGeometry(0.34,0.2,0.12);
+const bulbL=new THREE.Mesh(bulbGeo,bulbMat); bulbL.position.set(-0.58,0.98,1.77); truck.add(bulbL);
+const bulbR=bulbL.clone(); bulbR.position.x=0.58; truck.add(bulbR);
+const tailMat=new THREE.MeshStandardMaterial({color:0x3a0d0d,emissive:0xff2222,emissiveIntensity:0.9});
+const tailGeo=new THREE.BoxGeometry(0.4,0.18,0.1);
+const tailL=new THREE.Mesh(tailGeo,tailMat); tailL.position.set(-0.62,0.95,-1.79); truck.add(tailL);
+const tailR=tailL.clone(); tailR.position.x=0.62; truck.add(tailR);
+// fake headlight cones
+const coneGeo=new THREE.ConeGeometry(2.8,13,18,1,true);
+coneGeo.rotateX(-Math.PI/2);
+const coneMatFx=new THREE.MeshBasicMaterial({color:0xffedb0,transparent:true,opacity:0.075,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+const coneL=new THREE.Mesh(coneGeo,coneMatFx); coneL.position.set(-0.58,0.98,1.78+6.5); coneL.userData.noShadow=true; truck.add(coneL);
+const coneR=coneL.clone(); coneR.position.x=0.58; truck.add(coneR);
+// spotlights
+const spots=[];
+for(const sx of [-0.58,0.58]){
+  const s=new THREE.SpotLight(0xfff2cc, 2.7, 55, 0.46, 0.55, 1.2);
+  s.position.set(sx,0.98,1.7);
+  s.target.position.set(sx*1.6,0.15,16);
+  truck.add(s); truck.add(s.target);
+  spots.push(s);
+}
+// wheels
+function makeWheel(x,z){
+  const g=new THREE.Group(); g.position.set(x,0.55,z);
+  const spin=new THREE.Group();
+  const tyre=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.42,18), new THREE.MeshStandardMaterial({color:0x14161a,roughness:0.95}));
+  tyre.rotation.z=Math.PI/2; tyre.castShadow=true;
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.26,0.44,12), new THREE.MeshStandardMaterial({color:0x8a8f98,roughness:0.4,metalness:0.7}));
+  hub.rotation.z=Math.PI/2;
+  const lug=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.1,0.1), darkMat);
+  spin.add(tyre); spin.add(hub); spin.add(lug);
+  g.add(spin);
+  truck.add(g);
+  return {steer:g, spin};
+}
+const wheelFL=makeWheel(-1.0,1.28), wheelFR=makeWheel(1.0,1.28), wheelRL=makeWheel(-1.0,-1.28), wheelRR=makeWheel(1.0,-1.28);
+const allSpin=[wheelFL.spin,wheelFR.spin,wheelRL.spin,wheelRR.spin];
+truck.traverse(m=>{ if(m.isMesh && !m.userData.noShadow){ m.castShadow=true; }});
+scene.add(truck);
+
+// ---------------- crates & barrels (dynamic) ----------------
+const dynamos=[];
+const crateMat=new THREE.MeshStandardMaterial({color:0xa97a3f,roughness:0.85});
+const crateEdgeMat=new THREE.MeshStandardMaterial({color:0x6b4a22,roughness:0.9});
+const barrelMats=[new THREE.MeshStandardMaterial({color:0xb34a33,roughness:0.6}),new THREE.MeshStandardMaterial({color:0x3f7ab3,roughness:0.6})];
+function makeCrate(mPos){
+  const g=new THREE.Group();
+  const m=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.12,1.12), crateMat);
+  m.castShadow=true; m.receiveShadow=true;
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(1.16,0.14,1.16), crateEdgeMat);
+  edge.position.y=0.4;
+  const edge2=edge.clone(); edge2.position.y=-0.4;
+  g.add(m); g.add(edge); g.add(edge2);
+  g.position.copy(mPos);
+  g.rotation.y=Math.random()*Math.PI;
+  scene.add(g);
+  return g;
+}
+function makeBarrel(mPos,i){
+  const g=new THREE.Group();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1.24,14), barrelMats[i%2]);
+  m.castShadow=true; m.receiveShadow=true;
+  const ring1=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.58,0.1,14), darkMat); ring1.position.y=0.42;
+  const ring2=ring1.clone(); ring2.position.y=-0.42;
+  g.add(m); g.add(ring1); g.add(ring2);
+  g.position.copy(mPos);
+  scene.add(g);
+  return g;
+}
+for(let i=0;i<pileCenters.length;i++){
+  const p=pileCenters[i];
+  const nCrates=2+(i%2);
+  for(let j=0;j<nCrates;j++){
+    const jx=(Math.random()-0.5)*0.35, jz=(Math.random()-0.5)*0.35;
+    const x=p.x+jx, z=p.z+jz;
+    const m=makeCrate(new THREE.Vector3(x, terrainHeight(x,z)+0.58+j*1.16, z));
+    dynamos.push({mesh:m, vel:new THREE.Vector3(), angVel:new THREE.Vector3(), r:0.62, half:0.58, rest:true, cool:0});
+  }
+  for(let j=0;j<2;j++){
+    const bx=p.x+1.5+ (Math.random()-0.5)*0.3, bz=p.z+(j?-1.4:0.9)+(Math.random()-0.5)*0.5;
+    const m=makeBarrel(new THREE.Vector3(bx, terrainHeight(bx,bz)+0.62, bz), i+j);
+    dynamos.push({mesh:m, vel:new THREE.Vector3(), angVel:new THREE.Vector3(), r:0.6, half:0.62, rest:true, cool:0});
+  }
+}
+
+// ---------------- game state ----------------
+const state={x:0,z:0,heading:0,speed:0,steer:0,pitch:0,roll:0,yLevel:0,camera:0,lights:true,rings:0,time:0,started:false,startTime:0,complete:false,finalTime:0,shake:0,spin:0};
+function elapsed(){
+  if(state.complete) return state.finalTime;
+  if(!state.started) return 0;
+  return (performance.now()-state.startTime)/1000;
+}
+const keys={};
+let snapCam=true;
+
+window.addEventListener('keydown',e=>{
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  keys[e.code]=true;
+  if(e.code==='KeyH'){ setLights(!state.lights); }
+  if(e.code==='KeyC'){ setCamera((state.camera+1)%3); }
+  if(e.code==='KeyR'){ resetTruck(); }
+  if(!state.started && (e.code==='KeyW'||e.code==='ArrowUp'||e.code==='KeyS'||e.code==='ArrowDown')){
+    state.started=true; state.startTime=performance.now();
+  }
+});
+window.addEventListener('keyup',e=>{ keys[e.code]=false; });
+
+function setLights(on){
+  state.lights=on;
+  bulbMat.emissiveIntensity=on?2.2:0.05;
+  for(const s of spots) s.intensity=on?2.7:0;
+  coneL.visible=on; coneR.visible=on;
+}
+function setCamera(c){ state.camera=c; snapCam=true; applyDriverView(c===1); }
+function resetTruck(){
+  state.x=0; state.z=0; state.heading=0; state.speed=0; state.steer=0;
+  snapCam=true;
+}
+function applyDriverView(on){
+  hood.visible=!on;
+  shield.visible=!on;
+}
+applyDriverView(false);
+
+function formatTime(s){
+  const m=Math.floor(s/60), ss=s-m*60;
+  return m+':'+(ss<10?'0':'')+ss.toFixed(1);
+}
+
+// ---------------- physics constants ----------------
+const ENGINE=8.0, MAX_FORWARD=13.5, MAX_REVERSE=-4.2;
+const GRADE_FORCE=11.0;
+
+function step(dt, now){
+  // input
+  let th=0, st=0, hand=false;
+  if(demo){
+    const autopilot=runAutopilot(dt);
+    th=autopilot.th; st=autopilot.st; hand=false;
+  } else {
+    if(keys['KeyW']||keys['ArrowUp']) th=1;
+    if(keys['KeyS']||keys['ArrowDown']) th=-1;
+    const l=keys['KeyA']||keys['ArrowLeft'], r=keys['KeyD']||keys['ArrowRight'];
+    st=(r?1:0)-(l?1:0);
+    hand=!!keys['Space'];
+  }
+  if((th!==0||st!==0)&&!state.started){ state.started=true; state.startTime=now; }
+
+  // steering
+  state.steer=lerp(state.steer, st, 1-Math.exp(-9*dt));
+  const heading=state.heading;
+  const fx=Math.sin(heading), fz=Math.cos(heading);
+
+  // slope (uphill)
+  const hF=terrainHeight(state.x+fx*1.35, state.z+fz*1.35);
+  const hB=terrainHeight(state.x-fx*1.35, state.z-fz*1.35);
+  const grade=(hF-hB)/2.7;
+
+  // engine / brake / reverse
+  if(th>0){
+    if(state.speed<MAX_FORWARD) state.speed+=ENGINE*dt*(1-Math.max(0,state.speed)/(MAX_FORWARD*1.35));
+  } else if(th<0){
+    if(state.speed>0.35) state.speed-=16*dt;      // braking
+    else state.speed-=5.5*dt;                     // reverse
+  } else {
+    // rolling resistance
+    state.speed-=state.speed*0.45*dt;
+    if(Math.abs(state.speed)<0.4 && Math.abs(grade)<0.05) state.speed=0;
+  }
+  // handbrake
+  if(hand && Math.abs(state.speed)>0.15){
+    state.speed-=Math.sign(state.speed)*13*dt;
+  }
+  // gravity along slope (uphill slows down)
+  state.speed-=grade*GRADE_FORCE*dt;
+  // drag
+  state.speed-=state.speed*0.12*dt;
+  state.speed=clamp(state.speed, MAX_REVERSE, MAX_FORWARD);
+
+  // steering
+  const grip=hand?1.55:1.0;
+  state.heading-=state.steer*clamp(state.speed*0.55,-2.35,2.35)*grip*dt;
+  state.heading=wrapAngle(state.heading);
+
+  // integrate
+  state.x+=fx*state.speed*dt;
+  state.z+=fz*state.speed*dt;
+
+  // dynamo interactions
+  for(const o of dynamos){
+    if(o.cool>0){ o.cool-=dt; continue; }
+    const dx=o.mesh.position.x-state.x, dz=o.mesh.position.z-state.z;
+    const d=Math.hypot(dx,dz);
+    const min=1.15+o.r;
+    if(d<min){
+      o.cool=0.8;
+      const sp=Math.max(Math.abs(state.speed),3);
+      const sxn=(sp!==0?Math.sign(state.speed):1)*Math.sin(state.heading);
+      const szn=(sp!==0?Math.sign(state.speed):1)*Math.cos(state.heading);
+      const away=Math.max(0.15, d) ;
+      o.rest=false;
+      o.vel.set((sxn*Math.min(sp,13)*0.9)+(dx/away)*1.6, 4.0+Math.random()*2.8, (szn*Math.min(sp,13)*0.9)+(dz/away)*1.6);
+      o.angVel.set((Math.random()-0.5)*12,(Math.random()-0.5)*8,(Math.random()-0.5)*12);
+      state.speed*=0.55;
+      state.shake=Math.max(state.shake,0.55);
+    }
+  }
+  // statics
+  for(const o of statics){
+    const dx=state.x-o.x, dz=state.z-o.z;
+    const d=Math.hypot(dx,dz);
+    const min=o.r+1.1;
+    if(d<min){
+      const nx=d>0.001?dx/d:1, nz=d>0.001?dz/d:0;
+      state.x=o.x+nx*min; state.z=o.z+nz*min;
+      if(Math.abs(state.speed)>1.4){ state.speed*=-0.22; state.shake=Math.max(state.shake,0.4); }
+      else state.speed=0;
+    }
+  }
+
+  // dynamos physics
+  for(const o of dynamos){
+    if(o.rest) continue;
+    o.vel.y-=9.8*dt;
+    o.mesh.position.addScaledVector(o.vel, dt);
+    const g=terrainHeight(o.mesh.position.x, o.mesh.position.z)+o.half;
+    if(o.mesh.position.y<=g){
+      o.mesh.position.y=g;
+      if(Math.abs(o.vel.y)>1.2){ o.vel.y*=-0.38; o.vel.x*=0.7; o.vel.z*=0.7; o.angVel.multiplyScalar(0.7); }
+      else { o.rest=true; o.vel.set(0,0,0); o.angVel.set(0,0,0); }
+    }
+    o.mesh.rotation.x+=o.angVel.x*dt;
+    o.mesh.rotation.y+=o.angVel.y*dt;
+    o.mesh.rotation.z+=o.angVel.z*dt;
+  }
+
+  // truck transform
+  const fX=Math.sin(state.heading), fZ=Math.cos(state.heading);
+  const rX=Math.cos(state.heading), rZ=-Math.sin(state.heading);
+  const hFront=terrainHeight(state.x+fX*1.35, state.z+fZ*1.35);
+  const hBack=terrainHeight(state.x-fX*1.35, state.z-fZ*1.35);
+  const hRight=terrainHeight(state.x+rX*0.95, state.z+rZ*0.95);
+  const hLeft=terrainHeight(state.x-rX*0.95, state.z-rZ*0.95);
+  const avgY=(hFront+hBack+hRight+hLeft)/4;
+  state.yLevel=lerp(state.yLevel||avgY, avgY, 1-Math.exp(-10*dt));
+  const pitchT=Math.atan2(hBack-hFront, 2.7);
+  const rollT=Math.atan2(hRight-hLeft, 1.9);
+  state.pitch=lerp(state.pitch, pitchT, 1-Math.exp(-8*dt));
+  state.roll=lerp(state.roll, rollT, 1-Math.exp(-8*dt));
+  truck.position.set(state.x, state.yLevel, state.z);
+  truck.rotation.y=state.heading;
+  truck.rotation.x=state.pitch;
+  truck.rotation.z=state.roll;
+
+  // wheels
+  const steerVis=state.steer*0.45;
+  wheelFL.steer.rotation.y=steerVis;
+  wheelFR.steer.rotation.y=steerVis;
+  state.spin+=state.speed*dt/0.55;
+  for(const s of allSpin) s.rotation.x=state.spin;
+
+  // tail lights
+  const braking=(th<0&&state.speed>0.3)||hand;
+  tailMat.emissiveIntensity=braking?3.0:0.9;
+
+  // rings
+  for(const r of ringData){
+    if(r.taken){
+      if(r.anim<1){
+        r.anim+=dt*2.4;
+        const s=Math.max(0.01,1-r.anim);
+        r.mesh.scale.setScalar(s);
+        r.beam.scale.setScalar(s);
+        r.beam.material.opacity=0.08*(1-r.anim);
+        if(r.anim>=1){ r.mesh.visible=false; r.beam.visible=false; }
+      }
+      continue;
+    }
+    r.mesh.position.y=r.baseY+Math.sin(now*0.0016+r.phase)*0.45;
+    r.mesh.rotation.y+=dt*0.55;
+    const d=Math.hypot(r.x-state.x, r.z-state.z);
+    if(d<2.35){
+      r.taken=true;
+      state.rings++;
+      if(state.rings>=12 && !state.complete){
+        state.complete=true;
+        state.finalTime=elapsed();
+        msgEl.innerHTML='ALL 12 RINGS!<br><span style="font-size:24px;color:#9fe8ff;text-shadow:0 0 12px rgba(110,230,255,.5)">Time '+formatTime(state.finalTime)+'</span>';
+        msgEl.classList.remove('hidden');
+      }
+    }
+  }
+
+  // camera
+  updateCamera(dt);
+
+  // moon follows truck
+  dirLight.position.set(state.x+moonDir.x*110, moonDir.y*110, state.z+moonDir.z*110);
+  dirLight.target.position.set(state.x,0,state.z);
+  dirLight.target.updateMatrixWorld();
+
+  // HUD
+  speedEl.textContent=String(Math.round(Math.abs(state.speed)*3.6));
+  ringsEl.textContent=state.rings+' / 12';
+  timeEl.textContent=formatTime(elapsed());
+}
+
+// ---------------- demo autopilot ----------------
+let stuckT=0, reverseT=0;
+function runAutopilot(dt){
+  let nearest=null, nd=1e9;
+  for(const r of ringData){
+    if(r.taken) continue;
+    const d=Math.hypot(r.x-state.x, r.z-state.z);
+    if(d<nd){ nd=d; nearest=r; }
+  }
+  let th=0, st=0;
+  if(nearest){
+    const dx=nearest.x-state.x, dz=nearest.z-state.z;
+    const desired=Math.atan2(dx,dz);
+    const dh=wrapAngle(desired-state.heading);
+    st=-clamp(dh*2.0,-1,1);
+    if(state.speed<-0.5) st=-st;
+    if(reverseT>0){
+      reverseT-=dt; th=-1;
+    } else {
+      const align=Math.abs(dh);
+      if(align>2.45){
+        if(Math.abs(state.speed)<0.6){ th=-1; }
+        else th=0.15;
+      } else if(nd<8){ th=0.35; }
+      else if(align>1.5){ th=0.55; }
+      else th=1;
+    }
+    if(th>0 && Math.abs(state.speed)<0.35){
+      stuckT+=dt;
+      if(stuckT>1.15){ reverseT=0.9; stuckT=0; }
+    } else stuckT=0;
+  }
+  return {th,st};
+}
+
+// ---------------- camera ----------------
+const camTarget=new THREE.Vector3(), lookTarget=new THREE.Vector3();
+function updateCamera(dt){
+  const h=state.heading;
+  const fx=Math.sin(h), fz=Math.cos(h);
+  const y=truck.position.y;
+  if(state.camera===0){
+    camTarget.set(state.x-fx*8.4, y+3.5, state.z-fz*8.4);
+    const minY=terrainHeight(camTarget.x,camTarget.z)+1.6;
+    if(camTarget.y<minY) camTarget.y=minY;
+    if(snapCam) camera.position.copy(camTarget);
+    else camera.position.lerp(camTarget,1-Math.exp(-5.5*dt));
+    lookTarget.set(state.x+fx*7, y+1.6, state.z+fz*7);
+  } else if(state.camera===1){
+    camTarget.set(state.x+fx*0.55, y+1.66, state.z+fz*0.55);
+    if(snapCam) camera.position.copy(camTarget);
+    else camera.position.lerp(camTarget,1-Math.exp(-20*dt));
+    lookTarget.set(state.x+fx*30, y+1.15, state.z+fz*30);
+  } else {
+    camTarget.set(state.x, y+34, state.z+0.02);
+    if(snapCam) camera.position.copy(camTarget);
+    else camera.position.lerp(camTarget,1-Math.exp(-6*dt));
+    lookTarget.set(state.x, y, state.z);
+  }
+  state.shake*=Math.exp(-6*dt);
+  if(state.shake>0.001){
+    camera.position.x+=(Math.random()-0.5)*state.shake*0.7;
+    camera.position.y+=(Math.random()-0.5)*state.shake*0.5;
+    camera.position.z+=(Math.random()-0.5)*state.shake*0.7;
+  }
+  camera.lookAt(lookTarget);
+  snapCam=false;
+}
+
+// ---------------- main loop ----------------
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.05,(now-(loop.last||now))/1000);
+  loop.last=now;
+  if(dt>0) step(dt, now);
+  renderer.render(scene,camera);
+}
+// snap initial camera & transform
+truck.position.set(0, terrainHeight(0,0), 0);
+dirLight.position.set(moonDir.x*110, moonDir.y*110, moonDir.z*110);
+dirLight.target.position.set(0,0,0);
+updateCameraSnap();
+function updateCameraSnap(){ snapCam=true; updateCamera(0.016); }
+requestAnimationFrame(loop);
+
+// ---------------- public API ----------------
+window.__game=function(){
+  return {
+    x:state.x,
+    z:state.z,
+    heading:state.heading,
+    speed:state.speed,
+    rings:state.rings,
+    time:elapsed(),
+    camera:state.camera,
+    lights:state.lights
+  };
+};
+})();
+</script>
+</body>
+</html>

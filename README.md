@@ -10,14 +10,13 @@
 - **Submit Your GPU Receipt or Vote on Tomorrow's Test:** [GitHub Discussions](../../discussions)
 
 ### Play the Games from the Latest Video
-Click one and it opens in your browser. Nothing to install. All of them were written on one RTX 5070 12 GB, and the broken ones are here too.
+Click one and it opens in your browser. Nothing to install. All of them were written on one RTX 5070 12 GB.
 
-- **Breakout:** [Qwen4](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/qwen4_breakout_1.html), [Cascade 3](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/cascade3_breakout_2.html), [Dory, the one that works](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/dory_2loops_breakout_1.html), [Dory, with the floating ball](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/dory_2loops_breakout_2.html)
-- **Block world you can dig and build in:** [Qwen4, day and night](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/qwen4_voxel_1.html), [Qwen4, with snow](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/qwen4_voxel_3.html), [Cascade 3, empty](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/cascade3_voxel_2.html), [Dory, empty](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/dory_2loops_voxel_2.html)
-- **Desk lamp shop page:** [Qwen4](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/qwen4_site_1.html), [Cascade 3](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/cascade3_site_1.html), [Dory](https://ar5en1c.github.io/ai-receipts/demos/nvidia-dory-cascade-vs-qwen4-12gb/dory_2loops_site_1.html)
-- **Every build, setting and score:** [episode page](episodes/nvidia-dory-cascade-vs-qwen4-12gb/README.md)
+- **Night driving game (Inkling 2 Mini):** [with the small file, 4 minutes](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_small_file_driving_1.html), [plain, 13 minutes](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_plain_driving_1.html), [small file, second try](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_small_file_driving_2.html), [plain, second try](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_plain_driving_2.html), [fake file](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_fake_file_driving_1.html)
+- **Drum machine (Qwen4 35B):** [with the small file](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/qwen4_small_file_drums_1.html), [plain](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/qwen4_plain_drums_1.html), [fake file](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/qwen4_fake_file_drums_1.html), [plain, buttons too thin to click](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/qwen4_plain_drums_set_aside.html)
+- **Every setting and score:** [episode page](episodes/thinkingless-106kb-inkling2-qwen4-12gb/README.md)
 
-Games from the Qwen4 eight-app video are on [its page](episodes/qwen4-35b-eight-apps-12gb/README.md), and older ones are in the [demo hub](https://ar5en1c.github.io/ai-receipts/).
+Games from the last two videos are on their pages: [Dory and Cascade 3 vs Qwen4](episodes/nvidia-dory-cascade-vs-qwen4-12gb/README.md) and [Qwen4 in eight apps](episodes/qwen4-35b-eight-apps-12gb/README.md). Older ones are in the [demo hub](https://ar5en1c.github.io/ai-receipts/).
 
 Star this repo to get tomorrow's 12 GB GPU launch flags the day a new model drops.
 
@@ -41,6 +40,7 @@ All runs below were measured with strictly 1 GPU job at a time on Windows 11, NV
 ## Episode Index
 
 Latest videos (all verified settings live in [Can My GPU Run It?](https://ar5en1c.github.io/ai-receipts/can-i-run-it.html)):
+- **Dec 28:** [Inkling 2 Mini Stuck in a Loop? I Tested the 106 KB Fix (12GB GPU)](https://www.youtube.com/watch?v=ukaX0rT3nrE)
 - **Dec 27:** [NVIDIA Dory 2.0 4B vs Qwen4 35B: Can It Really Build? (12GB GPU)](https://www.youtube.com/watch?v=HE21VYvpcrA)
 - **Dec 23:** [Running Qwen4 35B Locally? Watch This First! (8 Apps, 12GB GPU)](https://www.youtube.com/watch?v=T95qu8sjOds)
 - **Dec 14:** [DeepSeek V4.1 Flash Is Free on OpenCode (12GB GPU + Live Builds Test)](https://www.youtube.com/watch?v=dZV3DwFR3J4)
@@ -50,6 +50,7 @@ Latest videos (all verified settings live in [Can My GPU Run It?](https://ar5en1
 
 | Date | Episode | Headline Receipt | Video | Playable Demos |
 | --- | --- | --- | --- | --- |
+| 2026-12-28 | [thinkingless-106kb-inkling2-qwen4-12gb](episodes/thinkingless-106kb-inkling2-qwen4-12gb/README.md) | Inkling 2 Mini + a 106 KB file: first driving game `13.3 -> 4.1 min`, MiniLisp `40/57 -> 57/57`; Qwen4 drum machine `3.4 -> 2.7 min` | [Watch](https://youtu.be/ukaX0rT3nrE) | [9 Demos](https://ar5en1c.github.io/ai-receipts/#receipt-thinkingless-106kb-inkling2-qwen4-12gb) |
 | 2026-12-27 | [nvidia-dory-cascade-vs-qwen4-12gb](episodes/nvidia-dory-cascade-vs-qwen4-12gb/README.md) | Breakout: Qwen4 `3/3`, Cascade 3 `3/3`, Dory (2 loops) `1/3`; block world: Qwen4 `3/3`, Cascade 3 `0/3`, Dory `0/6`; Cascade 3 goes `29 -> 92 tok/s` with `--load-mode none` | [Watch](https://youtu.be/HE21VYvpcrA) | [19 Demos](https://ar5en1c.github.io/ai-receipts/#receipt-nvidia-dory-cascade-vs-qwen4-12gb) |
 | 2026-12-23 | [qwen4-35b-eight-apps-12gb](episodes/qwen4-35b-eight-apps-12gb/README.md) | Same model, eight apps: Basalt `241 tok/s`, qwen4_fast `200`, Strata `169` tuned; four apps pass `57/57` MiniLisp | [Watch](https://youtu.be/T95qu8sjOds) | [13 Demos (Karts, Reefs &amp; Brick Breaker)](https://ar5en1c.github.io/ai-receipts/#receipt-qwen4-35b-eight-apps-12gb) |
 | 2026-12-02 | [inkling2-mini-engine-race-12gb](episodes/inkling2-mini-engine-race-12gb/README.md) | Basalt + DSpark (`122.5 tok/s`) vs Strata `vram65` (`73.0 tok/s`) vs `llama.cpp` (`50.3 tok/s`) | [@AIReceiptsShow](https://www.youtube.com/@AIReceiptsShow) | [7 Demos (Pagoda 3D &amp; VeloGrid Web)](docs/index.html?episode=inkling2-mini-engine-race-12gb) |
