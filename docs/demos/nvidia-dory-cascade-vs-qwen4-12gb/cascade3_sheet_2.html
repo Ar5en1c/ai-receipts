@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Spreadsheet Engine</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px; display: flex; flex-direction: column; align-items: center; }
+        #grid-container { overflow: auto; width: 100%; }
+        #grid { display: grid; grid-template-columns: repeat(26, 1fr); border-collapse: separate; border-spacing: 0; width: max-content; }
+        .cell { border: 1px solid #ccc; width: 100%; height: 30px; text-align: left; padding: 0 5px; box-sizing: border-box; overflow: hidden; white-space: nowrap; }
+        .cell-content { display: block; overflow: hidden; text-overflow: ellipsis; }
+        .header { background: #ddd; position: sticky; top: 0; left: 0; z-index: 10; }
+        #formula-bar-container { margin-top: 10px; width: 100%; display: flex; }
+        #formula-bar { flex-grow: 1; padding: 10px; border: 1px solid #ccc; font-size: 14px; }
+        .edit-mode { background: white; border: 2px solid #007bff; outline: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div id="grid-container">
+        <table id="grid"></table>
+    </div>
+    <div id="formula-bar-container">
+        <div id="formula-bar" contenteditable="true" spellcheck="false">A1</div>
+    </div>
+    <script>
+        const COLS = 26;
+        const ROWS = 100;
+        const sheet = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        const formulaASTs = new Map();
+        const undoStack = [];
+        const redoStack = [];
+        let state = { currentCell: 'A1' };
+
+        function coordToRef(row, col) { return String.fromCharCode(65 + col) + (row + 1); }
+        function refToCoord(ref) {
+            const colStr = ref.charAt(0);
+            const rowStr = ref.slice(1);
+            return { row: parseInt(rowStr) - 1, col: colStr.charCodeAt(0) - 65 };
+        }
+
+        class Node {
+            constructor(type, value, children = []) {
+                this.type = type;
+                this.value = value;
+                this.children = children;
+            }
+        }
+
+        function tokenize(str) {
+            const tokens = [];
+            let i = 0;
+            while (i < str.length) {
+                const char = str[i];
+                if (char === ' ' || char === '\t') { i++; continue; }
+                if ('<>=&+-/^(),:'.includes(char)) {
+                    if (char === '<' && (str[i+1] === '=' || str[i+1] === '>')) { tokens.push(str[i]+str[i+1]); i += 2; }
+                    else if (char === '>' && str[i+1] === '=') { tokens.push('>='); i += 2; }
+                    else if (char === '=' && str[i+1] === '=') { tokens.push('=='); i += 2; }
+                    else { tokens.push(char); i++; }
+                    continue;
+                }
+                if (/[0-9]/.test(char)) {
+                    let num = '';
+                    while (i < str.length && /[0-9.]/.test(str[i])) { num += str[i]; i++; }
+                    tokens.push({ type: 'number', value: parseFloat(num) });
+                    continue;
+                }
+                if (/[A-Za-z_$]/.test(char)) {
+                    let ident = '';
+                    while (i < str.length && /[A-Za-z0-9_$]/.test(str[i])) { ident += str[i]; i++; }
+                    tokens.push({ type: 'ident', value: ident });
+                    continue;
+                }
+                tokens.push('ERR');
+                i++;
+            }
+            return tokens;
+        }
+
+        function parse(tokens) {
+            let pos = 0;
+            function peek() { return tokens[pos]; }
+            function consume() { return tokens[pos++]; }
+
+            function parsePrimary() {
+                if (consume() === '(') {
+                    const expr = parseExpr();
+                    consume();
+                    return expr;
+                }
+                const token = peek();
+                if (token.type === 'number') { pos++; return new Node('num', token.value); }
+                if (token.type === 'ident') {
+                    const name = consume().value;
+                    if (name === 'TRUE') { pos++; return new Node('bool', true); }
+                    if (name === 'FALSE') { pos++; return new Node('bool', false); }
+                    
+                    const refRegex = /^(\$?)([A-Z]+)(\$?)([0-9]+)$/;
+                    const match = name.match(refRegex);
+                    if (match) {
+                        const col = match[2];
+                        const row = match[4];
+                        const colIndex = col.charCodeAt(0) - 65;
+                        const colAbs = match[1] === '$';
+                        const rowAbs = match[3] === '$';
+                        return new Node('ref', coordToRef(parseInt(row)-1, colIndex), { col, row, colAbs, rowAbs });
+                    }
+                    return parseFunc(name);
+                }
+                return null;
+            }
+
+            function parseFunc(name) {
+                const args = [];
+                if (peek() === '(') {
+                    pos++;
+                    while (peek() !== ')') {
+                        if (peek() === ',') { pos++; continue; }
+                        if (peek() && peek().type === 'ident') {
+                            const first = consume().value;
+                            const second = consume().value;
+                            const firstMatch = first.match(/^(\$?)([A-Z]+)(\$?)([0-9]+)$/);
+                            const secondMatch = second.match(/^(\$?)([A-Z]+)(\$?)([0-9]+)$/);
+                            if (firstMatch && secondMatch) {
+                                const rangeNode = new Node('range', null, [
+                                    new Node('ref', coordToRef(parseInt(firstMatch[4])-1, firstMatch[2].charCodeAt(0)-65), { col: firstMatch[2], row: firstMatch[4], colAbs: firstMatch[1] === '$', rowAbs: firstMatch[3] === '$' }),
+                                    new Node('ref', coordToRef(parseInt(secondMatch[4])-1, secondMatch[2].charCodeAt(0)-65), { col: secondMatch[2], row: secondMatch[4], colAbs: secondMatch[1] === '$', rowAbs: secondMatch[3] === '$' })
+                                ]);
+                                args.push(rangeNode);
+                            } else {
+                                pos--; pos--;
+                                args.push(parseExpr());
+                            }
+                        } else {
+                            args.push(parseExpr());
+                        }
+                    }
+                    consume();
+                }
+                return new Node('func', name, args);
+            }
+
+            function parseExpr() { return parseComparison(); }
+            function parseComparison() {
+                const left = parseAdditive();
+                if (peek() && ['=', '<>', '<', '>', '<=', '>='].includes(peek())) {
+                    const op = consume();
+                    const right = parseAdditive();
+                    return new Node('cmp', op, [left, right]);
+                }
+                return left;
+            }
+            function parseAdditive() {
+                let left = parseMultiplicative();
+                while (peek() && ['+', '-'].includes(peek())) {
+                    const op = consume();
+                    const right = parseMultiplicative();
+                    left = new Node('add', op, [left, right]);
+                }
+                return left;
+            }
+            function parseMultiplicative() {
+                let left = parsePower();
+                while (peek() && ['*', '/'].includes(peek())) {
+                    const op = consume();
+                    const right = parsePower();
+                    left = new Node('mul', op, [left, right]);
+                }
+                return left;
+            }
+            function parsePower() {
+                let left = parseUnary();
+                if (peek() === '^') {
+                    pos++;
+                    const right = parsePower();
+                    left = new Node('pow', '^', [left, right]);
+                }
+                return left;
+            }
+            function parseUnary() {
+                if (peek() === '-') {
+                    pos++;
+                    return new Node('neg', null, [parseUnary()]);
+                }
+                if (peek() === '+') {
+                    pos++;
+                    return parseUnary();
+                }
+                return parsePrimary();
+            }
+
+            const result = parseExpr();
+            while (peek() === '&') {
+                const op = consume();
+                const right = parseAdditive();
+                result = new Node('amp', op, [result, right]);
+            }
+            return result;
+        }
+
+        function getValueFromCell(ref, visiting = new Set()) {
+            if (visiting.has(ref)) return '#CIRC!';
+            visiting.add(ref);
+            const { row, col } = refToCoord(ref);
+            if (row >= ROWS || col >= COLS) return '#REF!';
+            const cell = sheet[row][col];
+            if (cell === null) {
+                visiting.delete(ref);
+                return "";
+            }
+            if (cell.startsWith('=')) {
+                const ast = formulaASTs.get(ref);
+                if (ast) {
+                    let val = evaluateAST(ast, ref, visiting);
+                    if (val === '#CIRC!' || val.startsWith('#')) return val;
+                    if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
+                    if (typeof val === 'number') return formatNumber(val);
+                    return val;
+                }
+                return cell;
+            }
+            visiting.delete(ref);
+            return cell;
+        }
+
+        function evaluateAST(node, currentRef, visiting) {
+            if (node.type === 'num') return node.value;
+            if (node.type === 'bool') return node.value;
+            if (node.type === 'ref') {
+                const target = node.value;
+                if (visiting.has(target)) return '#CIRC!';
+                const val = getValueFromCell(target, visiting);
+                if (val === '#CIRC!' || val.startsWith('#')) return val;
+                if (val === '') return 0;
+                const num = parseFloat(val);
+                return isNaN(num) ? val : num;
+            }
+            if (node.type === 'range') {
+                const start = node.children[0].value;
+                const end = node.children[1].value;
+                let res = [];
+                const startCol = start.charCodeAt(0) - 65;
+                const startRow = parseInt(start.slice(1)) - 1;
+                const endCol = end.charCodeAt(0) - 65;
+                const endRow = parseInt(end.slice(1)) - 1;
+                for (let r = startRow; r <= endRow; r++) {
+                    for (let c = startCol; c <= endCol; c++) {
+                        res.push(getValueFromCell(coordToRef(r, c), visiting));
+                    }
+                }
+                return res;
+            }
+            if (node.type === 'neg') {
+                const val = evaluateAST(node.children[0], currentRef, visiting);
+                if (val === '#VALUE!' || val === '#DIV/0!' || val.startsWith('#')) return val;
+                if (typeof val === 'boolean') return val ? -1 : -0;
+                if (val === '') return -0;
+                return -val;
+            }
+            if (node.type === 'add') {
+                const l = evaluateAST(node.children[0], currentRef, visiting);
+                if (l === '#VALUE!' || l === '#DIV/0!' || l.startsWith('#')) return l;
+                const r = evaluateAST(node.children[1], currentRef, visiting);
+                if (r === '#VALUE!' || r === '#DIV/0!' || r.startsWith('#')) return r;
+                const lVal = typeof l === 'boolean' ? (l ? 1 : 0) : (l === '' ? 0 : l);
+                const rVal = typeof r === 'boolean' ? (r ? 1 : 0) : (r === '' ? 0 : r);
+                if (typeof lVal === 'string' || typeof rVal === 'string') return '#VALUE!';
+                return lVal + rVal;
+            }
+            if (node.type === 'mul') {
+                const l = evaluateAST(node.children[0], currentRef, visiting);
+                if (l === '#VALUE!' || l === '#DIV/0!' || l.startsWith('#')) return l;
+                const r = evaluateAST(node.children[1], currentRef, visiting);
+                if (r === '#VALUE!' || r === '#DIV/0!' || r.startsWith('#')) return r;
+                const lVal = typeof l === 'boolean' ? (l ? 1 : 0) : (l === '' ? 0 : l);
+                const rVal = typeof r === 'boolean' ? (r ? 1 : 0) : (r === '' ? 0 : r);
+                if (typeof lVal === 'string' || typeof rVal === 'string') return '#VALUE!';
+                return lVal * rVal;
+            }
+            if (node.type === 'pow') {
+                const l = evaluateAST(node.children[0], currentRef, visiting);
+                if (l === '#VALUE!' || l === '#DIV/0!' || l.startsWith('#')) return l;
+                const r = evaluateAST(node.children[1], currentRef, visiting);
+                if (r === '#VALUE!' || r === '#DIV/0!' || r.startsWith('#')) return r;
+                const lVal = typeof l === 'boolean' ? (l ? 1 : 0) : (l === '' ? 0 : l);
+                const rVal = typeof r === 'boolean' ? (r ? 1 : 0) : (r === '' ? 0 : r);
+                if (typeof lVal === 'string' || typeof rVal === 'string') return '#VALUE!';
+                return Math.pow(lVal, rVal);
+            }
+            if (node.type === 'amp') {
+                const l = evaluateAST(node.children[0], currentRef, visiting);
+                const r = evaluateAST(node.children[1], currentRef, visiting);
+                if (l === '#VALUE!' || l.startsWith('#')) return l;
+                if (r === '#VALUE!' || r.startsWith('#')) return r;
+                return String(l) + String(r);
+            }
+            if (node.type === 'cmp') {
+                const l = evaluateAST(node.children[0], currentRef, visiting);
+                const r = evaluateAST(node.children[1], currentRef, visiting);
+                if (l === '#VALUE!' || l.startsWith('#')) return l;
+                if (r === '#VALUE!' || r.startsWith('#')) return r;
+                if (node.value === '=') return l === r ? 'TRUE' : 'FALSE';
+                if (node.value === '<>') return l !== r ? 'TRUE' : 'FALSE';
+                if (node.value === '<') return (l < r) ? 'TRUE' : 'FALSE';
+                if (node.value === '>') return (l > r) ? 'TRUE' : 'FALSE';
+                if (node.value === '<=') return (l <= r) ? 'TRUE' : 'FALSE';
+                if (node.value === '>=') return (l >= r) ? 'TRUE' : 'FALSE';
+            }
+            if (node.type === 'func') {
+                const args = node.children.map(c => {
+                    if (c.type === 'range') {
+                        const start = c.children[0].value;
+                        const end = c.children[1].value;
+                        let res = [];
+                        const startCol = start.charCodeAt(0) - 65;
+                        const startRow = parseInt(start.slice(1)) - 1;
+                        const endCol = end.charCodeAt(0) - 65;
+                        const endRow = parseInt(end.slice(1)) - 1;
+                        for (let r = startRow; r <= endRow; r++) {
+                            for (let c = startCol; c <= endCol; c++) {
+                                res.push(getValueFromCell(coordToRef(r, c), visiting));
+                            }
+                        }
+                        return res;
+                    }
+                    return evaluateAST(c, currentRef, visiting);
+                });
+
+                const funcName = node.value;
+                if (funcName === 'SUM') {
+                    let sum = 0;
+                    for (const a of args) {
+                        if (a === '#VALUE!' || a.startsWith('#')) return a;
+                        if (Array.isArray(a)) {
+                            for (const v of a) {
+                                if (typeof v === 'number') sum += v;
+                                else if (typeof v === 'boolean') sum += (v ? 1 : 0);
+                                else if (v === '') continue;
+                                else if (isNaN(parseFloat(v))) return '#VALUE!';
+                                else sum += parseFloat(v);
+                            }
+                        } else if (typeof a === 'number') sum += a;
+                        else if (typeof a === 'boolean') sum += (a ? 1 : 0);
+                        else if (a === '') continue;
+                        else if (isNaN(parseFloat(a))) return '#VALUE!';
+                        else sum += parseFloat(a);
+                    }
+                    return sum;
+                }
+                if (funcName === 'AVERAGE') {
+                    let sum = 0, count = 0;
+                    for (const a of args) {
+                        if (a === '#VALUE!' || a.startsWith('#')) return a;
+                        if (Array.isArray(a)) {
+                            for (const v of a) {
+                                if (typeof v === 'number') { sum += v; count++; }
+                                else if (typeof v === 'boolean') { sum += (v ? 1 : 0); count++; }
+                                else if (v === '') continue;
+                                else if (isNaN(parseFloat(v))) return '#VALUE!';
+                                else { sum += parseFloat(v); count++; }
+                            }
+                        } else if (typeof a === 'number') { sum += a; count++; }
+                        else if (typeof a === 'boolean') { sum += (a ? 1 : 0); count++; }
+                        else if (a === '') continue;
+                        else if (isNaN(parseFloat(a))) return '#VALUE!';
+                        else { sum += parseFloat(a); count++; }
+                    }
+                    return count === 0 ? '#DIV/0!' : sum / count;
+                }
+                if (funcName === 'MIN') {
+                    let min = Infinity;
+                    for (const a of args) {
+                        if (a === '#VALUE!' || a.startsWith('#')) return a;
+                        if (Array.isArray(a)) {
+                            for (const v of a) {
+                                if (typeof v === 'number') min = Math.min(min, v);
+                                else if (typeof v === 'boolean') min = Math.min(min, v ? 1 : 0);
+                                else if (v === '') continue;
+                                else if (isNaN(parseFloat(v))) return '#VALUE!';
+                                else min = Math.min(min, parseFloat(v));
+                            }
+                        } else if (typeof a === 'number') min = Math.min(min, a);
+                        else if (typeof a === 'boolean') min = Math.min(min, a ? 1 : 0);
+                        else if (a === '') continue;
+                        else if (isNaN(parseFloat(a))) return '#VALUE!';
+                        else min = Math.min(min, parseFloat(a));
+                    }
+                    return isFinite(min) ? min : 0;
+                }
+                if (funcName === 'MAX') {
+                    let max = -Infinity;
+                    for (const a of args) {
+                        if (a === '#VALUE!' || a.startsWith('#')) return a;
+                        if (Array.isArray(a)) {
+                            for (const v of a) {
+                                if (typeof v === 'number') max = Math.max(max, v);
+                                else if (typeof v === 'boolean') max = Math.max(max, v ? 1 : 0);
+                                else if (v === '') continue;
+                                else if (isNaN(parseFloat(v))) return '#VALUE!';
+                                else max = Math.max(max, parseFloat(v));
+                            }
+                        } else if (typeof a === 'number') max = Math.max(max, a);
+                        else if (typeof a === 'boolean') max = Math.max(max, a ? 1 : 0);
+                        else if (a === '') continue;
+                        else if (isNaN(parseFloat(a))) return '#VALUE!';
+                        else max = Math.max(max, parseFloat(a));
+                    }
+                    return isFinite(max) ? max : 0;
+                }
+                if (funcName === 'COUNT') {
+                    let count = 0;
+                    for (const a of args) {
+                        if (a === '#VALUE!' || a.startsWith('#')) return a;
+                        if (Array.isArray(a)) {
+                            for (const v of a) {
+                                if (typeof v === 'number') count++;
+                                else if (typeof v === 'boolean') count++;
+                                else if (v === '') continue;
+                                else if (isNaN(parseFloat(v))) continue;
+                                else count++;
+                            }
+                        } else if (typeof a === 'number') count++;
+                        else if (typeof a === 'boolean') count++;
+                        else if (a === '') continue;
+                        else if (isNaN(parseFloat(a))) continue;
+                        else count++;
+                    }
+                    return count;
+                }
+                if (funcName === 'IF') {
+                    const cond = args[0];
+                    if (cond === '#VALUE!' || cond.startsWith('#')) return cond;
+                    const res = (cond === 'TRUE') ? args[1] : (typeof cond === 'number' ? (cond !== 0 ? args[1] : args[2]) : (cond !== false ? args[1] : args[2]));
+                    if (res === '#VALUE!' || res.startsWith('#')) return res;
+                    return res;
+                }
+                if (funcName === 'AND') {
+                    for (const a of args) {
+                        if (a === '#VALUE!' || a.startsWith('#')) return a;
+                        if (typeof a === 'boolean' && !a) return false;
+                        if (typeof a === 'number' && a === 0) return false;
+                        if (a === 'FALSE') return false;
+                    }
+                    return true;
+                }
+                if (funcName === 'OR') {
+                    for (const a of args) {
+                        if (a === '#VALUE!' || a.startsWith('#')) return a;
+                        if (typeof a === 'boolean' && a) return true;
+                        if (typeof a === 'number' && a !== 0) return true;
+                        if (a === 'TRUE') return true;
+                    }
+                    return false;
+                }
+                if (funcName === 'NOT') {
+                    const a = args[0];
+                    if (a === '#VALUE!' || a.startsWith('#')) return a;
+                    return !a;
+                }
+                if (funcName === 'ABS') {
+                    const a = args[0];
+                    if (a === '#VALUE!' || a.startsWith('#')) return a;
+                    return Math.abs(typeof a === 'boolean' ? (a ? 1 : 0) : a);
+                }
+                if (funcName === 'ROUND') {
+                    const a = args[0];
+                    const d = args[1];
+                    if (a === '#VALUE!' || a.startsWith('#')) return a;
+                    const digits = typeof d === 'number' ? d : 0;
+                    return Math.round(a * Math.pow(10, digits)) / Math.pow(10, digits);
+                }
+                if (funcName === 'CONCAT') {
+                    let res = '';
+                    for (const a of args) {
+                        if (a === '#VALUE!' || a.startsWith('#')) return a;
+                        res += String(a);
+                    }
+                    return res;
+                }
+                return '#NAME?';
+            }
+            return null;
+        }
+
+        function formatNumber(num) {
+            if (typeof num === 'number') {
+                let s = num.toPrecision(10);
+                if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+                if (s === '-0') s = '0';
+                return s;
+            }
+            return num;
+        }
+
+        function updateCellDisplay(ref) {
+            const { row, col } = refToCoord(ref);
+            const cellEl = document.querySelector(`[data-ref="${ref}"] .cell-content`);
+            const val = getValueFromCell(ref);
+            cellEl.textContent = val;
+        }
+
+        function recalculateAndUpdateAll() {
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const ref = coordToRef(r, c);
+                    const cellEl = document.querySelector(`[data-ref="${ref}"] .cell-content`);
+                    cellEl.textContent = getValueFromCell(ref);
+                }
+            }
+        }
+
+        function renderGrid() {
+            document.getElementById('grid').innerHTML = '';
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const ref = coordToRef(r, c);
+                    const td = document.createElement('td');
+                    td.className = 'cell';
+                    td.dataset.ref = ref;
+                    td.innerHTML = `<div class="cell-content"></div>`;
+                    if (r === 0 && c === 0) td.className += ' header';
+                    td.addEventListener('click', () => {
+                        state.currentCell = ref;
+                        updateFormulaBar(ref);
+                    });
+                    document.getElementById('grid').appendChild(td);
+                }
+            }
+            recalculateAndUpdateAll();
+        }
+
+        function updateFormulaBar(ref) {
+            document.getElementById('formula-bar').textContent = sheet[refToCoord(ref).row][refToCoord(ref).col] || '';
+        }
+
+        function commitFormulaBar() {
+            const val = document.getElementById('formula-bar').textContent;
+            const ref = state.currentCell;
+            const { row, col } = refToCoord(ref);
+            undoStack.push({ ref, oldVal: sheet[row][col], oldAst: formulaASTs.get(ref) });
+            redoStack.length = 0;
+            if (val.startsWith('=')) {
+                formulaASTs.set(ref, parse(val.substring(1)));
+                sheet[row][col] = val;
+            } else {
+                formulaASTs.delete(ref);
+                sheet[row][col] = val;
+            }
+            recalculateAndUpdateAll();
+        }
+
+        window.__test = {
+            reset: () => {
+                sheet.forEach(row => row.fill(null));
+                formulaASTs.clear();
+                undoStack.length = 0;
+                redoStack.length = 0;
+            },
+            set: (ref, text) => {
+                const { row, col } = refToCoord(ref);
+                undoStack.push({ ref, oldVal: sheet[row][col], oldAst: formulaASTs.get(ref) });
+                redoStack.length = 0;
+                if (text.startsWith('=')) {
+                    formulaASTs.set(ref, parse(text.substring(1)));
+                    sheet[row][col] = text;
+                } else {
+                    formulaASTs.delete(ref);
+                    sheet[row][col] = text;
+                }
+                recalculateAndUpdateAll();
+            },
+            get: (ref) => {
+                return formatNumber(getValueFromCell(ref));
+            },
+            undo: () => {
+                if (undoStack.length === 0) return;
+                const last = undoStack.pop();
+                const { row, col } = refToCoord(last.ref);
+                sheet[row][col] = last.oldVal;
+                if (last.oldAst) formulaASTs.set(last.ref, last.oldAst);
+                else formulaASTs.delete(last.ref);
+                recalculateAndUpdateAll();
+            },
+            redo: () => {
+                if (redoStack.length === 0) return;
+                const last = redoStack.pop();
+                const { row, col } = refToCoord(last.ref);
+                const text = last.oldVal;
+                if (text.startsWith('=')) {
+                    formulaASTs.set(last.ref, parse(text.substring(1)));
+                    sheet[row][col] = text;
+                } else {
+                    formulaASTs.delete(last.ref);
+                    sheet[row][col] = text;
+                }
+                recalculateAndUpdateAll();
+            },
+            copy: (fromRef, toRef) => {
+                const from = sheet[refToCoord(fromRef).row][refToCoord(fromRef).col];
+                const { row: toRow, col: toCol } = refToCoord(toRef);
+                const fromCoord = refToCoord(fromRef);
+                const toCoord = refToCoord(toRef);
+                const dr = toRow - fromRow;
+                const dc = toCol - fromCol;
+                undoStack.push({ ref: toRef, oldVal: sheet[toRow][toCol], oldAst: formulaASTs.get(toRef) });
+                redoStack.length = 0;
+                if (from.startsWith('=')) {
+                    const ast = formulaASTs.get(fromRef);
+                    const newAst = deepCopyAST(ast);
+                    shiftRefs(newAst, dr, dc);
+                    formulaASTs.set(toRef, newAst);
+                    sheet[toRow][toCol] = from;
+                } else {
+                    formulaASTs.delete(toRef);
+                    sheet[toRow][toCol] = from;
+                }
+                recalculateAndUpdateAll();
+            }
+        };
+
+        function deepCopyAST(node) {
+            return new Node(node.type, node.value, node.children.map(c => deepCopyAST(c)));
+        }
+
+        function shiftRefs(node, dr, dc) {
+            if (node.type === 'ref') {
+                const raw = node.value;
+                const refRegex = /^(\$?)([A-Z]+)(\$?)([0-9]+)$/;
+                const match = raw.match(refRegex);
+                if (!match) return;
+                const colAbs = match[1] === '$';
+                const rowAbs = match[3] === '$';
+                const col = match[2].charCodeAt(0) - 65;
+                const row = parseInt(match[4]) - 1;
+                const newRow = rowAbs ? row : row + dr;
+                const newCol = colAbs ? col : col + dc;
+                if (newRow >= ROWS || newCol >= COLS) {
+                    node.value = '#REF!';
+                } else {
+                    node.value = coordToRef(newRow, newCol);
+                }
+            }
+            node.children.forEach(c => shiftRefs(c, dr, dc));
+        }
+
+        renderGrid();
+        updateFormulaBar('A1');
+    </script>
+</body>
+</html>

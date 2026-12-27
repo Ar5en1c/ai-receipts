@@ -1,9 +1,375 @@
 {
   "channel": "@AIReceiptsShow",
   "channel_url": "https://www.youtube.com/@AIReceiptsShow",
-  "episode_count": 7,
-  "demo_count": 39,
+  "episode_count": 8,
+  "demo_count": 58,
   "episodes": [
+    {
+      "slug": "nvidia-dory-cascade-vs-qwen4-12gb",
+      "title": "NVIDIA Dory 2.0 4B and Cascade 3 30B vs Qwen4 35B on a 12 GB GPU",
+      "short_title": "Dory 2.0 and Cascade 3 vs Qwen4",
+      "date": "2026-12-26",
+      "status": "published",
+      "youtube_url": "https://youtu.be/HE21VYvpcrA",
+      "youtube_id": "HE21VYvpcrA",
+      "hardware": "NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB DDR5 RAM, Core i7-14700KF, Windows 11 (Dory in WSL2)",
+      "tags": [
+        "12GB VRAM",
+        "RTX 5070",
+        "Dory 2.0 4B",
+        "Nemotron Cascade 3",
+        "Qwen4 35B-A3B",
+        "llama.cpp",
+        "Three.js"
+      ],
+      "headline": "NVIDIA's two new local models fix code well and get lost on an empty page. Qwen4 built the block world three times out of three. Cascade 3 and Dory 2.0 did not finish one.",
+      "summary": "Same prompts, 64K window, up to 56,000 tokens a reply, each maker's own sampling, and up to three fix rounds for every model. With one loop, Dory missed hidden bug-fix tests in all three runs. With two loops it passed them all. NVIDIA's strongest Dory scores are in math, and math was not tested here.",
+      "claim": "NVIDIA's chart puts a looped 4B model just above Qwen3.6 35B-A3B.",
+      "best_decode_tok_s": 92,
+      "peak_vram_mib": null,
+      "commands": [
+        {
+          "label": "Cascade 3 30B (--load-mode none took it from 29 to 92 tok/s here)",
+          "engine": "llama.cpp b13489 (Windows)",
+          "model": "Xylolabs IQ4_XS (17.9 GB)",
+          "command": "llama-server -m Nemotron-Labs-Cascade-3-30B-A3B-IQ4_XS.gguf -ngl 99 -cmoe --moe-cache-mib 7680 --cache-ram 0 --load-mode none -fa on -c 65536 -ctk q8_0 -ctv q8_0 -np 1 --jinja --override-kv tokenizer.ggml.add_bos_token=bool:false --temp 1.0 --top-p 0.95"
+        },
+        {
+          "label": "Dory 2.0: build NVIDIA's version of llama.cpp first (its change, PR 32766, was still a draft on Dec 25)",
+          "engine": "llama.cpp branch at c7a20095 (WSL2, CUDA)",
+          "model": "-",
+          "command": "git clone https://github.com/shan18/llama.cpp dory-llama\ncd dory-llama\ngit checkout c7a2009584dce855eb7dece379010e89f1ceb521\ncmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON\ncmake --build build --target llama-server -j"
+        },
+        {
+          "label": "Dory 2.0 4B with two loops (change num_loops to 1 or 4 to try the others)",
+          "engine": "that build",
+          "model": "NVIDIA BF16 (8.2 GB)",
+          "command": "./build/bin/llama-server -m NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16.gguf -ngl 999 --ctx-size 65536 --parallel 1 --batch-size 512 --ubatch-size 512 --cache-type-k f16 --cache-type-v f16 --flash-attn on --no-context-shift --jinja --reasoning on --temp 1.0 --top-p 0.95 --top-k 0 --min-p 0 --repeat-penalty 1 --load-mode none --override-kv \"dory2.num_loops=int:2,dory2.recurrent_kv_cache_mode=str:per_loop\""
+        }
+      ],
+      "scoreboard": [
+        {
+          "arm": "Cascade 3 30B",
+          "engine": "llama.cpp b13489",
+          "model": "IQ4_XS",
+          "short_tok_s": "92",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "-",
+          "notes": "Writing 95. Spills into normal memory.",
+          "command_index": 0
+        },
+        {
+          "arm": "Dory 2.0, 1 loop",
+          "engine": "NVIDIA's branch",
+          "model": "BF16",
+          "short_tok_s": "66",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "-",
+          "notes": "Fits the card whole.",
+          "command_index": 2
+        },
+        {
+          "arm": "Dory 2.0, 2 loops",
+          "engine": "NVIDIA's branch",
+          "model": "BF16",
+          "short_tok_s": "47",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "-",
+          "notes": "NVIDIA's default, and the one to use.",
+          "command_index": 2
+        },
+        {
+          "arm": "Dory 2.0, 4 loops",
+          "engine": "NVIDIA's branch",
+          "model": "BF16",
+          "short_tok_s": "30",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "-",
+          "notes": "Slower, no better at the builds.",
+          "command_index": 2
+        }
+      ],
+      "tables": [
+        {
+          "title": "Every job, every run",
+          "columns": [
+            "Job",
+            "Qwen4 35B",
+            "Cascade 3 30B",
+            "Dory 2.0, 2 loops"
+          ],
+          "rows": [
+            [
+              "Breakout, works after fixes",
+              "3 of 3 (1.2, 2.1, 1.1 min)",
+              "3 of 3 (8.4, 5.5, 1.6 min)",
+              "1 of 3 (13.9, 16.8, 17.5 min)"
+            ],
+            [
+              "Block world, works after fixes",
+              "3 of 3 (3.3, 4.1, 5.6 min)",
+              "0 of 3 (6.4, 7.7, 6.4 min)",
+              "0 of 3 (48.8, 50.0, 55.6 min)"
+            ],
+            [
+              "Bug fix, hidden tests of 12",
+              "12, 12, 12",
+              "12, 12, 12",
+              "12, 12, 12"
+            ],
+            [
+              "Spreadsheet, hidden tests of 60",
+              "54, 58, 60",
+              "8, 3, 0",
+              "0, 6"
+            ],
+            [
+              "MiniLisp, hidden tests of 57",
+              "57, 57 (last video)",
+              "55 (one run)",
+              "20 (one run, stopped at stage 2 of 6)"
+            ],
+            [
+              "Website, one run, first try",
+              "3.4 min",
+              "2.3 min",
+              "21.2 min"
+            ]
+          ]
+        },
+        {
+          "title": "What Dory's loops change",
+          "columns": [
+            "Loops",
+            "Tokens per second",
+            "Bug fix, hidden tests of 12",
+            "Block world"
+          ],
+          "rows": [
+            [
+              "1",
+              "66",
+              "10, 9, 11",
+              "0 of 2"
+            ],
+            [
+              "2",
+              "47",
+              "12, 12, 12",
+              "0 of 3"
+            ],
+            [
+              "4",
+              "30",
+              "12, 12, 12",
+              "0 of 1"
+            ]
+          ]
+        }
+      ],
+      "catches_and_fixes": [
+        {
+          "title": "Cascade 3 reads from the disk by default",
+          "detail": "llama.cpp could keep only part of the model in RAM, so it kept reading the file again: 29 tok/s. With --load-mode none it ran at 92."
+        },
+        {
+          "title": "Dory can think until it runs out of room",
+          "detail": "With two loops, all three first tries at the block world used the full 56,000 tokens before the page was finished."
+        },
+        {
+          "title": "Our own test had faults, and those runs were redone",
+          "detail": "The Breakout player gave wrong feedback in some fix rounds, and Cascade's fix chats first left out its earlier thinking. The affected runs were repeated before the video."
+        }
+      ],
+      "sources": [
+        {
+          "label": "NVIDIA on Dory 2.0",
+          "url": "https://research.nvidia.com/labs/nemotron/dory2.0/"
+        },
+        {
+          "label": "NVIDIA on Cascade 3",
+          "url": "https://research.nvidia.com/labs/nemotron/nemotron-cascade-3/"
+        },
+        {
+          "label": "Dory 2.0 4B GGUF",
+          "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-GGUF"
+        },
+        {
+          "label": "Cascade 3 30B model card",
+          "url": "https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B"
+        },
+        {
+          "label": "Dory support in llama.cpp (draft)",
+          "url": "https://github.com/ggml-org/llama.cpp/pull/32766"
+        },
+        {
+          "label": "Qwen4 35B settings: the eight-app test",
+          "url": "https://youtu.be/T95qu8sjOds"
+        }
+      ],
+      "demos": [
+        {
+          "title": "Breakout (Qwen4 35B, run 1)",
+          "file": "qwen4_breakout_1.html",
+          "kind": "2D Game",
+          "engine": "Qwen4 35B",
+          "metrics": "1.2 min | 5,132 tok | first try",
+          "notes": "The middle run of three."
+        },
+        {
+          "title": "Breakout (Cascade 3 30B, run 2)",
+          "file": "cascade3_breakout_2.html",
+          "kind": "2D Game",
+          "engine": "Cascade 3 30B",
+          "metrics": "5.5 min | 27,049 tok | 1 fix",
+          "notes": "First try counted the bricks but left them on screen."
+        },
+        {
+          "title": "Breakout (Dory 2.0 4B, 2 loops, run 1)",
+          "file": "dory_2loops_breakout_1.html",
+          "kind": "2D Game",
+          "engine": "Dory 2.0 4B, 2 loops",
+          "metrics": "13.9 min | 38,064 tok | 2 fixes",
+          "notes": "Dory's one working game. The bricks sit in the corner."
+        },
+        {
+          "title": "Breakout (Dory 2.0 4B, 2 loops, run 2)",
+          "file": "dory_2loops_breakout_2.html",
+          "kind": "2D Game",
+          "engine": "Dory 2.0 4B, 2 loops",
+          "metrics": "16.8 min | 45,949 tok | 3 fixes, still broken",
+          "notes": "The floating ball from the video: it halves its speed at every brick."
+        },
+        {
+          "title": "Breakout (Dory 2.0 4B, 2 loops, run 3)",
+          "file": "dory_2loops_breakout_3.html",
+          "kind": "2D Game",
+          "engine": "Dory 2.0 4B, 2 loops",
+          "metrics": "17.5 min | 47,595 tok | 3 fixes, still broken",
+          "notes": "Play with the mouse. The arrow keys do nothing and the game never ends."
+        },
+        {
+          "title": "Block world (Qwen4 35B, run 1)",
+          "file": "qwen4_voxel_1.html",
+          "kind": "3D Game",
+          "engine": "Qwen4 35B",
+          "metrics": "3.3 min | 15,209 tok | first try",
+          "notes": "Dig, build, day and night."
+        },
+        {
+          "title": "Block world (Qwen4 35B, run 2)",
+          "file": "qwen4_voxel_2.html",
+          "kind": "3D Game",
+          "engine": "Qwen4 35B",
+          "metrics": "4.0 min | 19,680 tok | first try",
+          "notes": "Works, but it is all grey rock."
+        },
+        {
+          "title": "Block world (Qwen4 35B, run 3)",
+          "file": "qwen4_voxel_3.html",
+          "kind": "3D Game",
+          "engine": "Qwen4 35B",
+          "metrics": "5.5 min | 23,203 tok | 1 fix",
+          "notes": "The one with snow. A typo broke the first try."
+        },
+        {
+          "title": "Block world (Cascade 3 30B, run 2)",
+          "file": "cascade3_voxel_2.html",
+          "kind": "3D Game",
+          "engine": "Cascade 3 30B",
+          "metrics": "7.7 min | 39,309 tok | 3 fixes, still broken",
+          "notes": "Empty: no ground after three fixes."
+        },
+        {
+          "title": "Block world (Cascade 3 30B, run 3)",
+          "file": "cascade3_voxel_3.html",
+          "kind": "3D Game",
+          "engine": "Cascade 3 30B",
+          "metrics": "6.4 min | 32,721 tok | 3 fixes, still broken",
+          "notes": "Empty: sky and a block menu."
+        },
+        {
+          "title": "Block world (Dory 2.0 4B, 2 loops, run 1)",
+          "file": "dory_2loops_voxel_1.html",
+          "kind": "3D Game",
+          "engine": "Dory 2.0 4B, 2 loops",
+          "metrics": "48.8 min | 128,075 tok | 3 fixes, still broken",
+          "notes": "Empty after three fixes."
+        },
+        {
+          "title": "Block world (Dory 2.0 4B, 2 loops, run 2)",
+          "file": "dory_2loops_voxel_2.html",
+          "kind": "3D Game",
+          "engine": "Dory 2.0 4B, 2 loops",
+          "metrics": "50.0 min | 130,807 tok | 3 fixes, still broken",
+          "notes": "Empty: only sky."
+        },
+        {
+          "title": "Block world (Dory 2.0 4B, 4 loops, run 1)",
+          "file": "dory_4loops_voxel_1.html",
+          "kind": "3D Game",
+          "engine": "Dory 2.0 4B, 4 loops",
+          "metrics": "55.5 min | 91,015 tok | 3 fixes, still broken",
+          "notes": "Empty with four loops too."
+        },
+        {
+          "title": "Spreadsheet (Qwen4 35B, run 2)",
+          "file": "qwen4_sheet_2.html",
+          "kind": "Web App",
+          "engine": "Qwen4 35B",
+          "metrics": "4.8 min | 24,297 tok | first try",
+          "notes": "58 of 60 hidden tests."
+        },
+        {
+          "title": "Spreadsheet (Cascade 3 30B, run 2)",
+          "file": "cascade3_sheet_2.html",
+          "kind": "Web App",
+          "engine": "Cascade 3 30B",
+          "metrics": "10.9 min | 53,309 tok | 3 fixes, still broken",
+          "notes": "3 of 60. The cells do not take what you type."
+        },
+        {
+          "title": "Spreadsheet (Dory 2.0 4B, 2 loops, run 1)",
+          "file": "dory_2loops_sheet_1.html",
+          "kind": "Web App",
+          "engine": "Dory 2.0 4B, 2 loops",
+          "metrics": "28.3 min | 74,533 tok | 3 fixes, still broken",
+          "notes": "0 of 60. Formulas stay as text."
+        },
+        {
+          "title": "Desk lamp shop page (Qwen4 35B, run 1)",
+          "file": "qwen4_site_1.html",
+          "kind": "Website",
+          "engine": "Qwen4 35B",
+          "metrics": "3.4 min | 14,859 tok | first try",
+          "notes": "Slides sideways on a phone."
+        },
+        {
+          "title": "Desk lamp shop page (Cascade 3 30B, run 1)",
+          "file": "cascade3_site_1.html",
+          "kind": "Website",
+          "engine": "Cascade 3 30B",
+          "metrics": "2.3 min | 12,697 tok | first try",
+          "notes": "Fits a phone. The night end of the slider says 3 PM."
+        },
+        {
+          "title": "Desk lamp shop page (Dory 2.0 4B, 2 loops, run 1)",
+          "file": "dory_2loops_site_1.html",
+          "kind": "Website",
+          "engine": "Dory 2.0 4B, 2 loops",
+          "metrics": "21.2 min | 55,191 tok | first try",
+          "notes": "The lamp is a stick, and the slider only moves the clock."
+        }
+      ]
+    },
     {
       "slug": "qwen4-35b-eight-apps-12gb",
       "title": "Qwen4 35B on a 12 GB GPU: 8 Apps Tested, 2 Set Up From Zero",

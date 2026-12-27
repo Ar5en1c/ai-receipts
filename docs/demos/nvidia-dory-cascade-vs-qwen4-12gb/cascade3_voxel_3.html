@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voxel Sandbox</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #87CEEB; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        canvas { display: block; }
+        #hotbar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .slot {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #fff;
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .slot.active {
+            border: 2px solid #ffff00;
+            background: rgba(255, 255, 0, 0.2);
+            box-shadow: 0 0 10px #ffff00;
+        }
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            transform: translate(-50%, -50%);
+            border: 2px solid white;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #instructions {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            background: rgba(0,0,0,0.6);
+            padding: 10px;
+            border-radius: 5px;
+            pointer-events: none;
+            font-size: 14px;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div id="crosshair"></div>
+    <div id="instructions">
+        <b>Controls:</b><br>
+        Click to capture mouse<br>
+        WASD: Move | Space: Jump | Shift: Run<br>
+        L-Click: Remove | R-Click: Place<br>
+        1-5: Select Block (G, S, W, D, Ga)<br>
+        Esc: Release mouse
+    </div>
+    <div id="hotbar">
+        <div class="slot active" id="slot1">G</div>
+        <div class="slot" id="slot2">S</div>
+        <div class="slot" id="slot3">W</div>
+        <div class="slot" id="slot4">D</div>
+        <div class="slot" id="slot5">Ga</div>
+    </div>
+
+    <script type="importmap">
+        {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // --- CONFIGURATION ---
+        const WORLD_SIZE = 96;
+        const WORLD_HEIGHT = 40;
+        const SEED = 12345;
+        const WATER_LEVEL = 12;
+        const DAY_LENGTH = 120; 
+
+        const BLOCK_TYPES = {
+            AIR: 0,
+            GRASS: 1,
+            STONE: 2,
+            WOOD: 3,
+            SAND: 4,
+            GLASS: 5,
+            WATER: 6
+        };
+
+        const BLOCK_COLORS = {
+            [BLOCK_TYPES.GRASS]: { top: 0x4a7c4a },
+            [BLOCK_TYPES.STONE]: { top: 0x7d7d7d },
+            [BLOCK_TYPES.WOOD]: { top: 0x8b5a2b },
+            [BLOCK_TYPES.SAND]: { top: 0xe6d2a1 },
+            [BLOCK_TYPES.GLASS]: { top: 0xc0e0f0 },
+            [BLOCK_TYPES.WATER]: { top: 0x406080 }
+        };
+
+        // --- NOISE GENERATION ---
+        function seededRandom(seed) {
+            return function() {
+                seed |= 0;
+                seed = seed + 0x6D2B79F5 | 0;
+                let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+                t = t + Math.imul(seed ^ seed >>> 7, 61 | seed) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            }
+        }
+
+        function generateNoiseGrid(size, seed) {
+            const rand = seededRandom(seed);
+            const grid = [];
+            for (let i = 0; i < size * size; i++) grid.push(rand());
+            return { grid, size };
+        }
+
+        function sampleNoise(noise, x, y) {
+            const intX = Math.floor(x);
+            const intY = Math.floor(y);
+            const x_frac = x - intX;
+            const y_frac = y - intY;
+            const v00 = noise.grid[intY * noise.size + intX];
+            const v10 = noise.grid[intY * noise.size + intX + 1];
+            const v01 = noise.grid[(intY + 1) * noise.size + intX];
+            const v11 = noise.grid[(intY + 1) * noise.size + intX + 1];
+            const s_x = x_frac * x_frac * (3 - 2 * x_frac);
+            const s_y = y_frac * y_frac * (3 - 2 * y_frac);
+            return v00 * (1-s_x) * (1-s_y) + v10 * s_x * (1-s_y) + v01 * (1-s_x) * s_y + v11 * s_x * s_y;
+        }
+
+        // --- WORLD DATA ---
+        const worldData = new Uint8Array(WORLD_SIZE * WORLD_SIZE * WORLD_HEIGHT);
+        const noise1 = generateNoiseGrid(64, SEED);
+        const noise2 = generateNoiseGrid(64, SEED + 1);
+
+        function getTerrainHeight(x, z) {
+            const nx = (x / 16) * 8;
+            const nz = (z / 16) * 8;
+            const h1 = sampleNoise(noise1, nx, nz);
+            const h2 = sampleNoise(noise2, nx * 2, nz * 2);
+            return Math.floor(h1 * 15 + h2 * 10) + 5;
+        }
+
+        function generateWorld() {
+            for (let x = 0; x < WORLD_SIZE; x++) {
+                for (let z = 0; z < WORLD_SIZE; z++) {
+                    const h = getTerrainHeight(x, z);
+                    for (let y = 0; y < WORLD_HEIGHT; y++) {
+                        let type = BLOCK_TYPES.AIR;
+                        if (y <= h) {
+                            if (y < h) type = BLOCK_TYPES.STONE;
+                            else {
+                                if (h < WATER_LEVEL + 1) type = BLOCK_TYPES.SAND;
+                                else type = BLOCK_TYPES.GRASS;
+                            }
+                        }
+                        if (h < WATER_LEVEL) {
+                            if (y > h && y <= WATER_LEVEL) type = BLOCK_TYPES.WATER;
+                        }
+                        const index = (y * WORLD_SIZE + z) * WORLD_SIZE + x;
+                        worldData[index] = type;
+                    }
+                    if (h > WATER_LEVEL && h < 30 && x % 15 === 0 && z % 15 === 0 && x > 5 && z > 5) {
+                        for (let ty = h + 1; ty <= h + 4; ty++) worldData[(ty * WORLD_SIZE + z) * WORLD_SIZE + x] = BLOCK_TYPES.WOOD;
+                        for (let dy = -1; dy <= 1; dy++) {
+                            for (let dx = -1; dx <= 1; dx++) {
+                                if (dx === 0 && dy === 0) continue;
+                                const lx = x + dx, lz = z + dz;
+                                if (lx >= 0 && lx < WORLD_SIZE && lz >= 0 && lz < WORLD_SIZE) {
+                                    worldData[((h + 4) * WORLD_SIZE + lz) * WORLD_SIZE + lx] = BLOCK_TYPES.GRASS;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- THREE.JS SETUP ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        const ambientLight = new THREE.AmbientLight(0x404040, 2);
+        scene.add(sunLight);
+        scene.add(ambientLight);
+
+        const skyGeo = new THREE.SphereGeometry(500, 32, 15);
+        const skyMat = new THREE.ShaderMaterial({
+            uniforms: {
+                topColor: { value: new THREE.Color(0x0000ff) },
+                bottomColor: { value: new THREE.Color(0xffffff) },
+                offset: { value: 10 },
+                exponent: { value: 0.5 }
+            },
+            vertexShader: `varying vec3 vWorldPosition; void main() { vec4 worldPosition = vec4(position, 1.0); vWorldPosition = worldPosition.xyz; gl_Position = projectionMatrix * modelViewMatrix * worldPosition; }`,
+            fragmentShader: `uniform vec3 topColor; uniform vec3 bottomColor; uniform float offset; uniform float exponent; varying vec3 vWorldPosition; void main() { float h = normalize(vWorldPosition + vec3(0.0, offset, 0.0)).y; gl_FragColor = vec4(mix(bottomColor, topColor, max(h - offset, 0.0)), 1.0); }`
+        });
+        const sky = new THREE.Mesh(skyGeo, skyMat);
+        scene.add(sky);
+
+        const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 32), new THREE.MeshBasicMaterial({ color: 0xffffaa }));
+        const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 32), new THREE.MeshBasicMaterial({ color: 0xccccff }));
+        scene.add(sunMesh);
+        scene.add(moonMesh);
+
+        // --- MESH GENERATION (FACE CULLING) ---
+        function generateWorldMesh() {
+            const positions = [];
+            const colors = [];
+            const indices = [];
+
+            const faceDefs = [
+                { dir: [1,0,0], corners: [[1,0,0],[1,1,0],[1,1,1],[1,0,1]] },
+                { dir: [-1,0,0], corners: [[0,0,0],[0,1,0],[0,1,1],[0,0,1]] },
+                { dir: [0,1,0], corners: [[0,1,0],[1,1,0],[1,1,1],[0,1,1]] },
+                { dir: [0,-1,0], corners: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
+                { dir: [0,0,1], corners: [[1,0,1],[0,0,1],[0,1,1],[1,1,1]] },
+                { dir: [0,0,-1], corners: [[0,0,0],[1,0,0],[1,1,0],[0,1,0]] }
+            ];
+
+            for (let y = 0; y < WORLD_HEIGHT; y++) {
+                for (let z = 0; z < WORLD_SIZE; z++) {
+                    for (let x = 0; x < WORLD_SIZE; x++) {
+                        const type = worldData[(y * WORLD_SIZE + z) * WORLD_SIZE + x];
+                        if (type === BLOCK_TYPES.AIR) continue;
+
+                        for (let f = 0; f < 6; f++) {
+                            const n = faceDefs[f].dir;
+                            const neighbor = worldData[(((y + n[1]) * WORLD_SIZE + (z + n[2])) * WORLD_SIZE + (x + n[0]))];
+                            const isVisible = (neighbor === BLOCK_TYPES.AIR || neighbor === BLOCK_TYPES.WATER || neighbor === BLOCK_TYPES.GLASS);
+                            if (isVisible) {
+                                const col = new THREE.Color(BLOCK_COLORS[type].top);
+                                const baseIdx = positions.length / 3;
+                                for (let v of faceDefs[f].corners) {
+                                    positions.push(v[0] + x, v[1] + y, v[2] + z);
+                                    colors.push(col.r, col.g, col.b);
+                                }
+                                indices.push(baseIdx, baseIdx + 1, baseIdx + 2);
+                                indices.push(baseIdx, baseIdx + 2, baseIdx + 3);
+                            }
+                        }
+                    }
+                }
+            }
+
+            const geometry = new THREE.BufferGeometry();
+            geometry.setIndex(indices);
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        }
+
+        // --- PLAYER & CONTROLS ---
+        const player = {
+            pos: new THREE.Vector3(48, 20, 48),
+            vel: new THREE.Vector3(0, 0, 0),
+            height: 1.8,
+            width: 0.6,
+            onGround: false,
+            inWater: false
+        };
+
+        let selectedBlock = BLOCK_TYPES.GRASS;
+        const keys = {};
+
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code.startsWith('Digit')) {
+                const n = parseInt(e.code.replace('Digit', ''));
+                if (n === 1) selectedBlock = BLOCK_TYPES.GRASS;
+                if (n === 2) selectedBlock = BLOCK_TYPES.STONE;
+                if (n === 3) selectedBlock = BLOCK_TYPES.WOOD;
+                if (n === 4) selectedBlock = BLOCK_TYPES.SAND;
+                if (n === 5) selectedBlock = BLOCK_TYPES.GLASS;
+                document.querySelectorAll('.slot').forEach((el, i) => {
+                    if (i === n - 1) el.classList.add('active'); else el.classList.remove('active');
+                });
+            }
+        });
+
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        document.addEventListener('mousemove', (e) => {
+            if (document.pointerLockElement === document.body) {
+                const moveX = e.movementX * 0.002;
+                const moveY = e.movementY * 0.002;
+                camera.rotation.y -= moveX;
+                camera.rotation.x -= moveY;
+                camera.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, camera.rotation.x));
+            }
+        });
+
+        document.body.addEventListener('click', () => {
+            if (location.hash !== '#demo') document.body.requestPointerLock();
+        });
+
+        document.addEventListener('mousedown', (e) => {
+            if (document.pointerLockElement !== document.body) return;
+            if (e.button === 0) breakBlock();
+            if (e.button === 2) placeBlock();
+        });
+        document.addEventListener('contextmenu', e => e.preventDefault());
+
+        function updatePlayer() {
+            const run = keys['ShiftLeft'] ? 8 : 4;
+            const moveX = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
+            const moveZ = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0);
+            
+            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+            const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+            
+            player.vel.x += ((forward.x * moveZ + right.x * moveX) * run - player.vel.x) * 0.1;
+            player.vel.z += ((forward.z * moveZ + right.z * moveX) * run - player.vel.z) * 0.1;
+            
+            player.vel.y -= 0.02;
+            if (keys['Space'] && player.onGround) {
+                player.vel.y = 0.15;
+                player.onGround = false;
+            }
+
+            const nextPos = new THREE.Vector3(player.pos.x + player.vel.x, player.pos.y + player.vel.y, player.pos.z + player.vel.z);
+            let collided = false;
+            const bx = Math.floor(nextPos.x + player.width/2);
+            const bz = Math.floor(nextPos.z + player.width/2);
+            
+            if (isSolid(bx, Math.floor(nextPos.y), Math.floor(nextPos.z + player.width/2)) || 
+                isSolid(bx, Math.floor(nextPos.y), Math.floor(nextPos.z - player.width/2))) { player.vel.x = 0; collided = true; }
+            if (isSolid(Math.floor(nextPos.x + player.width/2), Math.floor(nextPos.y), bz) || 
+                isSolid(Math.floor(nextPos.x - player.width/2), Math.floor(nextPos.y), bz)) { player.vel.z = 0; collided = true; }
+            
+            if (!collided && isSolid(Math.floor(nextPos.x), Math.floor(nextPos.y + player.height), Math.floor(nextPos.z))) {
+                player.vel.y = 0; player.onGround = true;
+            }
+
+            player.pos.copy(nextPos);
+            
+            const currentType = worldData[((Math.floor(player.pos.y) * WORLD_SIZE + Math.floor(player.pos.z)) * WORLD_SIZE + Math.floor(player.pos.x))];
+            player.inWater = (currentType === BLOCK_TYPES.WATER);
+            if (player.inWater) {
+                player.vel.x *= 0.8;
+                player.vel.z *= 0.8;
+                if (player.vel.y < -0.05) player.vel.y = -0.05; 
+            }
+        }
+
+        function isSolid(x, y, z) {
+            if (x < 0 || x >= WORLD_SIZE || z < 0 || z >= WORLD_SIZE || y < 0 || y >= WORLD_HEIGHT) return true;
+            const type = worldData[(y * WORLD_SIZE + z) * WORLD_SIZE + x];
+            return type !== BLOCK_TYPES.WATER && type !== BLOCK_TYPES.GLASS;
+        }
+
+        // --- EDITING ---
+        function getTargetBlock() {
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            const inters = raycaster.intersectObjects(scene.children, true);
+            if (inters.length > 0) {
+                const point = inters[0].point;
+                const bx = Math.floor(point.x);
+                const by = Math.floor(point.y);
+                const bz = Math.floor(point.z);
+                const type = worldData[(by * WORLD_SIZE + bz) * WORLD_SIZE + bx];
+                if (type !== BLOCK_TYPES.AIR) {
+                    return { pos: new THREE.Vector3(bx, by, bz), hit: inters[0] };
+                }
+                return null;
+            }
+            return null;
+        }
+
+        function breakBlock() {
+            const target = getTargetBlock();
+            if (target) {
+                const index = (target.pos.y * WORLD_SIZE + target.pos.z) * WORLD_SIZE + target.pos.x;
+                worldData[index] = BLOCK_TYPES.AIR;
+                updateMesh();
+            }
+        }
+
+        function placeBlock() {
+            const target = getTargetBlock();
+            if (target) {
+                const normal = target.hit.face.normal;
+                const newPos = new THREE.Vector3(target.pos.x + normal.x, target.pos.y + normal.y, target.pos.z + normal.z);
+                const index = (newPos.y * WORLD_SIZE + newPos.z) * WORLD_SIZE + newPos.x;
+                worldData[index] = selectedBlock;
+                updateMesh();
+            }
+        }
+
+        function updateMesh() {
+            const oldMesh = scene.children.find(c => c !== sky && c !== sunMesh && c !== moonMesh && c !== outline);
+            if (oldMesh) scene.remove(oldMesh);
+            const newMesh = generateWorldMesh();
+            scene.add(newMesh);
+        }
+
+        const outlineGeo = new THREE.BoxGeometry(1.01, 1.01, 1.01);
+        const outlineMat = new THREE.LineBasicMaterial({ color: 0xffffff });
+        const outline = new THREE.LineSegments(outlineGeo, outlineMat);
+        scene.add(outline);
+
+        function updateOutline() {
+            const target = getTargetBlock();
+            if (target) {
+                outline.position.set(target.pos.x + 0.5, target.pos.y + 0.5, target.pos.z + 0.5);
+                outline.visible = true;
+            } else {
+                outline.visible = false;
+            }
+        }
+
+        // --- DAY/NIGHT ---
+        let elapsedTime = 0;
+        function updateEnvironment() {
+            const dayProgress = (elapsedTime % DAY_LENGTH) / DAY_LENGTH;
+            const angle = dayProgress * Math.PI * 2;
+            sunMesh.position.set(Math.cos(angle) * 100, Math.sin(angle) * 100, 0);
+            moonMesh.position.set(Math.cos(angle + Math.PI) * 100, Math.sin(angle + Math.PI) * 100, 0);
+            const isDay = Math.sin(angle) > 0;
+            sunLight.color.setHex(isDay ? 0xffffff : 0x404040);
+            sunLight.position.copy(sunMesh.position);
+            const fogColor = isDay ? 0x87CEEB : 0x111122;
+            scene.fog = new THREE.Fog(fogColor, 10, 150);
+            scene.background = new THREE.Color(fogColor);
+            if (isDay) {
+                skyMat.uniforms.topColor.value.setHex(0x0000ff);
+                skyMat.uniforms.bottomColor.value.setHex(0xffffff);
+            } else {
+                skyMat.uniforms.topColor.value.setHex(0x000022);
+                skyMat.uniforms.bottomColor.value.setHex(0x000033);
+            }
+        }
+
+        // --- MAIN LOOP ---
+        function animate() {
+            requestAnimationFrame(animate);
+            if (location.hash !== '#demo') {
+                updatePlayer();
+                camera.position.copy(player.pos);
+            } else {
+                const demoPath = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(48, 45, 48),
+                    new THREE.Vector3(20, 50, 48),
+                    new THREE.Vector3(20, 45, 20),
+                    new THREE.Vector3(70, 30, 70),
+                    new THREE.Vector3(70, 60, 20),
+                    new THREE.Vector3(48, 45, 48)
+                ]);
+                const t = (elapsedTime % 20) / 20;
+                camera.position.copy(demoPath.getPoint(t));
+                camera.lookAt(new THREE.Vector3(48, 20, 48));
+            }
+            updateEnvironment();
+            updateOutline();
+            renderer.render(scene, camera);
+            elapsedTime += 0.016;
+        }
+
+        generateWorld();
+        scene.add(generateWorldMesh());
+        animate();
+
+    </script>
+</body>
+</html>

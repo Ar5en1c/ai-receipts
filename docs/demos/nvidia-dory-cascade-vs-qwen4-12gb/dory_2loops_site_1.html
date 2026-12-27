@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Halo - Desk Lamp</title>
+  <style>
+    :root {
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --color-cool: #06b6d4;
+      --color-warm: #f59e0b;
+      --color-indigo: #2563eb;
+      --bg: #020617;
+      --surface: #0f172a;
+      --card: #ffffff;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 8px;
+      --radius-sm: 4px;
+      --space: 1.5rem;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-font-smoothing: antialiased; }
+    body {
+      margin: 0; padding: 0;
+      font-family: var(--font-family);
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button { cursor: pointer; border: none; outline: none; font-family: inherit; }
+
+    /* top bar */
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--bg);
+      border-bottom: 1px solid var(--muted);
+      padding: 0.75rem 2rem;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3);
+    }
+    .logo {
+      color: var(--color-indigo);
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-right: 1.5rem;
+    }
+    .top-nav {
+      display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; justify-content: center;
+    }
+    .nav-link {
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.05);
+      transition: background 0.2s;
+    }
+    .nav-link:hover { background: rgba(255,255,255,0.1); }
+    .nav-link:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    .buy-btn {
+      background: var(--color-cool);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 0.5rem 1.2rem;
+      border-radius: var(--radius-sm);
+      transition: background 0.2s;
+    }
+    .buy-btn:hover { background: #0891b2; }
+    .buy-btn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+    /* hero */
+    section.hero {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 2rem;
+      background: var(--surface);
+    }
+    .hero-inner { display: flex; align-items: center; justify-content: center; }
+    .hero-lamp { width: 32rem; max-width: 600px; }
+    .hero-card {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      padding: 2rem;
+      max-width: 550px;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+    }
+    .hero h1 { font-size: clamp(2.5rem, 5vw, 4.5rem); font-weight: 800; margin: 0 0 0.5rem 0; color: #fff; }
+    .hero p { font-size: 1.25rem; color: var(--muted); margin: 0; max-width: 600px; margin-left: auto; margin-right: auto; }
+    .hero-buttons { display: flex; gap: 1rem; justify-content: center; }
+    .hero-btn {
+      padding: 0.75rem 1.5rem;
+      border: 1px solid #fff;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .hero-btn:hover { background: rgba(255,255,255,0.1); }
+    .hero-btn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+    /* steps */
+    section.steps { padding: var(--space) 0; }
+    .steps-container { display: flex; gap: 2rem; }
+    .step {
+      flex: 1; min-width: 300px; text-align: center; padding: 2rem;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: var(--radius);
+    }
+    .reveal {
+      opacity: 0; transform: translateY(40px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .reveal.is-revealed {
+      opacity: 1; transform: translateY(0);
+    }
+    .step h3 { font-size: 1.25rem; margin: 0 0 0.5rem 0; color: var(--color-indigo); }
+    .step p { color: var(--muted); margin: 0; }
+
+    /* features */
+    section.features { padding: var(--space) 0; }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem;
+      max-width: 1200px; margin: 0 auto;
+    }
+    .feature {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .feature:hover {
+      transform: translateY(-2px); box-shadow: 0 10px 20px -5px rgba(0,0,0,0.2);
+    }
+    .feature-icon {
+      width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 1rem; background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-sm);
+    }
+    .feature h4 { font-size: 1.1rem; margin: 0 0 0.5rem 0; color: var(--color-indigo); }
+    .feature p { color: var(--muted); margin: 0; }
+
+    /* live demo */
+    section.live-demo { padding: var(--space) 0; }
+    .demo-grid { display: grid; gap: 1.5rem; }
+    .demo-lamp-wrapper {
+      width: 150px; height: 150px; min-width: 120px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .demo-lamp { width: 100%; max-width: 130px; }
+    .demo-tools { display: flex; align-items: center; gap: 0.75rem; }
+    #time-slider {
+      flex: 1; min-width: 60px; cursor: pointer; accent-color: var(--color-cool);
+    }
+    #time-display { font-size: 1.1rem; font-weight: 700; color: var(--muted); }
+    .demo-mood-overlay {
+      display: none;
+    }
+
+    /* pricing */
+    section.pricing { padding: var(--space) 0; }
+    .pricing-card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: var(--radius);
+      padding: 2rem;
+      max-width: 600px; margin: 0 auto;
+    }
+    .pricing-title { font-size: 1.5rem; margin: 0 0 0.5rem 0; color: var(--color-indigo); }
+    .price { font-size: 1.25rem; font-weight: 800; margin: 0 0 0.5rem 0; color: var(--color-cool); }
+    .bundle-desc { color: var(--muted); font-size: 0.95rem; margin: 0; }
+    .toggle-wrapper {
+      display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.5rem; padding-top: 1rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    .toggle-btn {
+      padding: 0.6rem 1.2rem;
+      border: 1px solid var(--muted);
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .toggle-btn:hover { background: rgba(255,255,255,0.1); }
+    .toggle-btn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+    /* quotes */
+    section.quotes { padding: var(--space) 0; }
+    .carousel {
+      display: flex; align-items: center; justify-content: center;
+      max-width: 1000px; margin: 0 auto;
+    }
+    .quote {
+      min-width: 400px; max-width: 400px; margin: 0 1rem;
+      background: var(--surface);
+      padding: 2rem;
+      border-radius: var(--radius);
+      display: none;
+    }
+    .quote.active { display: block; }
+    .quote h3 { margin: 0 0 0.5rem 0; font-size: 1.1rem; color: var(--color-indigo); }
+    .quote p { color: var(--muted); margin: 0; font-size: 1rem; }
+    .arrow {
+      background: var(--bg);
+      color: var(--muted);
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.05);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s;
+      margin: 0 1rem 0 0;
+    }
+    .arrow:hover { background: rgba(255,255,255,0.05); }
+    .arrow:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    .arrow.prev { margin-right: 1rem; }
+    .arrow.next { margin-left: 1rem; }
+
+    /* FAQ */
+    section.faq { padding: var(--space) 0; }
+    .faq-item { margin-bottom: 1.5rem; }
+    .faq-question {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 0.75rem;
+      transition: background 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+    }
+    .faq-question:hover { background: rgba(255,255,255,0.05); }
+    .faq-question:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    .faq-question summary {
+      padding: 0; margin: 0;
+      font-weight: 700; color: var(--text); font-size: 1rem;
+      cursor: pointer; user-select: none;
+    }
+    .faq-content {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.3s ease-out, padding 0.3s ease;
+      padding: 1rem 1.25rem; color: var(--muted);
+    }
+    .faq-question summary::-webkit-details-marker { display: none; }
+    .faq-question summary closed::-webkit-details-marker { display: none; }
+    .faq-question summary:hover::-webkit-details-marker { display: none; }
+
+    /* footer */
+    footer {
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding: 2rem 2rem 1rem 2rem;
+      background: var(--bg);
+    }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; }
+    .footer-col h4 { color: var(--color-indigo); margin: 0 0 0.5rem 0; }
+    .footer-col p { color: var(--muted); margin: 0; }
+    .email-form { display: flex; gap: 0.5rem; }
+    #email { flex: 1; padding: 0.6rem 1rem; border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-sm); background: rgba(255,255,255,0.02); color: var(--text); }
+    #email:focus { outline: 2px solid var(--color-cool); outline-offset: 2px; background: rgba(6, 182, 212, 0.05); }
+    #email:focus-visible { outline: 2px solid var(--color-cool); outline-offset: 4px; }
+    #submit-btn {
+      padding: 0.6rem 1.2rem; background: var(--color-cool); color: #fff;
+      border: none; border-radius: var(--radius-sm); cursor: pointer;
+      font-weight: 700; transition: background 0.2s;
+    }
+    #submit-btn:hover { background: #0891b2; }
+    #submit-btn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    #thank-you { padding: 1rem; background: rgba(6, 182, 212, 0.1); color: var(--color-cool); text-align: center; margin-top: 1rem; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none !important; transition: none !important; }
+      .reveal.is-revealed { opacity: 1; transform: none !important; }
+      .step { opacity: 1; transform: none !important; }
+    }
+
+    .center { text-align: center; }
+    .max-w { max-width: 1200px; margin: 0 auto; }
+    .glow { fill: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-bar">
+      <div class="logo">HALO</div>
+      <nav class="top-nav">
+        <a href="#" class="nav-link">How it Works</a>
+        <a href="#" class="nav-link">Features</a>
+        <a href="#" class="nav-link">Live Demo</a>
+        <a href="#" class="nav-link">Pricing</a>
+      </nav>
+      <button type="button" class="buy-btn" id="buy-btn">Buy Now</button>
+    </div>
+  </header>
+
+  <section class="reveal hero">
+    <div class="hero-inner">
+      <svg class="hero-lamp" viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="190" width="400" height="10" fill="#cbd5e1" />
+        <rect x="0" y="20" width="12" height="100" rx="3" fill="#c2b280" />
+        <circle cx="0" cy="20" r="14" fill="#cbd5e1" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+        <circle cx="0" cy="20" r="3" fill="#06b6d4" class="hero-glow" />
+      </svg>
+      <div class="hero-card">
+        <h1>Halo. A Lamp That Breathes With Daylight.</h1>
+        <p>Cool white in the morning, warm amber at night—no settings, just the light you need.</p>
+        <div class="hero-buttons">
+          <button type="button" class="hero-btn">Get Halo</button>
+          <button type="button" class="hero-btn">Watch Live</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal steps">
+    <div class="steps-container">
+      <div class="step reveal">
+        <h3>Dawn</h3>
+        <p>Cool white glows as you start the day.</p>
+      </div>
+      <div class="step reveal">
+        <h3>Day</h3>
+        <p>The light settles into a soft, neutral tone.</p>
+      </div>
+      <div class="step reveal">
+        <h3>Dusk</h3>
+        <p>Warm amber fills the room as evening comes.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal features">
+    <div class="max-w features-grid">
+      <div class="feature">
+        <svg class="feature-icon" viewBox="0 0 24 24" style="width:40px;height:40px;"><path d="M20 6L12 2M12 2L2 6" stroke="#f59e0b" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        <h4>Smart Daylight</h4>
+        <p>Adapts to your circadian rhythm automatically.</p>
+      </div>
+      <div class="feature">
+        <svg class="feature-icon" viewBox="0 0 24 24" style="width:40px;height:40px;"><circle cx="12" cy="12" r="5" fill="#c2b280"/></svg>
+        <h4>Brass Finish</h4>
+        <p>Durable, vintage brass arm adds warmth to any desk.</p>
+      </div>
+      <div class="feature">
+        <svg class="feature-icon" viewBox="0 0 24 24" style="width:40px;height:40px;"><circle cx="12" cy="12" r="5" fill="#cbd5e1" stroke="#fff" stroke-width="1" stroke-dasharray="2,2"/></svg>
+        <h4>Frosted Glass</h4>
+        <p>A round frosted-glass head diffuses the glow softly.</p>
+      </div>
+      <div class="feature">
+        <svg class="feature-icon" viewBox="0 0 24 24" style="width:40px;height:40px;"><rect x="4" y="8" width="8" height="6" fill="#c2b280"/><rect x="12" y="8" width="8" height="6" fill="#c2b280"/><rect x="16" y="8" width="8" height="6" fill="#c2b280"/></svg>
+        <h4>Plug &amp; Play</h4>
+        <p>No installation required—just plug and start.</p>
+      </div>
+      <div class="feature">
+        <svg class="feature-icon" viewBox="0 0 24 24" style="width:40px;height:40px;"><rect x="2" y="2" width="20" height="10" rx="2" fill="#cbd5e1"/></svg>
+        <h4>Desk-Smart Form</h4>
+        <p>A compact, elegant design that fits any workspace.</p>
+      </div>
+      <div class="feature">
+        <svg class="feature-icon" viewBox="0 0 24 24" style="width:40px;height:40px;"><path d="M12 22 L12 12 M12 12 L12 2" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+        <h4>30-Day Returns</h4>
+        <p>Love it or not, return within 30 days for a full refund.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal live-demo">
+    <div class="max-w">
+      <div class="demo-grid">
+        <div class="demo-lamp-wrapper">
+          <svg class="demo-lamp" viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="190" width="400" height="10" fill="#cbd5e1" />
+            <rect x="0" y="20" width="12" height="100" rx="3" fill="#c2b280" />
+            <circle cx="0" cy="20" r="14" fill="#cbd5e1" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+            <circle cx="0" cy="20" r="3" class="demo-glow" fill="var(--accent)" />
+          </svg>
+        </div>
+        <div class="demo-tools">
+          <span id="time-display">07:00 AM</span>
+          <input type="range" id="time-slider" min="7" max="22" step="1" value="7" />
+          <div class="demo-mood-overlay" id="mood-overlay"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal pricing">
+    <div class="pricing-card">
+      <h2 class="pricing-title">Lamp</h2>
+      <span class="price" id="price-lamp">$189.00</span>
+      <p class="bundle-desc">The classic Halo with a round frosted-glass head and a brass arm.</p>
+      <svg class="feature-icon" viewBox="0 0 24 24" style="width:40px;height:40px;" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#c2b280"/></svg>
+      <h2 class="pricing-title" style="margin-top:1.5rem;">Lamp with Dock</h2>
+      <span class="price" id="price-dock">$239.00</span>
+      <p class="bundle-desc">All lamp features plus a magnetic dock for your devices.</p>
+      <svg class="feature-icon" viewBox="0 0 24 24" style="width:40px;height:40px;" aria-hidden="true"><rect x="2" y="2" width="20" height="10" rx="2" fill="#cbd5e1"/></svg>
+      <div class="toggle-wrapper">
+        <button type="button" class="toggle-btn" id="pricing-toggle">Buy</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal quotes">
+    <div class="carousel">
+      <div class="arrow prev"><svg viewBox="0 0 24 24" style="width:40px;height:40px;display:block;" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 12 12 12 18"/></svg></div>
+      <div class="quote" id="quote-1"><h3>- Maya</h3><p>This lamp adjusts to my workflow perfectly.</p></div>
+      <div class="arrow next"><svg viewBox="0 0 24 24" style="width:40px;height:40px;display:block;" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 12 12 12 12 6"/></svg></div>
+      <div class="quote" id="quote-2"><h3>- Felix</h3><p>The warm-to-cool transition feels incredibly natural.</p></div>
+      <div class="quote" id="quote-3"><h3>- Sofia</h3><p>I love the brass arm, it looks timeless.</p></div>
+    </div>
+  </section>
+
+  <section class="reveal faq">
+    <div class="faq-item">
+      <div class="faq-question">
+        <details>
+          <summary>What is the price of the Halo?</summary>
+          <p>It is $189.00, with a 30-day return window.</p>
+        </details>
+      </div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-question">
+        <details>
+          <summary>Does it work with my desk setup?</summary>
+          <p>Yes, it is designed to fit compact desks and work surfaces.</p>
+        </details>
+      </div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-question">
+        <details>
+          <summary>Is there a warranty?</summary>
+          <p>Yes, the lamp comes with a 2-year limited warranty.</p>
+        </details>
+      </div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-question">
+        <details>
+          <summary>Can I change the lighting temperature?</summary>
+          <p>Yes, you can schedule the cycle or adjust it manually.</p>
+        </details>
+      </div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-question">
+        <details>
+          <summary>Is the glass fully frosted?</summary>
+          <p>Yes, the round frosted-glass head provides a soft, diffused glow.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h4>Halo</h4>
+        <p>Follow the daylight. Get the light you need.</p>
+      </div>
+      <form id="contact-form" onsubmit="handleFooterSubmit(event)">
+        <input type="email" id="email" placeholder="Enter your email">
+        <button type="submit" id="submit-btn">Send</button>
+      </form>
+    </div>
+    <div id="thank-you" style="display:none;">Thank you! We'll be in touch.</div>
+  </footer>
+
+  <script>
+    (function() {
+      /* ---------- Scroll reveal ---------- */
+      function initScrollReveal() {
+        const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (media.matches) {
+          document.querySelectorAll('.reveal').forEach(el => el.classList.add('is-revealed'));
+        } else {
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-revealed');
+              }
+            });
+          }, { threshold: 0.1 });
+          document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+      }
+      initScrollReveal();
+
+      /* ---------- Live demo slider ---------- */
+      const slider = document.getElementById('time-slider');
+      const display = document.getElementById('time-display');
+      const moodOverlay = document.getElementById('mood-overlay');
+
+      const moodPalette = { cool: '#06b6d4', warm: '#f59e0b' };
+
+      slider.addEventListener('input', (e) => {
+        const val = e.target.value;
+        const hour = parseInt(val, 10);
+        const h12 = (hour % 12) || 12;
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        display.textContent = h12 + ':' + '00' + ' ' + ampm;
+        const isWarm = hour >= 18;
+        const color = isWarm ? moodPalette.warm : moodPalette.cool;
+        document.documentElement.style.setProperty('--accent', color);
+        moodOverlay.style.display = 'block';
+        moodOverlay.style.background = 'linear-gradient(90deg, rgba(6, 182, 212, 0.15) 0%, ' + color + ' 100%)';
+      });
+
+      /* ---------- Pricing toggle ---------- */
+      const toggleBtn = document.getElementById('pricing-toggle');
+      const lampPrice = document.getElementById('price-lamp');
+      const dockPrice = document.getElementById('price-dock');
+      let isLease = false;
+      toggleBtn.addEventListener('click', () => {
+        isLease = !isLease;
+        toggleBtn.textContent = isLease ? 'Lease (Monthly)' : 'Buy';
+        if (isLease) {
+          lampPrice.textContent = '$29.00 /month';
+          dockPrice.textContent = '$35.00 /month';
+        } else {
+          lampPrice.textContent = '$189.00';
+          dockPrice.textContent = '$239.00';
+        }
+      });
+
+      /* ---------- Quotes carousel ---------- */
+      const quoteCards = document.querySelectorAll('.quote');
+      const prevArrow = document.querySelector('.arrow.prev');
+      const nextArrow = document.querySelector('.arrow.next');
+      let currentQuote = 0;
+      const quotesData = [
+        { name: '- Maya', text: 'This lamp adjusts to my workflow perfectly.' },
+        { name: '- Felix', text: 'The warm-to-cool transition feels incredibly natural.' },
+        { name: '- Sofia', text: 'I love the brass arm, it looks timeless.' }
+      ];
+      function showQuote(idx) {
+        currentQuote = (idx + quotesData.length) % quotesData.length;
+        quoteCards.forEach((q, i) => q.classList.remove('active'));
+        quoteCards[currentQuote].classList.add('active');
+      }
+      prevArrow.addEventListener('click', () => showQuote(currentQuote - 1));
+      nextArrow.addEventListener('click', () => showQuote(currentQuote + 1));
+      showQuote(0);
+
+      /* ---------- FAQ ---------- */
+      // Using <details> so no JS required.
+
+      /* ---------- Footer email ---------- */
+      const contactForm = document.getElementById('contact-form');
+      const thankYou = document.getElementById('thank-you');
+      function handleFooterSubmit(e) {
+        e.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        if (email) {
+          thankYou.style.display = 'block';
+          contactForm.reset();
+        }
+      }
+      contactForm.addEventListener('submit', handleFooterSubmit);
+    })();
+  </script>
+</body>
+</html>

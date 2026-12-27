@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breakout</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        canvas {
+            background: #000;
+            border: 2px solid #fff;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let gameState = {
+            state: 'title',
+            score: 0,
+            lives: 3,
+            level: 1,
+            bricks: 0,
+            ballX: 0,
+            ballY: 0,
+            paddleX: 0,
+            respawnTimer: 0,
+            currentSpeed: 4
+        };
+
+        const ball = {
+            x: 0,
+            y: 0,
+            r: 8,
+            dx: 0,
+            dy: 0,
+            color: '#fff'
+        };
+
+        const paddle = {
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 15,
+            color: '#fff'
+        };
+
+        let bricks = [];
+        let particles = [];
+        let bricksLayouts = [
+            { cols: 10 },
+            { cols: 8 },
+            { cols: 6 }
+        ];
+
+        const colors = ['#ff4d4d', '#ffa502', '#ffff00', '#00ff00', '#0000ff'];
+        const brickWidth = 60;
+        const brickHeight = 30;
+        const brickGap = 10;
+        const brickTopOffset = 50;
+        const paddleTopOffset = 40;
+
+        let keys = { left: false, right: false };
+
+        let mouse = { x: 0, y: 0 };
+
+        function handleInput(e) {
+            if (e.type === 'mousemove') {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+            }
+            if (e.type === 'keydown') {
+                if (e.key === 'ArrowLeft' || e.key === 'a') {
+                    keys.left = true;
+                } else if (e.key === 'ArrowRight' || e.key === 'd') {
+                    keys.right = true;
+                } else if (e.key.toLowerCase() === 'space') {
+                    if (gameState.state === 'title') {
+                        startGame();
+                    } else if (gameState.state === 'over') {
+                        resetGame();
+                    }
+                } else if (e.key === 'p' || e.key === 'P') {
+                    if (gameState.state === 'playing') {
+                        gameState.state = 'paused';
+                    } else if (gameState.state === 'paused') {
+                        gameState.state = 'playing';
+                    }
+                }
+            }
+            if (e.type === 'keyup') {
+                if (e.key === 'ArrowLeft' || e.key === 'a') {
+                    keys.left = false;
+                } else if (e.key === 'ArrowRight' || e.key === 'd') {
+                    keys.right = false;
+                }
+            }
+            if (e.type === 'click') {
+                if (gameState.state === 'title') {
+                    startGame();
+                } else if (gameState.state === 'over') {
+                    resetGame();
+                }
+            }
+        }
+
+        window.addEventListener('mousemove', handleInput);
+        window.addEventListener('keydown', handleInput);
+        window.addEventListener('keyup', handleInput);
+        window.addEventListener('click', handleInput);
+
+        function startGame() {
+            gameState.state = 'playing';
+            resetGame();
+        }
+
+        function resetGame() {
+            gameState.state = 'playing';
+            gameState.score = 0;
+            gameState.lives = 3;
+            gameState.level = 1;
+            gameState.bricks = 0;
+            gameState.respawnTimer = 0;
+            
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height / 2;
+            ball.dx = 4;
+            ball.dy = -4;
+            ball.color = '#fff';
+
+            paddle.x = (canvas.width - paddle.w) / 2;
+            paddle.y = canvas.height - 40;
+
+            const config = bricksLayouts[(gameState.level - 1) % bricksLayouts.length];
+            const cols = config.cols;
+            bricks = [];
+            for (let r = 0; r < 5; r++) {
+                const color = colors[r % colors.length];
+                const hits = (r < 2) ? 2 : 1;
+                for (let c = 0; c < cols; c++) {
+                    const x = c * (brickWidth + brickGap) + (canvas.width - cols * (brickWidth + brickGap)) / 2;
+                    const y = brickTopOffset + r * (brickHeight + brickGap) + brickHeight / 2 - brickHeight / 2;
+                    bricks.push({
+                        x: x,
+                        y: y,
+                        w: brickWidth,
+                        h: brickHeight,
+                        color: color,
+                        life: hits
+                    });
+                }
+            }
+            gameState.bricks = bricks.length;
+            gameState.currentSpeed = 4 + (gameState.level * 0.5);
+            ball.dx = 4;
+            ball.dy = -gameState.currentSpeed;
+        }
+
+        function resetLevel() {
+            gameState.level++;
+            const config = bricksLayouts[(gameState.level - 1) % bricksLayouts.length];
+            const cols = config.cols;
+            bricks = [];
+            for (let r = 0; r < 5; r++) {
+                const color = colors[r % colors.length];
+                const hits = (r < 2) ? 2 : 1;
+                for (let c = 0; c < cols; c++) {
+                    const x = c * (brickWidth + brickGap) + (canvas.width - cols * (brickWidth + brickGap)) / 2;
+                    const y = brickTopOffset + r * (brickHeight + brickGap) + brickHeight / 2 - brickHeight / 2;
+                    bricks.push({
+                        x: x,
+                        y: y,
+                        w: brickWidth,
+                        h: brickHeight,
+                        color: color,
+                        life: hits
+                    });
+                }
+            }
+            gameState.bricks = bricks.length;
+            gameState.currentSpeed += 1.0;
+        }
+
+        function update() {
+            if (gameState.state !== 'playing') return;
+
+            if (keys.left && paddle.x > 0) paddle.x -= 5;
+            if (keys.right && paddle.x < canvas.width - paddle.w) paddle.x += 5;
+            
+            const mouseX = mouse.x;
+            if (mouseX > 0 && mouseX < canvas.width - paddle.w) {
+                paddle.x = mouseX - paddle.w / 2;
+            }
+
+            gameState.paddleX = paddle.x + paddle.w / 2;
+
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+
+            if (ball.x - ball.r < 0) {
+                ball.x = ball.r;
+                ball.dx = Math.abs(ball.dx);
+            }
+            if (ball.x + ball.r > canvas.width) {
+                ball.x = canvas.width - ball.r;
+                ball.dx = -Math.abs(ball.dx);
+            }
+            if (ball.y - ball.r < 0) {
+                ball.y = ball.r;
+                ball.dy = -ball.dy;
+            }
+
+            if (ball.y + ball.r > paddle.y && 
+                ball.x > paddle.x && 
+                ball.x < paddle.x + paddle.w) {
+                
+                const impactX = ball.x;
+                const paddleCenter = paddle.x + paddle.w / 2;
+                const maxOffset = paddle.w / 2;
+                const offsetRatio = (impactX - paddleCenter) / maxOffset;
+                const sideWays = offsetRatio * 0.5 * gameState.currentSpeed;
+                
+                ball.dx = sideWays;
+                ball.dy = -gameState.currentSpeed;
+                
+                ball.y = paddle.y - ball.r;
+            }
+
+            for (let i = bricks.length - 1; i >= 0; i--) {
+                const b = bricks[i];
+                if (ball.y + ball.r > b.y && 
+                    ball.y - ball.r < b.y + b.h &&
+                    ball.x + ball.r > b.x && 
+                    ball.x - ball.r < b.x + b.w) {
+                    
+                    b.life--;
+                    if (b.life <= 0) {
+                        bricks.splice(i, 1);
+                        createParticles(b.x + b.w / 2, b.y + b.h / 2, b.color);
+                        gameState.score++;
+                        gameState.bricks--;
+                        gameState.currentSpeed += 0.2;
+                        
+                        ball.y = b.y - ball.r;
+                        continue;
+                    } else {
+                        ball.y = b.y - ball.r - 1;
+                    }
+                }
+            }
+
+            if (ball.y + ball.r > paddle.y + paddle.h) {
+                if (gameState.respawnTimer > 0) {
+                    gameState.respawnTimer--;
+                } else {
+                    gameState.lives--;
+                    gameState.currentSpeed = 4 + (gameState.level * 0.5);
+                    gameState.respawnTimer = 1000;
+                    ball.x = canvas.width / 2;
+                    ball.y = canvas.height / 2;
+                    ball.dx = 4;
+                    ball.dy = -gameState.currentSpeed;
+                }
+            }
+
+            if (bricks.length === 0) {
+                gameState.state = 'playing';
+                resetLevel();
+                if (gameState.lives <= 0) {
+                    gameState.state = 'over';
+                }
+            }
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 3; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6 - 2,
+                    life: 30,
+                    color: color
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (gameState.state === 'title') {
+                drawTitle();
+            } else if (gameState.state === 'paused') {
+                drawPause();
+            } else if (gameState.state === 'over') {
+                drawGameOver();
+            } else if (gameState.state === 'playing') {
+                ctx.fillStyle = '#111';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.beginPath();
+                particles.forEach(p => {
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life / 30;
+                    ctx.fillRect(p.x, p.y, 2, 2);
+                });
+                ctx.globalAlpha = 1;
+                ctx.closePath();
+
+                bricks.forEach(b => {
+                    ctx.fillStyle = b.color;
+                    ctx.fillRect(b.x, b.y, b.w, b.h);
+                    if (b.life < 2) {
+                        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                        ctx.fillRect(b.x + 2, b.y, b.w - 4, b.h);
+                    }
+                });
+
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+                ctx.fillStyle = ball.color;
+                ctx.fill();
+                ctx.closePath();
+
+                ctx.fillStyle = paddle.color;
+                ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+
+                drawUI();
+            }
+        }
+
+        function drawUI() {
+            ctx.font = '20px Arial';
+            ctx.fillStyle = '#fff';
+            
+            ctx.fillText(`Score: ${gameState.score}`, 20, 30);
+            ctx.fillText(`Level: ${gameState.level}`, 20, 50);
+            ctx.fillText(`Lives: ${gameState.lives}/3`, 20, 70);
+            ctx.fillText(`Bricks: ${gameState.bricks}`, 20, 90);
+        }
+
+        function drawTitle() {
+            ctx.fillStyle = 'white';
+            ctx.font = '40px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('BREAKOUT', canvas.width / 2 - 100, canvas.height / 2 - 60);
+            ctx.font = '20px Arial';
+            ctx.fillText('Space or Click to Start', canvas.width / 2, canvas.height / 2);
+        }
+
+        function drawPause() {
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'white';
+            ctx.font = '30px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('PAUSED', canvas.width / 2, canvas.height / 2);
+        }
+
+        function drawGameOver() {
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'white';
+            ctx.font = '40px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 40);
+            ctx.font = '20px Arial';
+            ctx.fillText(`Final Score: ${gameState.score}`, canvas.width / 2, canvas.height / 2 + 20);
+            ctx.fillText('Space to Play Again', canvas.width / 2, canvas.height / 2 + 50);
+        }
+
+        function loop() {
+            update();
+            draw();
+            if (gameState.state !== 'over') {
+                requestAnimationFrame(loop);
+            }
+        }
+
+        window.__game = function() {
+            return {
+                state: gameState.state,
+                score: gameState.score,
+                lives: gameState.lives,
+                level: gameState.level,
+                bricks: gameState.bricks,
+                ballX: ball.x,
+                ballY: ball.y,
+                paddleX: gameState.paddleX
+            };
+        };
+
+        loop();
+
+    </script>
+</body>
+</html>

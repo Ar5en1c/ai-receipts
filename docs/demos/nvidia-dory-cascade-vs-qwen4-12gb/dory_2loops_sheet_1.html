@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Spreadsheet</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; background: #f0f0f0; }
+  table { border-collapse: collapse; width: 100%; max-width: 1000px; }
+  tr { height: 20px; }
+  td { border: 1px solid #ccc; width: 25px; text-align: center; }
+  td input { width: 100%; border: none; font-size: 12px; font-family: monospace; padding: 2px; }
+  td:focus input { outline: 1px solid #008080; }
+  .stats { margin-top: 10px; font-size: 12px; color: #666; }
+  input[readonly] { background: #eee; }
+</style>
+</head>
+<body>
+<table id="spreadsheet"></table>
+<script>
+(function() {
+    "use strict";
+
+    const ROWS = 100;
+    const COLS = 26;
+    const sheet = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => ''));
+    const undoStack = [];
+    const redoStack = [];
+
+    function colToIndex(colStr) {
+        if (!colStr || colStr.length !== 1 || colStr < 'A' || colStr > 'Z') return -1;
+        return colStr.charCodeAt(0) - 'A'.charCodeAt(0);
+    }
+    function indexToCol(idx) {
+        if (idx < 0 || idx >= 26) return '';
+        return String.fromCharCode('A'.charCodeAt(0) + idx);
+    }
+    function parseRef(refStr) {
+        if (!refStr || refStr.length < 2) return { row: 0, col: 0, valid: false };
+        const col = refStr[0];
+        const rowStr = refStr.slice(1);
+        if (col < 'A' || col > 'Z') return { row: 0, col: 0, valid: false };
+        const colIdx = colToIndex(col);
+        if (colIdx < 0) return { row: 0, col: 0, valid: false };
+        let rowIdx;
+        try { rowIdx = parseInt(rowStr, 10); } catch(e) { return { row: 0, col: 0, valid: false }; }
+        return { row: rowIdx, col: colIdx + 1, valid: (rowIdx >= 1 && rowIdx <= 100) };
+    }
+    function getRefFromIdx(rowIdx, colIdx) { return String.fromCharCode('A'.charCodeAt(0) + colIdx) + (rowIdx + 1); }
+    function getIdxFromRef(refStr) {
+        const p = parseRef(refStr);
+        if (!p.valid) return { row: -1, col: -1, valid: false };
+        return { row: p.row - 1, col: p.col - 1, valid: true };
+    }
+
+    function pushUndo(action) {
+        redoStack = [];
+        undoStack.push(action);
+    }
+
+    function setCell(row, col, value) {
+        if (row < 0 || row >= ROWS || col < 0 || col >= COLS) {
+            sheet[row][col] = value;
+            return;
+        }
+        const oldVal = sheet[row][col];
+        if (oldVal !== value) {
+            sheet[row][col] = value;
+            pushUndo({ type: 'set', row, col, old: oldVal, new: value, ref: getRefFromIdx(row, col) });
+        }
+    }
+
+    function updateCellDisplay(row, col) {
+        const el = document.getElementById(`cell-${row}-${col}`);
+        if (el) el.value = sheet[row][col];
+    }
+
+    function shiftReference(refStr, fromRow, fromCol, toRow, toCol) {
+        let colIsPinned = false;
+        let rowIsPinned = false;
+        let current = refStr;
+        
+        if (current.startsWith('$')) { 
+            colIsPinned = true; 
+            current = current.slice(1); 
+        }
+        
+        const colChar = current.charAt(0);
+        let rest = current.slice(1);
+        current = rest;
+        
+        if (current[0] === '$') { 
+            current = current.slice(1); 
+            rowIsPinned = true; 
+        }
+        
+        const rowStart = current;
+        const rowLen = rowStart.replace(/[^0-9]/g, '').length;
+        if (rowLen === 0) return '#REF!';
+        const rowPart = rowStart.slice(0, rowLen);
+        const afterRow = rowStart.slice(rowLen);
+        
+        if (afterRow.startsWith('$')) { 
+            rowIsPinned = true; 
+        }
+        
+        if (!colIsPinned && !rowIsPinned) {
+            if (toRow < 1 || toRow > 100) return '#REF!';
+            if (toCol < 1 || toCol > 26) return '#REF!';
+            return `${indexToCol(toCol - 1)}${toRow}`;
+        } else if (colIsPinned && !rowIsPinned) {
+            if (toRow < 1 || toRow > 100) return '#REF!';
+            return `$${indexToCol(toCol - 1)}${toRow}`;
+        } else if (!colIsPinned && rowIsPinned) {
+            if (toCol < 1 || toCol > 26) return '#REF!';
+            return `${indexToCol(toCol - 1)}${fromRow}`;
+        } else {
+            if (toRow < 1 || toRow > 100 || toCol < 1 || toCol > 26) return '#REF!';
+            return `$${indexToCol(toCol - 1)}$${toRow}`;
+        }
+    }
+
+    function buildGrid() {
+        const table = document.getElementById('spreadsheet');
+        table.innerHTML = '';
+        for (let r = 0; r < ROWS; r++) {
+            const tr = document.createElement('tr');
+            for (let c = 0; c < COLS; c++) {
+                const td = document.createElement('td');
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'cell-input';
+                input.id = `cell-${r}-${c}`;
+                input.dataset.row = r;
+                input.dataset.col = c;
+                input.addEventListener('input', function(e) {
+                    const r = parseInt(this.dataset.row, 10);
+                    const c = parseInt(this.dataset.col, 10);
+                    setCell(r, c, this.value);
+                });
+                td.addEventListener('click', function() {
+                    const input = this.children[0];
+                    if (input) input.focus();
+                });
+                td.appendChild(input);
+                table.appendChild(td);
+            }
+            table.appendChild(tr);
+        }
+    }
+
+    function tokenize(expr) {
+        const tokens = [];
+        let i = 0;
+        while (i < expr.length) {
+            const c = expr[i];
+            if (c === ' ') { i++; continue; }
+            if (c === '(' || c === ')' || c === '+' || c === '-' || c === '*' || c === '/' || c === '^' || c === '=' || c === '<' || c === '>' || c === '&') {
+                tokens.push(c);
+                i++;
+                continue;
+            }
+            if (/[0-9]/.test(c)) {
+                let num = '';
+                while (i < expr.length && /[0-9]/.test(expr[i])) { num += expr[i++]; }
+                tokens.push(num);
+                continue;
+            }
+            if (/[A-Z]/.test(c)) {
+                let col = '';
+                while (i < expr.length && /[A-Z]/.test(expr[i])) { col += expr[i++]; }
+                tokens.push(col);
+                continue;
+            }
+            throw new Error('Invalid char in formula: ' + c);
+        }
+        return tokens;
+    }
+
+    function evalExprInner(tokens, pos, inProgress, wantNum) {
+        let val = evalTermInner(tokens, pos, inProgress, wantNum);
+        while (pos < tokens.length && (tokens[pos] === '+' || tokens[pos] === '-')) {
+            const op = tokens[pos];
+            pos++;
+            const arg = evalTermInner(tokens, pos, inProgress, wantNum);
+            if (arg === '#VALUE!') return '#VALUE!';
+            if (arg === '#REF!') return '#REF!';
+            if (arg === '#CIRC!') return '#CIRC!';
+            if (arg === '#DIV/0!') return '#DIV/0!';
+            if (arg === '#NAME?') return '#NAME?';
+            if (wantNum) val = val + arg;
+            else val = val + arg;
+        }
+        return val;
+    }
+
+    function evalTermInner(tokens, pos, inProgress, wantNum) {
+        let val = evalFactorInner(tokens, pos, inProgress, wantNum);
+        while (pos < tokens.length && (tokens[pos] === '*' || tokens[pos] === '/')) {
+            const op = tokens[pos];
+            pos++;
+            const arg = evalFactorInner(tokens, pos, inProgress, wantNum);
+            if (arg === '#VALUE!') return '#VALUE!';
+            if (arg === '#REF!') return '#REF!';
+            if (arg === '#CIRC!') return '#CIRC!';
+            if (arg === '#DIV/0!') return '#DIV/0!';
+            if (arg === '#NAME?') return '#NAME?';
+            if (wantNum) {
+                if (arg === 0) return '#DIV/0!';
+                val = val * (op === '/') ? val / arg : val * arg;
+            } else {
+                val = val + '' + arg;
+            }
+        }
+        return val;
+    }
+
+    function evalFactorInner(tokens, pos, inProgress, wantNum) {
+        const t = tokens[pos];
+        if (t === '(') {
+            pos++;
+            const args = [];
+            while (true) {
+                if (pos >= tokens.length) return '#NAME?';
+                const cur = tokens[pos];
+                if (cur === ')') {
+                    pos++;
+                    break;
+                }
+                if (cur === '"') {
+                    pos++;
+                    let s = '';
+                    while (pos < tokens.length && tokens[pos] !== '"') { s += tokens[pos++]; }
+                    pos++;
+                    args.push(s);
+                } else if (cur === ',') { pos++; }
+                else { pos++; args.push(cur); }
+            }
+            return evaluateFunction('UNKNOWN', args, inProgress, wantNum);
+        }
+        if (/[0-9]/.test(t)) {
+            return parseInt(t);
+        }
+        if (/[A-Z]/.test(t)) {
+            const refStr = t;
+            const idx = getIdxFromRef(refStr);
+            if (!idx.valid) return '#REF!';
+            return resolveCell(idx.row, idx.col, inProgress, wantNum);
+        }
+        if (t === '=') { pos++; return compareOperators(pos, inProgress, wantNum, '='); }
+        if (t === '<>') { pos++; return compareOperators(pos, inProgress, wantNum, '<>'); }
+        if (t === '<') { pos++; return compareOperators(pos, inProgress, wantNum, '<'); }
+        if (t === '>') { pos++; return compareOperators(pos, inProgress, wantNum, '>'); }
+        if (t === '<=') { pos++; return compareOperators(pos, inProgress, wantNum, '<='); }
+        if (t === '>=') { pos++; return compareOperators(pos, inProgress, wantNum, '>='); }
+        return '#NAME?';
+    }
+
+    function compareOperators(pos, inProgress, wantNum, op) {
+        if (pos < tokens.length) {
+            const val2 = evalFactorInner(tokens, pos, inProgress, wantNum);
+            if (val2 === '#VALUE!') return '#VALUE!';
+            if (val2 === '#REF!') return '#REF!';
+            if (val2 === '#CIRC!') return '#CIRC!';
+            if (val2 === '#DIV/0!') return '#DIV/0!';
+            if (val2 === '#NAME?') return '#NAME?';
+            if (wantNum) {
+                if (val2 === 0) return '#DIV/0!';
+                return (val2 * (op === '<')) >= 0 ? 1 : 0;
+            }
+            return typeof val2 === 'string' ? true : false;
+        }
+        return '#NAME?';
+    }
+
+    function resolveCell(row, col, inProgress, wantNum) {
+        if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return '#REF!';
+        if (inProgress.has({row, col})) return '#CIRC!';
+        inProgress.add({row, col});
+        let val;
+        try {
+            const raw = sheet[row][col];
+            if (raw === '') {
+                val = wantNum ? 0 : '';
+            } else if (raw.startsWith('=')) {
+                val = evaluateExpression(raw.slice(1), inProgress, wantNum);
+            } else {
+                val = raw;
+            }
+            if (wantNum && typeof val === 'string') return '#VALUE!';
+            if (!wantNum && typeof val === 'number') val = String(val);
+        } finally {
+            inProgress.delete({row, col});
+        }
+        return val;
+    }
+
+    function evaluateExpression(str, inProgress, wantNum) {
+        const tokens = tokenize(str);
+        let pos = 0;
+        return evalExprInner(tokens, pos, inProgress, wantNum);
+    }
+
+    function evaluateFunction(funcName, args, inProgress, wantNum) {
+        if (wantNum) {
+            for (let i = 0; i < args.length; i++) {
+                const arg = evalExprInner(tokenize(args[i]), 0, inProgress, true);
+                if (arg === '#VALUE!') return '#VALUE!';
+                if (arg === '#REF!') return '#REF!';
+                if (arg === '#CIRC!') return '#CIRC!';
+                if (arg === '#DIV/0!') return '#DIV/0!';
+                if (arg === '#NAME?') return '#NAME?';
+                if (typeof arg !== 'number') return '#VALUE!';
+            }
+        } else {
+            for (let i = 0; i < args.length; i++) {
+                const arg = evalExprInner(tokenize(args[i]), 0, inProgress, false);
+                if (arg === '#VALUE!') return '#VALUE!';
+                if (arg === '#REF!') return '#REF!';
+                if (arg === '#CIRC!') return '#CIRC!';
+                if (arg === '#DIV/0!') return '#DIV/0!';
+                if (arg === '#NAME?') return '#NAME?';
+                if (typeof arg !== 'string') return '#VALUE!';
+            }
+        }
+
+        switch(funcName) {
+            case 'SUM':
+                return args.reduce((a, b) => a + b, 0);
+            case 'AVERAGE':
+                return args.reduce((a, b) => a + b, 0) / args.length;
+            case 'MIN':
+                return Math.min(...args);
+            case 'MAX':
+                return Math.max(...args);
+            case 'COUNT':
+                let count = 0;
+                for (const arg of args) {
+                    const val = evalExprInner(tokenize(arg), 0, inProgress, true);
+                    if (val === '#VALUE!') return '#VALUE!';
+                    if (val === '#REF!') return '#REF!';
+                    if (val === '#CIRC!') return '#CIRC!';
+                    if (val === '#DIV/0!') return '#DIV/0!';
+                    if (val === '#NAME?') return '#NAME?';
+                    if (typeof val === 'number') count++;
+                }
+                return count;
+            case 'IF':
+                return evaluateIF(args, inProgress, wantNum);
+            case 'AND':
+                for (let i = 0; i < args.length; i++) {
+                    const val = evalExprInner(tokenize(args[i]), 0, inProgress, true);
+                    if (val === '#VALUE!') return '#VALUE!';
+                    if (val === '#REF!') return '#REF!';
+                    if (val === '#CIRC!') return '#CIRC!';
+                    if (val === '#DIV/0!') return '#DIV/0!';
+                    if (val === '#NAME?') return '#NAME?';
+                    if (!val) return false;
+                }
+                return true;
+            case 'OR':
+                for (let i = 0; i < args.length; i++) {
+                    const val = evalExprInner(tokenize(args[i]), 0, inProgress, true);
+                    if (val === '#VALUE!') return '#VALUE!';
+                    if (val === '#REF!') return '#REF!';
+                    if (val === '#CIRC!') return '#CIRC!';
+                    if (val === '#DIV/0!') return '#DIV/0!';
+                    if (val === '#NAME?') return '#NAME?';
+                    if (val) return true;
+                }
+                return false;
+            case 'NOT':
+                const valNot = evalExprInner(tokenize(args[0]), 0, inProgress, true);
+                if (valNot === '#VALUE!') return '#VALUE!';
+                if (valNot === '#REF!') return '#REF!';
+                if (valNot === '#CIRC!') return '#CIRC!';
+                if (valNot === '#DIV/0!') return '#DIV/0!';
+                if (valNot === '#NAME?') return '#NAME?';
+                return !valNot;
+            case 'ABS':
+                const valAbs = evalExprInner(tokenize(args[0]), 0, inProgress, true);
+                if (valAbs === '#VALUE!') return '#VALUE!';
+                if (valAbs === '#REF!') return '#REF!';
+                if (valAbs === '#CIRC!') return '#CIRC!';
+                if (valAbs === '#DIV/0!') return '#DIV/0!';
+                if (valAbs === '#NAME?') return '#NAME?';
+                return Math.abs(valAbs);
+            case 'ROUND':
+                const num = evalExprInner(tokenize(args[0]), 0, inProgress, true);
+                if (num === '#VALUE!') return '#VALUE!';
+                if (num === '#REF!') return '#REF!';
+                if (num === '#CIRC!') return '#CIRC!';
+                if (num === '#DIV/0!') return '#DIV/0!';
+                if (num === '#NAME?') return '#NAME?';
+                const digits = evalExprInner(tokenize(args[1]), 0, inProgress, true);
+                if (digits === '#VALUE!') return '#VALUE!';
+                if (digits === '#REF!') return '#REF!';
+                if (digits === '#CIRC!') return '#CIRC!';
+                if (digits === '#DIV/0!') return '#DIV/0!';
+                if (digits === '#NAME?') return '#NAME?';
+                return Math.round(num * 10 ** digits) / 10 ** digits;
+            case 'CONCAT':
+                let result = '';
+                for (const arg of args) {
+                    const val = evalExprInner(tokenize(arg), 0, inProgress, false);
+                    if (val === '#VALUE!') return '#VALUE!';
+                    if (val === '#REF!') return '#REF!';
+                    if (val === '#CIRC!') return '#CIRC!';
+                    if (val === '#DIV/0!') return '#DIV/0!';
+                    if (val === '#NAME?') return '#NAME?';
+                    if (typeof val !== 'string') val = String(val);
+                    result += val;
+                }
+                return result;
+            default:
+                return '#NAME?';
+        }
+    }
+
+    function evaluateIF(args, inProgress, wantNum) {
+        const cond = evalExprInner(tokenize(args[0]), 0, inProgress, true);
+        if (cond === '#VALUE!') return '#VALUE!';
+        if (cond === '#REF!') return '#REF!';
+        if (cond === '#CIRC!') return '#CIRC!';
+        if (cond === '#DIV/0!') return '#DIV/0!';
+        if (cond === '#NAME?') return '#NAME?';
+        if (!wantNum) {
+            if (typeof cond !== 'boolean') return '#VALUE!';
+        }
+        const trueVal = evalExprInner(tokenize(args[1]), 0, inProgress, wantNum);
+        if (trueVal === '#VALUE!') return '#VALUE!';
+        if (trueVal === '#REF!') return '#REF!';
+        if (trueVal === '#CIRC!') return '#CIRC!';
+        if (trueVal === '#DIV/0!') return '#DIV/0!';
+        if (trueVal === '#NAME?') return '#NAME?';
+        const falseVal = evalExprInner(tokenize(args[2]), 0, inProgress, wantNum);
+        if (falseVal === '#VALUE!') return '#VALUE!';
+        if (falseVal === '#REF!') return '#REF!';
+        if (falseVal === '#CIRC!') return '#CIRC!';
+        if (falseVal === '#DIV/0!') return '#DIV/0!';
+        if (falseVal === '#NAME?') return '#NAME?';
+        return cond ? trueVal : falseVal;
+    }
+
+    function formatValue(val) {
+        if (val === '#DIV/0!') return '#DIV/0!';
+        if (val === '#REF!') return '#REF!';
+        if (val === '#CIRC!') return '#CIRC!';
+        if (val === '#NAME?') return '#NAME?';
+        if (val === '#VALUE!') return '#VALUE!';
+        if (val === true) return 'TRUE';
+        if (val === false) return 'FALSE';
+        if (val === null || val === undefined) return '';
+        if (typeof val === 'string') return val;
+        if (typeof val === 'number') {
+            const rounded = Math.round(val * 1e10) / 1e10;
+            let s = String(rounded);
+            if (s.includes('.')) {
+                const parts = s.split('.');
+                const intPart = parts[0];
+                const fracPart = parts[1];
+                s = intPart + '.' + fracPart.replace(/[0]+$/, '');
+                if (s.includes('.')) s = s.trim();
+            }
+            if (s === '0') s = '0';
+            return s;
+        }
+        return '';
+    }
+
+    function shiftRefChar(colStr, fromCol, toCol) {
+        if (fromCol === toCol) {
+            return '$' + colStr + '$';
+        }
+        if (toCol < 1 || toCol > 26) return '#REF!';
+        return colStr + String(toCol);
+    }
+    
+    function shiftRefNum(rowStr, fromRow, toRow) {
+        if (fromRow === toRow) {
+            return '$' + rowStr + '$';
+        }
+        if (toRow < 1 || toRow > 100) return '#REF!';
+        return rowStr + String(fromRow);
+    }
+
+    window.__test = {
+        reset: function() {
+            sheet = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => ''));
+            undoStack = [];
+            redoStack = [];
+            for(let r=0; r<ROWS; r++) {
+                for(let c=0; c<COLS; c++) {
+                    setCell(r, c, '');
+                }
+            }
+            for(let r=0; r<ROWS; r++) {
+                for(let c=0; c<COLS; c++) {
+                    const el = document.getElementById(`cell-${r}-${c}`);
+                    if(el) el.value = '';
+                }
+            }
+        },
+        set: function(ref, text) {
+            const idx = getIdxFromRef(ref);
+            if (idx.valid) {
+                setCell(idx.row, idx.col, text);
+                updateCellDisplay(idx.row, idx.col);
+            }
+        },
+        get: function(ref) {
+            const idx = getIdxFromRef(ref);
+            if (idx.valid) {
+                const raw = sheet[idx.row][idx.col];
+                if (raw === '') return '';
+                if (raw.startsWith('=')) {
+                    const inProgress = new Set();
+                    let val = evaluateExpression(raw.slice(1), inProgress, true);
+                    if (typeof val === 'number') val = formatValue(val);
+                    return val;
+                } else {
+                    return raw;
+                }
+            }
+            return '#REF!';
+        },
+        undo: function() {
+            if (undoStack.length === 0) return;
+            const action = undoStack.pop();
+            redoStack.push(action);
+            if (action.type === 'set') {
+                setCell(action.row, action.col, action.old);
+                updateCellDisplay(action.row, action.col);
+            } else if (action.type === 'copy') {
+                sheet[action.toRow - 1][action.toCol - 1] = action.old;
+                updateCellDisplay(action.toRow - 1, action.toCol - 1);
+            }
+        },
+        redo: function() {
+            if (redoStack.length === 0) return;
+            const action = redoStack.pop();
+            undoStack.push(action);
+            if (action.type === 'set') {
+                setCell(action.row, action.col, action.new);
+                updateCellDisplay(action.row, action.col);
+            } else if (action.type === 'copy') {
+                sheet[action.toRow - 1][action.toCol - 1] = action.new;
+                updateCellDisplay(action.toRow - 1, action.toCol - 1);
+            }
+        },
+        copy: function(fromRef, toRef) {
+            const fromIdx = getIdxFromRef(fromRef);
+            const toIdx = getIdxFromRef(toRef);
+            if (!fromIdx.valid || !toIdx.valid) return;
+            
+            const fromRow = fromIdx.row;
+            const fromCol = fromIdx.col;
+            const toRow = toIdx.row;
+            const toCol = toIdx.col;
+            
+            const oldVal = sheet[toRow][toCol];
+            const raw = sheet[fromRow][fromCol];
+            if (raw === '') {
+                setCell(toRow, toCol, '');
+                updateCellDisplay(toRow, toCol);
+                pushUndo({ type: 'copy', toRow, toCol, fromRow, fromCol, old: oldVal, new: '' });
+                return;
+            }
+            if (raw.startsWith('=')) {
+                const parts = raw.split('');
+                let newParts = [];
+                let i = 0;
+                while (i < parts.length) {
+                    if (parts[i] === '$') {
+                        newParts.push('$');
+                        i++;
+                    } else if (/[A-Z]/.test(parts[i])) {
+                        let j = i;
+                        let col = '';
+                        while (j < parts.length && /[A-Z]/.test(parts[j])) { col += parts[j++]; }
+                        let newCol = shiftRefChar(col, fromCol, toCol);
+                        newParts.push(newCol);
+                        i = j;
+                    } else if (/[0-9]/.test(parts[i])) {
+                        let j = i;
+                        let row = '';
+                        while (j < parts.length && /[0-9]/.test(parts[j])) { row += parts[j++]; }
+                        let newRow = shiftRefNum(row, fromRow, toRow);
+                        newParts.push(newRow);
+                        i = j;
+                    } else {
+                        newParts.push(parts[i]);
+                        i++;
+                    }
+                }
+                const newVal = newParts.join('');
+                setCell(toRow, toCol, newVal);
+                updateCellDisplay(toRow, toCol);
+                pushUndo({ type: 'copy', toRow, toCol, fromRow, fromCol, old: oldVal, new: newVal });
+            } else {
+                setCell(toRow, toCol, raw);
+                updateCellDisplay(toRow, toCol);
+                pushUndo({ type: 'copy', toRow, toCol, fromRow, fromCol, old: oldVal, new: raw });
+            }
+        }
+    };
+
+    buildGrid();
+})();
+</script>
+</body>
+</html>

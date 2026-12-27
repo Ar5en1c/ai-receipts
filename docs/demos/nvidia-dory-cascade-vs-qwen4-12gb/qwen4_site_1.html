@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Halo — the lamp that follows the daylight</title>
+<style>
+  :root{
+    --ink:#17130e;
+    --ink-2:#241e16;
+    --cream:#f4efe6;
+    --cream-dim:#cfc7b8;
+    --amber:#e8a13d;
+    --brass:#b98a4a;
+    --line:rgba(244,239,230,.14);
+    --glow:rgb(207,228,255);
+    --glow-soft:rgba(207,228,255,.35);
+    --mood-bg:#17130e;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+  }
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--mood-bg);
+    color:var(--cream);
+    line-height:1.6;
+    overflow-x:hidden;
+    transition:background-color .4s ease;
+  }
+  h1,h2,h3{line-height:1.12;letter-spacing:-.02em;font-weight:700}
+  h1{font-size:clamp(2.4rem,6vw,4.5rem)}
+  h2{font-size:clamp(1.7rem,3.5vw,2.6rem)}
+  h3{font-size:1.15rem}
+  p{color:var(--cream-dim)}
+  a{color:inherit}
+  img,svg{display:block;max-width:100%}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  section{padding:clamp(64px,10vw,120px) 0}
+  .eyebrow{
+    display:inline-block;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--amber);margin-bottom:14px;font-weight:600;
+  }
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:.5em;
+    padding:.85em 1.6em;border-radius:999px;border:1px solid transparent;
+    font-size:1rem;font-weight:600;cursor:pointer;text-decoration:none;
+    transition:transform .15s ease, background .15s ease, border-color .15s ease, color .15s ease;
+    font-family:inherit;
+  }
+  .btn:active{transform:translateY(1px) scale(.99)}
+  .btn-solid{background:var(--amber);color:var(--ink)}
+  .btn-solid:hover{background:#f2b155}
+  .btn-ghost{background:transparent;color:var(--cream);border-color:var(--line)}
+  .btn-ghost:hover{border-color:var(--amber);color:var(--amber)}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
+  /* ---------- Top bar ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(23,19,14,.75);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar{display:flex;align-items:center;gap:20px;height:64px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;text-decoration:none;letter-spacing:-.01em}
+  nav{margin-left:auto;display:flex;align-items:center;gap:clamp(10px,2.5vw,28px)}
+  nav .navlink{
+    text-decoration:none;font-size:.92rem;color:var(--cream-dim);padding:6px 2px;
+  }
+  nav .navlink:hover{color:var(--cream)}
+  nav .btn{padding:.55em 1.2em;font-size:.9rem}
+  @media (max-width:560px){
+    nav .navlink{display:none}
+  }
+  /* ---------- Hero ---------- */
+  .hero{
+    min-height:calc(100vh - 64px);
+    min-height:calc(100svh - 64px);
+    display:flex;align-items:center;
+    padding-top:0;padding-bottom:0;
+    position:relative;
+  }
+  .hero-grid{
+    display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,5vw,64px);
+    align-items:center;width:100%;
+  }
+  .hero p.lede{font-size:clamp(1.05rem,1.6vw,1.25rem);margin:20px 0 32px;max-width:34ch}
+  .hero .cta-row{display:flex;gap:14px;flex-wrap:wrap}
+  .hero-art{position:relative;display:flex;justify-content:center}
+  .hero-art .lamp-svg{width:min(100%,440px);height:auto}
+  .hero-art::before{
+    content:"";position:absolute;inset:-10% -20% -10% -20%;
+    background:radial-gradient(circle at 62% 28%, var(--glow-soft), transparent 60%);
+    opacity:.55;pointer-events:none;transition:background .4s ease;
+    z-index:0;
+  }
+  .hero-art svg{position:relative;z-index:1}
+  .price-note{margin-top:18px;font-size:.9rem;color:var(--cream-dim)}
+  .price-note strong{color:var(--cream)}
+  @media (max-width:820px){
+    .hero-grid{grid-template-columns:1fr;text-align:center;padding:64px 0}
+    .hero p.lede{margin-left:auto;margin-right:auto}
+    .hero .cta-row{justify-content:center}
+    .hero-art{order:-1}
+    .hero-art .lamp-svg{width:min(70vw,320px)}
+  }
+  /* ---------- Reveal ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease, transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion: reduce){
+    .reveal{opacity:1;transform:none;transition:none}
+    *{animation:none !important;transition-duration:.01ms !important}
+  }
+  /* ---------- How it works ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,3vw,32px);margin-top:48px}
+  .step{
+    background:var(--ink-2);border:1px solid var(--line);border-radius:var(--radius);
+    padding:28px 24px;
+  }
+  .step .anim-box{
+    height:110px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;
+    background:rgba(0,0,0,.22);border-radius:12px;overflow:hidden;
+  }
+  .step .num{
+    font-size:.75rem;letter-spacing:.15em;color:var(--amber);font-weight:700;margin-bottom:6px;display:block;
+  }
+  .step p{font-size:.95rem;margin-top:8px}
+  @media (max-width:820px){.steps{grid-template-columns:1fr}}
+  /* step animations */
+  .sun-orbit{animation:orbit 5s linear infinite}
+  @keyframes orbit{
+    0%{transform:translateX(-38px) translateY(10px)}
+    50%{transform:translateX(0) translateY(-14px)}
+    100%{transform:translateX(38px) translateY(10px)}
+  }
+  .blend-a{animation:blendA 3.2s ease-in-out infinite}
+  .blend-b{animation:blendB 3.2s ease-in-out infinite}
+  @keyframes blendA{0%,100%{transform:translateX(-10px)}50%{transform:translateX(6px)}}
+  @keyframes blendB{0%,100%{transform:translateX(10px)}50%{transform:translateX(-6px)}}
+  .pulse-head{animation:pulse 2.6s ease-in-out infinite;transform-origin:center}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+  /* ---------- Features ---------- */
+  .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.5vw,28px);margin-top:48px}
+  .feature{
+    border:1px solid var(--line);border-radius:var(--radius);padding:26px 22px;background:rgba(255,255,255,.02);
+  }
+  .feature svg{margin-bottom:14px}
+  .feature p{font-size:.92rem;margin-top:6px}
+  @media (max-width:820px){.features-grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:520px){.features-grid{grid-template-columns:1fr}}
+  /* ---------- Live demo ---------- */
+  .demo-card{
+    margin-top:48px;border:1px solid var(--line);border-radius:calc(var(--radius) + 8px);
+    padding:clamp(28px,5vw,56px);
+    background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(0,0,0,.25));
+    display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,56px);align-items:center;
+  }
+  .demo-lamp-stage{
+    position:relative;display:flex;justify-content:center;
+  }
+  .demo-lamp-stage::before{
+    content:"";position:absolute;width:340px;height:340px;max-width:90%;border-radius:50%;
+    background:radial-gradient(circle, var(--glow-soft), transparent 65%);
+    top:-30px;left:50%;transform:translateX(-38%);
+    transition:background .3s ease;
+  }
+  .demo-lamp-stage svg{position:relative;width:min(100%,300px)}
+  .clock-label{
+    font-size:clamp(2rem,4vw,3rem);font-weight:700;letter-spacing:-.02em;color:var(--glow);
+    transition:color .3s ease;
+  }
+  .slider-row{margin-top:20px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;
+    background:linear-gradient(90deg,#a8c8e8,#fff3df,#ff9d3c);cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;
+    background:var(--cream);border:3px solid var(--brass);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:20px;height:20px;border-radius:50%;background:var(--cream);border:3px solid var(--brass);cursor:pointer;
+  }
+  .range-labels{display:flex;justify-content:space-between;font-size:.85rem;color:var(--cream-dim);margin-top:8px}
+  @media (max-width:820px){.demo-card{grid-template-columns:1fr}}
+  /* ---------- Pricing ---------- */
+  .toggle{
+    display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:28px;background:rgba(0,0,0,.25);
+  }
+  .toggle button{
+    border:none;background:transparent;color:var(--cream-dim);font:inherit;font-weight:600;
+    padding:.5em 1.4em;border-radius:999px;cursor:pointer;
+  }
+  .toggle button[aria-pressed="true"]{background:var(--amber);color:var(--ink)}
+  .pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,420px));gap:clamp(18px,3vw,32px);margin-top:40px;justify-content:start}
+  .price-card{
+    border:1px solid var(--line);border-radius:var(--radius);padding:34px 30px;background:var(--ink-2);
+    display:flex;flex-direction:column;gap:14px;
+  }
+  .price-card.featured{border-color:var(--brass);background:linear-gradient(180deg, rgba(185,138,74,.12), var(--ink-2))}
+  .price-tag{font-size:2.4rem;font-weight:700;letter-spacing:-.02em}
+  .price-tag span{font-size:1rem;color:var(--cream-dim);font-weight:500}
+  .badge{
+    align-self:flex-start;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;
+    background:var(--brass);color:var(--ink);border-radius:99px;padding:4px 12px;
+  }
+  .price-card ul{list-style:none;font-size:.95rem;color:var(--cream-dim);display:grid;gap:8px}
+  .price-card li::before{content:"— ";color:var(--amber)}
+  .price-card .btn{margin-top:auto}
+  .return-note{margin-top:28px;font-size:.92rem}
+  @media (max-width:760px){.pricing-grid{grid-template-columns:1fr}}
+  /* ---------- Quotes ---------- */
+  .carousel{margin-top:44px;position:relative}
+  .carousel-viewport{overflow:hidden;border-radius:var(--radius)}
+  .carousel-track{display:flex;transition:transform .5s ease}
+  @media (prefers-reduced-motion: reduce){.carousel-track{transition:none}}
+  .quote{
+    flex:0 0 100%;padding:clamp(28px,5vw,52px);
+    background:var(--ink-2);border:1px solid var(--line);border-radius:var(--radius);
+    text-align:center;
+  }
+  .quote blockquote{font-size:clamp(1.1rem,2vw,1.45rem);color:var(--cream);max-width:44ch;margin:0 auto 20px;letter-spacing:-.01em}
+  .quote .who{color:var(--amber);font-weight:600;font-size:.95rem}
+  .quote .who span{display:block;color:var(--cream-dim);font-weight:400;font-size:.85rem}
+  .car-btns{display:flex;gap:12px;justify-content:center;margin-top:22px}
+  .car-btn{
+    width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;
+    color:var(--cream);font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  .car-btn:hover{border-color:var(--amber);color:var(--amber)}
+  /* ---------- FAQ ---------- */
+  .faq-list{margin-top:44px;display:grid;gap:12px;max-width:760px}
+  .faq-item{border:1px solid var(--line);border-radius:14px;background:var(--ink-2);overflow:hidden}
+  .faq-q{
+    width:100%;text-align:left;background:none;border:none;color:var(--cream);font:inherit;font-weight:600;
+    padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px;cursor:pointer;
+  }
+  .faq-q .chev{transition:transform .3s ease;flex-shrink:0}
+  .faq-q[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .35s ease}
+  .faq-a p{padding:0 22px 20px;font-size:.95rem}
+  /* ---------- Footer ---------- */
+  footer{border-top:1px solid var(--line);padding:clamp(48px,7vw,80px) 0 40px;background:var(--ink)}
+  .footer-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:start}
+  .signup{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .signup input[type=email]{
+    flex:1 1 220px;padding:.85em 1.1em;border-radius:999px;border:1px solid var(--line);
+    background:rgba(0,0,0,.3);color:var(--cream);font:inherit;min-width:0;
+  }
+  .signup input[type=email]::placeholder{color:#8f877a}
+  .thanks{color:var(--amber);font-weight:600;margin-top:14px;display:none}
+  .thanks.show{display:block}
+  .footer-links{display:grid;gap:10px;font-size:.95rem}
+  .footer-links a{text-decoration:none;color:var(--cream-dim)}
+  .footer-links a:hover{color:var(--cream)}
+  .colophon{margin-top:48px;padding-top:24px;border-top:1px solid var(--line);font-size:.82rem;color:#8f877a;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  @media (max-width:700px){.footer-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap topbar">
+    <a class="logo" href="#top" aria-label="Halo home">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+        <circle cx="15" cy="15" r="9" fill="none" stroke="#b98a4a" stroke-width="3"/>
+        <circle cx="15" cy="15" r="4.5" fill="#e8a13d"/>
+      </svg>
+      Halo
+    </a>
+    <nav aria-label="Main">
+      <a class="navlink" href="#how">How it works</a>
+      <a class="navlink" href="#features">Features</a>
+      <a class="navlink" href="#demo">Live demo</a>
+      <a class="navlink" href="#pricing">Pricing</a>
+      <a class="btn btn-solid" href="#pricing">Buy</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ================= HERO ================= -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="reveal">
+        <span class="eyebrow">Circadian desk lighting</span>
+        <h1>The lamp that follows the daylight.</h1>
+        <p class="lede">Cool white to wake you in the morning. Warm amber to wind you down at night. One lamp, one whole day, in sync with the sky.</p>
+        <div class="cta-row">
+          <a class="btn btn-solid" href="#pricing">Buy Halo — $189</a>
+          <a class="btn btn-ghost" href="#demo">Try the demo</a>
+        </div>
+        <p class="price-note"><strong>$189</strong> · brass arm · frosted glass · 30-day returns</p>
+      </div>
+      <div class="hero-art reveal">
+        <!-- Big lamp drawing -->
+        <svg class="lamp-svg" viewBox="0 0 420 470" role="img" aria-label="Illustration of the Halo desk lamp: a brass curved arm holding a round frosted-glass head that glows.">
+          <defs>
+            <radialGradient id="heroGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="var(--glow)" stop-opacity="0.9"/>
+              <stop offset="55%" stop-color="var(--glow)" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="var(--glow)" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="glassGrad" cx="50%" cy="42%" r="60%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="70%" stop-color="var(--glow)"/>
+              <stop offset="100%" stop-color="var(--glow)"/>
+            </radialGradient>
+            <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#d9ab63"/>
+              <stop offset="50%" stop-color="#b98a4a"/>
+              <stop offset="100%" stop-color="#8a6534"/>
+            </linearGradient>
+          </defs>
+          <!-- glow halo -->
+          <circle cx="262" cy="118" r="120" fill="url(#heroGlow)"/>
+          <!-- desk line -->
+          <line x1="30" y1="438" x2="390" y2="438" stroke="rgba(244,239,230,.2)" stroke-width="2"/>
+          <ellipse cx="150" cy="438" rx="70" ry="7" fill="rgba(0,0,0,.35)"/>
+          <!-- base -->
+          <path d="M95 436 q0 -18 20 -18 h70 q20 0 20 18 z" fill="url(#brassGrad)"/>
+          <rect x="118" y="408" width="64" height="12" rx="6" fill="#8a6534"/>
+          <!-- arm -->
+          <path d="M150 412 C 150 250, 165 130, 262 118" fill="none" stroke="url(#brassGrad)" stroke-width="9" stroke-linecap="round"/>
+          <!-- joint -->
+          <circle cx="150" cy="412" r="9" fill="#d9ab63" stroke="#8a6534" stroke-width="2"/>
+          <!-- head: brass ring + frosted glass -->
+          <circle cx="262" cy="118" r="64" fill="none" stroke="url(#brassGrad)" stroke-width="8"/>
+          <circle cx="262" cy="118" r="56" fill="url(#glassGrad)" opacity="0.95"/>
+          <ellipse cx="244" cy="98" rx="18" ry="10" fill="rgba(255,255,255,.75)" transform="rotate(-25 244 98)"/>
+          <!-- arm to head joint -->
+          <circle cx="262" cy="182" r="7" fill="#d9ab63" stroke="#8a6534" stroke-width="2"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOW IT WORKS ================= -->
+  <section id="how">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="eyebrow">How it works</span>
+        <h2>Three quiet steps, all day long.</h2>
+      </div>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="anim-box">
+            <svg width="140" height="90" viewBox="0 0 140 90" aria-hidden="true">
+              <path d="M12 72 Q70 8 128 72" fill="none" stroke="rgba(244,239,230,.2)" stroke-width="2" stroke-dasharray="4 6"/>
+              <g class="sun-orbit">
+                <circle cx="70" cy="40" r="11" fill="#e8a13d"/>
+                <g stroke="#e8a13d" stroke-width="2.5" stroke-linecap="round">
+                  <line x1="70" y1="22" x2="70" y2="16"/><line x1="70" y1="58" x2="70" y2="64"/>
+                  <line x1="52" y1="40" x2="46" y2="40"/><line x1="88" y1="40" x2="94" y2="40"/>
+                  <line x1="57" y1="27" x2="53" y2="23"/><line x1="83" y1="53" x2="87" y2="57"/>
+                  <line x1="57" y1="53" x2="53" y2="57"/><line x1="83" y1="27" x2="87" y2="23"/>
+                </g>
+              </g>
+              <line x1="8" y1="78" x2="132" y2="78" stroke="rgba(244,239,230,.25)" stroke-width="2"/>
+            </svg>
+          </div>
+          <span class="num">STEP 01</span>
+          <h3>It senses the sky</h3>
+          <p>A tiny ambient sensor reads the daylight on your desk every few seconds — no app, no wearables.</p>
+        </div>
+        <div class="step reveal">
+          <div class="anim-box">
+            <svg width="150" height="90" viewBox="0 0 150 90" aria-hidden="true">
+              <circle class="blend-a" cx="60" cy="45" r="24" fill="#cfe4ff" opacity=".85"/>
+              <circle class="blend-b" cx="90" cy="45" r="24" fill="#ff9d3c" opacity=".85"/>
+              <text x="75" y="86" text-anchor="middle" fill="#cfc7b8" font-size="10" font-family="system-ui">cool + warm → yours</text>
+            </svg>
+          </div>
+          <span class="num">STEP 02</span>
+          <h3>It blends the spectrum</h3>
+          <p>Halo mixes cool-white and amber LEDs across 2,700–6,000 K, tracking the curve natural light takes.</p>
+        </div>
+        <div class="step reveal">
+          <div class="anim-box">
+            <svg width="120" height="90" viewBox="0 0 120 90" aria-hidden="true">
+              <circle class="pulse-head" cx="60" cy="38" r="30" fill="#e8a13d" opacity=".5"/>
+              <circle cx="60" cy="38" r="17" fill="none" stroke="#b98a4a" stroke-width="4"/>
+              <circle cx="60" cy="38" r="13" fill="#fff3df"/>
+              <rect x="55" y="55" width="10" height="26" rx="4" fill="#b98a4a"/>
+              <rect x="42" y="80" width="36" height="6" rx="3" fill="#8a6534"/>
+            </svg>
+          </div>
+          <span class="num">STEP 03</span>
+          <h3>It glows on cue</h3>
+          <p>You notice it an hour later, when the room suddenly feels right. That's the point.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FEATURES ================= -->
+  <section id="features">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="eyebrow">Features</span>
+        <h2>Built for the desk, not the spec sheet.</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature reveal">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#e8a13d" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="17" cy="17" r="13"/><path d="M17 9v8l6 4"/>
+          </svg>
+          <h3>Set-and-forget schedule</h3>
+          <p>Halo learns your waking hour in a week and drifts with the seasons. You never touch a dial.</p>
+        </div>
+        <div class="feature reveal">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#e8a13d" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="17" cy="17" r="7"/><path d="M17 3v4M17 27v4M3 17h4M27 17h4M7 7l3 3M24 24l3 3M7 27l3-3M24 10l3-3"/>
+          </svg>
+          <h3>2,700–6,000 K range</h3>
+          <p>From candlelight to clear noon, in imperceptible steps of 20 kelvin per minute.</p>
+        </div>
+        <div class="feature reveal">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#e8a13d" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="17" cy="17" r="13"/><path d="M17 4a13 13 0 0 1 0 26" fill="#e8a13d" stroke="none" opacity=".35"/>
+          </svg>
+          <h3>Frosted, glare-free glass</h3>
+          <p>A hand-blown frosted diffuser softens the ring so it never shines in your eyes.</p>
+        </div>
+        <div class="feature reveal">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#e8a13d" stroke-width="2.2" stroke-linecap="round">
+            <path d="M19 4 9 19h6l-2 11L25 14h-6z"/>
+          </svg>
+          <h3>Sips power</h3>
+          <p>4.5 watts at full brightness — less than a night-light running all year.</p>
+        </div>
+        <div class="feature reveal">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#e8a13d" stroke-width="2.2" stroke-linecap="round">
+            <rect x="7" y="12" width="20" height="14" rx="4"/><path d="M13 12V8a4 4 0 0 1 8 0v4"/><circle cx="17" cy="19" r="2"/>
+          </svg>
+          <h3>Solid brass, real weight</h3>
+          <p>A 2.1 kg machined-brass base and arm. No plastic shell, no creaks, no tipping.</p>
+        </div>
+        <div class="feature reveal">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#e8a13d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 4l10 4v8c0 7-4.5 11.5-10 14C11.5 27.5 7 23 7 16V8z"/><path d="M12.5 16.5l3.5 3.5 6-7"/>
+          </svg>
+          <h3>30-day home trial</h3>
+          <p>Live with it a month. If your desk doesn't feel brighter, we refund it — returns shipping on us.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LIVE DEMO ================= -->
+  <section id="demo">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="eyebrow">Live demo</span>
+        <h2>Slide through the day.</h2>
+        <p style="max-width:52ch;margin-top:12px">Drag the slider from 7 am to 10 pm and watch Halo — and this whole page — shift with the light.</p>
+      </div>
+      <div class="demo-card reveal">
+        <div class="demo-lamp-stage">
+          <svg viewBox="0 0 300 340" role="img" aria-label="Halo lamp whose glow changes colour with the time of day.">
+            <defs>
+              <radialGradient id="demoGlass" cx="50%" cy="42%" r="60%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="75%" stop-color="var(--glow)"/>
+                <stop offset="100%" stop-color="var(--glow)"/>
+              </radialGradient>
+            </defs>
+            <line x1="20" y1="312" x2="280" y2="312" stroke="rgba(244,239,230,.2)" stroke-width="2"/>
+            <path d="M70 310 q0 -14 16 -14 h52 q16 0 16 14 z" fill="#b98a4a"/>
+            <path d="M112 298 C 112 190, 120 100, 178 88" fill="none" stroke="#b98a4a" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="178" cy="88" r="48" fill="none" stroke="#b98a4a" stroke-width="6"/>
+            <circle cx="178" cy="88" r="41" fill="url(#demoGlass)"/>
+            <ellipse cx="165" cy="74" rx="13" ry="7" fill="rgba(255,255,255,.7)" transform="rotate(-25 165 74)"/>
+          </svg>
+        </div>
+        <div>
+          <div class="clock-label" id="demoClock">9:00 AM</div>
+          <p id="demoMood" style="margin-top:6px">Mid-morning clarity — cool white to hold your focus.</p>
+          <div class="slider-row">
+            <label for="timeSlider" style="font-size:.9rem;color:var(--cream-dim)">Time of day</label>
+            <input type="range" id="timeSlider" min="7" max="22" step="0.5" value="9" aria-describedby="demoClock">
+            <div class="range-labels"><span>7 am</span><span>10 pm</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PRICING ================= -->
+  <section id="pricing">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="eyebrow">Pricing</span>
+        <h2>One lamp. Two ways to own it.</h2>
+        <div class="toggle" role="group" aria-label="Purchase method">
+          <button id="buyBtn" aria-pressed="true">Buy</button>
+          <button id="leaseBtn" aria-pressed="false">Lease monthly</button>
+        </div>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card reveal">
+          <h3>Halo</h3>
+          <div class="price-tag"><span id="priceLampPre">$</span><span id="priceLamp" style="font-size:inherit;color:inherit;font-weight:inherit">189</span> <span id="priceLampUnit"></span></div>
+          <ul>
+            <li>Brass arm &amp; base, frosted glass head</li>
+            <li>Full 2,700–6,000 K circadian range</li>
+            <li>USB-C cable, 2 m braided</li>
+            <li>3-year warranty</li>
+          </ul>
+          <a class="btn btn-ghost" href="#top" onclick="return false;">Add the lamp</a>
+        </div>
+        <div class="price-card featured reveal">
+          <span class="badge">Best value</span>
+          <h3>Halo + Dock</h3>
+          <div class="price-tag"><span>$</span><span id="priceDock">239</span> <span id="priceDockUnit"></span></div>
+          <ul>
+            <li>Everything in Halo</li>
+            <li>Weighted walnut charging dock (Qi)</li>
+            <li>Phone + earbuds charged from one cable</li>
+            <li>3-year warranty, priority returns</li>
+          </ul>
+          <a class="btn btn-solid" href="#top" onclick="return false;">Get the bundle</a>
+        </div>
+      </div>
+      <p class="return-note reveal">Every order ships free and comes with a <strong style="color:var(--cream)">30-day return window</strong> — full refund, no questions, return postage covered.</p>
+    </div>
+  </section>
+
+  <!-- ================= QUOTES ================= -->
+  <section id="quotes" aria-roledescription="carousel" aria-label="Customer quotes">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="eyebrow">From the desks of early owners</span>
+        <h2>People stopped reaching for overhead lights.</h2>
+      </div>
+      <div class="carousel reveal">
+        <div class="carousel-viewport">
+          <div class="carousel-track" id="track">
+            <figure class="quote">
+              <blockquote>“By 4 pm I stopped squinting at spreadsheets. Halo dims and warms exactly when my eyes start asking for it. I didn't know desks could feel like this.”</blockquote>
+              <figcaption class="who">Maya R. <span>Illustrator, Lisbon</span></figcaption>
+            </figure>
+            <figure class="quote">
+              <blockquote>“The brass is real brass — heavy, warm, ages beautifully. It's the one object on my desk everyone touches before they sit down.”</blockquote>
+              <figcaption class="who">Daniel K. <span>Architect, Chicago</span></figcaption>
+            </figure>
+            <figure class="quote">
+              <blockquote>“I kept the lamp past the 30-day window because I didn't want to give it back. My morning coffee feels an hour earlier somehow.”</blockquote>
+              <figcaption class="who">Priya S. <span>Researcher, Toronto</span></figcaption>
+            </figure>
+            <figure class="quote">
+              <blockquote>“No app, no setup ritual. It just learned my schedule in a week and has been quietly right ever since.”</blockquote>
+              <figcaption class="who">Jonas W. <span>Developer, Berlin</span></figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="car-btns">
+          <button class="car-btn" id="prevQuote" aria-label="Previous quote">&#8592;</button>
+          <button class="car-btn" id="nextQuote" aria-label="Next quote">&#8594;</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="eyebrow">FAQ</span>
+        <h2>Asked, answered.</h2>
+      </div>
+      <div class="faq-list reveal">
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Does Halo need an app or Wi-Fi?<span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6l5 5 5-5"/></svg></span></button>
+          <div class="faq-a"><p>No. Everything runs on the lamp. The sensor and scheduler live inside the base, and the only cable is for power. There is nothing to pair, update, or connect.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">What if my room is always dark?<span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6l5 5 5-5"/></svg></span></button>
+          <div class="faq-a"><p>Halo also reads ambient light, not just time. In a windowless room it falls back to a gentle seasonal curve, and you can nudge its waking hour with a long press on the base — one gesture, no manual.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">How does the 30-day return work?<span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6l5 5 5-5"/></svg></span></button>
+          <div class="faq-a"><p>Live with Halo for 30 days. If it's not for you, reply to your order email and we send a prepaid return label. Refunds land within 3 business days of the lamp arriving back with us.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Is the lease really just a rental?<span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6l5 5 5-5"/></svg></span></button>
+          <div class="faq-a"><p>Leasing is an ownership plan: after 12 monthly payments the lamp is yours, warranty included. Pause anytime up to month 6, and we'll cover repairs for the life of the plan.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Will the brass tarnish?<span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6l5 5 5-5"/></svg></span></button>
+          <div class="faq-a"><p>It patinas — that's the point. A soft polishing cloth brings back the shine in seconds, but the mellow older look is part of the deal. The glass head cleans with any dry cloth.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="logo" href="#top" aria-label="Halo home">
+          <svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true">
+            <circle cx="15" cy="15" r="9" fill="none" stroke="#b98a4a" stroke-width="3"/>
+            <circle cx="15" cy="15" r="4.5" fill="#e8a13d"/>
+          </svg>
+          Halo
+        </a>
+        <p style="margin-top:14px;max-width:38ch">Get one short letter a month: light, sleep, and desk notes. No launches, no hype.</p>
+        <form class="signup" id="signupForm" novalidate>
+          <label for="email" class="visually-hidden" style="position:absolute;left:-9999px">Email address</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email">
+          <button class="btn btn-solid" type="submit">Subscribe</button>
+        </form>
+        <p class="thanks" id="thanksMsg" role="status">Thank you — you're on the list. See you at first light. ☀</p>
+      </div>
+      <div class="footer-links">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#demo">Live demo</a>
+        <a href="#pricing">Pricing &amp; returns</a>
+        <a href="#faq">FAQ</a>
+      </div>
+    </div>
+    <div class="colophon">
+      <span>© 2025 Halo Light Co. A made-up lamp, drawn entirely in code.</span>
+      <span>$189 · 30-day returns · free shipping</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Scroll reveal ---------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if (reduceMotion || !("IntersectionObserver" in window)) {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.15 });
+    revealEls.forEach(function(el){ io.observe(el); });
+  }
+
+  /* ---------- Daylight demo ---------- */
+  var slider = document.getElementById("timeSlider");
+  var clockEl = document.getElementById("demoClock");
+  var moodEl = document.getElementById("demoMood");
+  var root = document.documentElement;
+
+  // color stops across the day (7 -> 22)
+  var stops = [
+    { t: 0.00, c: [188, 214, 250] },  // 7 am  cool dawn
+    { t: 0.35, c: [235, 240, 250] },  // ~13:00 neutral-cool noon
+    { t: 0.65, c: [255, 226, 168] },  // ~18:00 golden hour
+    { t: 1.00, c: [255, 150,  60] }   // 10 pm deep amber
+  ];
+  function lerp(a, b, t){ return a + (b - a) * t; }
+  function colorAt(t){
+    for (var i = 0; i < stops.length - 1; i++){
+      var a = stops[i], b = stops[i+1];
+      if (t >= a.t && t <= b.t){
+        var k = (t - a.t) / (b.t - a.t);
+        return [
+          Math.round(lerp(a.c[0], b.c[0], k)),
+          Math.round(lerp(a.c[1], b.c[1], k)),
+          Math.round(lerp(a.c[2], b.c[2], k))
+        ];
+      }
+    }
+    return stops[stops.length-1].c;
+  }
+  function mixWithInk(c, amount){
+    // blend toward page ink #17130e
+    var ink = [23, 19, 14];
+    return [
+      Math.round(lerp(ink[0], c[0], amount)),
+      Math.round(lerp(ink[1], c[1], amount)),
+      Math.round(lerp(ink[2], c[2], amount))
+    ];
+  }
+  function fmtTime(h){
+    var hours = Math.floor(h);
+    var mins = Math.round((h - hours) * 60);
+    var ampm = hours >= 12 ? "PM" : "AM";
+    var disp = hours % 12; if (disp === 0) disp = 12;
+    return disp + ":" + (mins < 10 ? "0" : "") + mins + " " + ampm;
+  }
+  function moodText(t){
+    if (t < 0.2) return "Morning clarity — cool white to wake the eyes gently.";
+    if (t < 0.45) return "Midday focus — bright, neutral daylight for deep work.";
+    if (t < 0.7) return "Golden hour — warming up as the afternoon softens.";
+    return "Wind-down — deep amber so the day lets go.";
+  }
+  function updateDemo(){
+    var h = parseFloat(slider.value);
+    var t = (h - 7) / (22 - 7);
+    var c = colorAt(t);
+    var soft = mixWithInk(c, 0.30);
+    var bg = mixWithInk(c, 0.07);
+    root.style.setProperty("--glow", "rgb(" + c.join(",") + ")");
+    root.style.setProperty("--glow-soft", "rgba(" + c.join(",") + ",0.35)");
+    root.style.setProperty("--mood-bg", "rgb(" + bg.join(",") + ")");
+    clockEl.textContent = fmtTime(h);
+    moodEl.textContent = moodText(t);
+    void soft; // reserved for future tinting
+  }
+  slider.addEventListener("input", updateDemo);
+  updateDemo();
+
+  /* ---------- Pricing toggle ---------- */
+  var buyBtn = document.getElementById("buyBtn");
+  var leaseBtn = document.getElementById("leaseBtn");
+  var lampPrice = document.getElementById("priceLamp");
+  var lampUnit = document.getElementById("priceLampUnit");
+  var dockPrice = document.getElementById("priceDock");
+  var dockUnit = document.getElementById("priceDockUnit");
+  function setMode(lease){
+    buyBtn.setAttribute("aria-pressed", String(!lease));
+    leaseBtn.setAttribute("aria-pressed", String(lease));
+    if (lease){
+      lampPrice.textContent = "17";
+      lampUnit.textContent = "/mo · 12 mo";
+      dockPrice.textContent = "22";
+      dockUnit.textContent = "/mo · 12 mo";
+    } else {
+      lampPrice.textContent = "189";
+      lampUnit.textContent = "";
+      dockPrice.textContent = "239";
+      dockUnit.textContent = "";
+    }
+  }
+  buyBtn.addEventListener("click", function(){ setMode(false); });
+  leaseBtn.addEventListener("click", function(){ setMode(true); });
+  setMode(false);
+
+  /* ---------- Quotes carousel ---------- */
+  var track = document.getElementById("track");
+  var slides = track.children.length;
+  var idx = 0;
+  function goTo(i){
+    idx = (i + slides) % slides;
+    track.style.transform = "translateX(" + (-idx * 100) + "%)";
+  }
+  document.getElementById("prevQuote").addEventListener("click", function(){ goTo(idx - 1); });
+  document.getElementById("nextQuote").addEventListener("click", function(){ goTo(idx + 1); });
+
+  /* ---------- FAQ accordion ---------- */
+  var faqButtons = document.querySelectorAll(".faq-q");
+  faqButtons.forEach(function(btn){
+    var panel = btn.nextElementSibling;
+    btn.addEventListener("click", function(){
+      var open = btn.getAttribute("aria-expanded") === "true";
+      // close others
+      faqButtons.forEach(function(other){
+        if (other !== btn){
+          other.setAttribute("aria-expanded", "false");
+          other.nextElementSibling.style.maxHeight = "0px";
+        }
+      });
+      btn.setAttribute("aria-expanded", String(!open));
+      panel.style.maxHeight = open ? "0px" : panel.scrollHeight + "px";
+    });
+  });
+
+  /* ---------- Footer signup ---------- */
+  var form = document.getElementById("signupForm");
+  var thanks = document.getElementById("thanksMsg");
+  var emailInput = document.getElementById("email");
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    var v = emailInput.value.trim();
+    if (!v || v.indexOf("@") < 1){
+      emailInput.focus();
+      return;
+    }
+    thanks.classList.add("show");
+    emailInput.value = "";
+  });
+})();
+</script>
+</body>
+</html>
