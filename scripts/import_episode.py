@@ -38,6 +38,11 @@ TRACKER_SCRIPT_RE = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
+# Leaderboard scores. docs/leaderboard.html ranks whatever is in each receipt's "results" list.
+RESULT_JOBS = {"minilisp": 57, "sheet": 60, "bugfix": 12}
+RESULT_TIERS = {"8gb", "12gb", "mac"}
+RESULTS_REQUIRED_FROM = "2026-12-29"  # episodes from this date on must carry scores or say why not
+
 DASH_RE = re.compile(r"[\u2013\u2014]")
 
 
@@ -259,6 +264,34 @@ def ingest_pc_dir(pc_dir: Path, slug: str, youtube_url: str | None) -> Path:
     return receipt_path
 
 
+def check_results(ep: dict[str, Any]) -> list[str]:
+    """Check the scores the leaderboard reads, so a bad or missing one can't slip onto the page."""
+    slug, errors = ep["slug"], []
+    results = ep.get("results")
+    if not results:
+        if ep.get("status") == "published" and ep.get("date", "") >= RESULTS_REQUIRED_FROM and not ep.get("no_results_reason"):
+            errors.append(f'{slug}: no "results" for the leaderboard. Add them, or set "no_results_reason".')
+        return errors
+    for n, r in enumerate(results):
+        where = f"{slug} results[{n}]"
+        missing = [k for k in ("job", "model", "setup", "tier", "runs") if not r.get(k)]
+        if missing:
+            errors.append(f"{where}: missing {', '.join(missing)}")
+            continue
+        if r["job"] not in RESULT_JOBS:
+            errors.append(f"{where}: unknown job {r['job']!r}, use one of {sorted(RESULT_JOBS)}")
+            continue
+        if r["tier"] not in RESULT_TIERS:
+            errors.append(f"{where}: unknown tier {r['tier']!r}, use one of {sorted(RESULT_TIERS)}")
+        for run in r["runs"]:
+            passed, of, minutes = run.get("passed"), run.get("of"), run.get("minutes")
+            if of != RESULT_JOBS[r["job"]] or not isinstance(passed, int) or not 0 <= passed <= of:
+                errors.append(f"{where}: bad score {passed!r} of {of!r}")
+            if minutes is not None and not (isinstance(minutes, (int, float)) and minutes > 0):
+                errors.append(f"{where}: bad minutes {minutes!r}")
+    return errors
+
+
 def run_checks() -> list[str]:
     """Validate JSON schemas, HTML demos, privacy leaks, and style rules."""
     errors: list[str] = []
@@ -284,6 +317,7 @@ def run_checks() -> list[str]:
 
     for ep in episodes:
         slug = ep["slug"]
+        errors.extend(check_results(ep))
         readme_path = EPISODES_DIR / slug / "README.md"
         if not readme_path.exists():
             errors.append(f"Missing README.md for episode {slug}")

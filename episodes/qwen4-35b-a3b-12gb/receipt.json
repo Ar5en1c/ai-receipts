@@ -251,5 +251,8 @@
       "metrics": "2.82 min | 11,408 tok | 68.3 tok/s | first try",
       "notes": "Video 1 everyday app: tiles and bars agree within $1 on the default view and the Campus filter."
     }
+  ],
+  "results": [
+    {"job": "minilisp", "model": "Qwen4 35B", "setup": "llama.cpp, 4-bit, first settings", "tier": "12gb", "runs": [{"passed": 57, "of": 57, "minutes": 42.4}], "speed": 75.9}
   ]
 }

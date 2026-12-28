@@ -256,6 +256,71 @@
           "metrics": "first try, buttons too thin to click",
           "notes": "The buttons are 0 to 2 pixels wide. Our checker missed it, so we ran it again."
         }
+      ],
+      "results": [
+        {
+          "job": "minilisp",
+          "model": "Inkling 2 Mini",
+          "setup": "llama.cpp, Unsloth 3-bit + Thinkingless file",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 41.3
+            }
+          ]
+        },
+        {
+          "job": "minilisp",
+          "model": "Inkling 2 Mini",
+          "setup": "llama.cpp, Unsloth 3-bit, newer build",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 40,
+              "of": 57,
+              "minutes": 126.3,
+              "note": "ran out of room 7 times"
+            }
+          ]
+        },
+        {
+          "job": "bugfix",
+          "model": "Inkling 2 Mini",
+          "setup": "llama.cpp, Unsloth 3-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 12,
+              "of": 12,
+              "minutes": 1.0
+            },
+            {
+              "passed": 12,
+              "of": 12,
+              "minutes": 1.3
+            }
+          ]
+        },
+        {
+          "job": "bugfix",
+          "model": "Inkling 2 Mini",
+          "setup": "llama.cpp, Unsloth 3-bit + Thinkingless file",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 12,
+              "of": 12,
+              "minutes": 0.7
+            },
+            {
+              "passed": 12,
+              "of": 12,
+              "minutes": 0.6
+            }
+          ]
+        }
       ]
     },
     {
@@ -621,6 +686,180 @@
           "engine": "Dory 2.0 4B, 2 loops",
           "metrics": "21.2 min | 55,191 tok | first try",
           "notes": "The lamp is a stick, and the slider only moves the clock."
+        }
+      ],
+      "results": [
+        {
+          "job": "minilisp",
+          "model": "Cascade 3 30B",
+          "setup": "llama.cpp, 4-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 55,
+              "of": 57,
+              "minutes": 43.0
+            }
+          ],
+          "speed": 92
+        },
+        {
+          "job": "minilisp",
+          "model": "Dory 2.0 4B",
+          "setup": "NVIDIA's llama.cpp, two loops",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 20,
+              "of": 57,
+              "minutes": 61.9,
+              "note": "stopped at stage 2 of 6"
+            }
+          ],
+          "speed": 47
+        },
+        {
+          "job": "sheet",
+          "model": "Qwen4 35B",
+          "setup": "llama.cpp, 4-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 54,
+              "of": 60
+            },
+            {
+              "passed": 58,
+              "of": 60
+            },
+            {
+              "passed": 60,
+              "of": 60
+            }
+          ],
+          "speed": 82
+        },
+        {
+          "job": "sheet",
+          "model": "Cascade 3 30B",
+          "setup": "llama.cpp, 4-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 8,
+              "of": 60
+            },
+            {
+              "passed": 3,
+              "of": 60
+            },
+            {
+              "passed": 0,
+              "of": 60
+            }
+          ],
+          "speed": 92
+        },
+        {
+          "job": "sheet",
+          "model": "Dory 2.0 4B",
+          "setup": "NVIDIA's llama.cpp, two loops",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 0,
+              "of": 60
+            },
+            {
+              "passed": 6,
+              "of": 60
+            }
+          ],
+          "speed": 47
+        },
+        {
+          "job": "bugfix",
+          "model": "Qwen4 35B",
+          "setup": "llama.cpp, 4-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 12,
+              "of": 12
+            },
+            {
+              "passed": 12,
+              "of": 12
+            },
+            {
+              "passed": 12,
+              "of": 12
+            }
+          ],
+          "speed": 82
+        },
+        {
+          "job": "bugfix",
+          "model": "Cascade 3 30B",
+          "setup": "llama.cpp, 4-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 12,
+              "of": 12
+            },
+            {
+              "passed": 12,
+              "of": 12
+            },
+            {
+              "passed": 12,
+              "of": 12
+            }
+          ],
+          "speed": 92
+        },
+        {
+          "job": "bugfix",
+          "model": "Dory 2.0 4B",
+          "setup": "NVIDIA's llama.cpp, two loops",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 12,
+              "of": 12
+            },
+            {
+              "passed": 12,
+              "of": 12
+            },
+            {
+              "passed": 12,
+              "of": 12
+            }
+          ],
+          "speed": 47
+        },
+        {
+          "job": "bugfix",
+          "model": "Dory 2.0 4B",
+          "setup": "NVIDIA's llama.cpp, one loop",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 10,
+              "of": 12
+            },
+            {
+              "passed": 9,
+              "of": 12
+            },
+            {
+              "passed": 11,
+              "of": 12
+            }
+          ],
+          "speed": 66
         }
       ]
     },
@@ -1128,6 +1367,126 @@
           "metrics": "1.90 min | 13,769 tok | 121.5 tok/s | first try",
           "notes": "Goes dark. By the end you only see the sub."
         }
+      ],
+      "results": [
+        {
+          "job": "minilisp",
+          "model": "Qwen4 35B",
+          "setup": "Basalt 0.10, its own 4-bit file",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 11.9
+            },
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 7.5
+            }
+          ],
+          "speed": 241,
+          "note": "RTX 50 cards only"
+        },
+        {
+          "job": "minilisp",
+          "model": "Qwen4 35B",
+          "setup": "qwen4_fast 0.4.1, its own 3-bit file",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 14.0
+            },
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 7.9
+            }
+          ],
+          "speed": 200,
+          "note": "Linux. Its Windows version didn't start here"
+        },
+        {
+          "job": "minilisp",
+          "model": "Qwen4 35B",
+          "setup": "Strata, 4-bit, our settings",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 21.3
+            },
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 13.5
+            }
+          ],
+          "speed": 169
+        },
+        {
+          "job": "minilisp",
+          "model": "Qwen4 35B",
+          "setup": "llama.cpp, 4-bit, our settings",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 36.9
+            },
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 41.0
+            }
+          ],
+          "speed": 82
+        },
+        {
+          "job": "minilisp",
+          "model": "Qwen4 35B",
+          "setup": "FLACT 0.1.0, mostly 3-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 46.8
+            },
+            {
+              "passed": 55,
+              "of": 57,
+              "minutes": 40.2
+            }
+          ],
+          "speed": 128,
+          "note": "Linux"
+        },
+        {
+          "job": "minilisp",
+          "model": "Qwen4 35B",
+          "setup": "Polystrata, 4-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 0,
+              "of": 57,
+              "minutes": 27.9,
+              "note": "had 56 right, then its last file was cut off"
+            },
+            {
+              "passed": 56,
+              "of": 57,
+              "minutes": 34.2
+            }
+          ],
+          "speed": 143
+        }
       ]
     },
     {
@@ -1601,6 +1960,22 @@
           "engine": "llama.cpp b12973",
           "metrics": "2.82 min | 11,408 tok | 68.3 tok/s | first try",
           "notes": "Video 1 everyday app: tiles and bars agree within $1 on the default view and the Campus filter."
+        }
+      ],
+      "results": [
+        {
+          "job": "minilisp",
+          "model": "Qwen4 35B",
+          "setup": "llama.cpp, 4-bit, first settings",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 42.4
+            }
+          ],
+          "speed": 75.9
         }
       ]
     },
@@ -2295,6 +2670,22 @@
           "metrics": "4.6 min | 6,451 think tok | 219 meshes | 0 errors",
           "notes": "1-shot floating sky island with pagoda and orbiting scene controls."
         }
+      ],
+      "results": [
+        {
+          "job": "minilisp",
+          "model": "Inkling 2 Mini",
+          "setup": "llama.cpp, Caveling 3-bit edit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 72.2
+            }
+          ],
+          "speed": 53.3
+        }
       ]
     },
     {
@@ -2528,6 +2919,22 @@
           "metrics": "22.6 min | 52,236 tok | 39.01 tok/s | 351 meshes | 0 errors",
           "notes": "Dense 351-mesh baseline build on old 3-bit file."
         }
+      ],
+      "results": [
+        {
+          "job": "minilisp",
+          "model": "Inkling 2 Mini",
+          "setup": "llama.cpp, ISTA 3.5-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 123.0
+            }
+          ],
+          "speed": 54.5
+        }
       ]
     },
     {
@@ -2749,6 +3156,95 @@
           "engine": "PrismML prism-b12178 (4-slot swarm)",
           "metrics": "14.9 min (4 at once) | Judge 7/12 | up to 130 km/h",
           "notes": "Harbour scene with shipping containers and cranes."
+        }
+      ],
+      "results": [
+        {
+          "job": "minilisp",
+          "model": "Bonsai 2.5 27B",
+          "setup": "PrismML build, 6.23 GB file, Medium thinking",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 54,
+              "of": 57,
+              "minutes": 29.9
+            }
+          ],
+          "date": "2026-11-27"
+        },
+        {
+          "job": "minilisp",
+          "model": "Bonsai 2.5 27B",
+          "setup": "PrismML build, 6.23 GB file, default thinking",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 0,
+              "of": 57,
+              "minutes": 21.6,
+              "note": "ran out of room three times on stage 1"
+            }
+          ],
+          "date": "2026-11-27"
+        },
+        {
+          "job": "minilisp",
+          "model": "Inkling 2 Mini",
+          "setup": "llama.cpp, Unsloth 3-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 56,
+              "of": 57,
+              "minutes": 161.1
+            }
+          ],
+          "date": "2026-11-27"
+        },
+        {
+          "job": "minilisp",
+          "model": "Inkling 2 Mini",
+          "setup": "llama.cpp, Unsloth 3-bit, Medium thinking",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 0,
+              "of": 57,
+              "note": "its last file was cut off, so nothing ran"
+            }
+          ],
+          "date": "2026-11-27"
+        },
+        {
+          "job": "minilisp",
+          "model": "Saluki 27B",
+          "setup": "llama.cpp, 2-bit, default thinking",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 0,
+              "of": 57,
+              "minutes": 58.2,
+              "note": "ran out of room three times on stage 1"
+            }
+          ],
+          "date": "2026-11-27"
+        },
+        {
+          "job": "minilisp",
+          "model": "Saluki 27B",
+          "setup": "llama.cpp, 2-bit, Medium thinking",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 0,
+              "of": 57,
+              "minutes": 45.9,
+              "note": "stopped after stage 1"
+            }
+          ],
+          "date": "2026-11-27"
         }
       ]
     }

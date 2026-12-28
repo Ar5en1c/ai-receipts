@@ -10,6 +10,22 @@ Thanks for sharing real hardware benchmarks and reproducible local AI receipts.
    - Use `python3 scripts/import_episode.py` to generate episode markdown and update `docs/data/episodes.json`.
    - Always run `python3 scripts/import_episode.py --check` before committing.
 
+## Leaderboard scores
+
+[The leaderboard](https://ar5en1c.github.io/ai-receipts/leaderboard.html) reads the `results` list in each `episodes/<slug>/receipt.json`. Add a row there, run `python3 scripts/import_episode.py --from-receipt episodes/<slug>/receipt.json`, and the page ranks it. Only episodes with `"status": "published"` count.
+
+```json
+"results": [
+  {"job": "minilisp", "model": "Qwen4 35B", "setup": "Strata, 4-bit, our settings", "tier": "12gb",
+   "runs": [{"passed": 57, "of": 57, "minutes": 21.3}, {"passed": 57, "of": 57, "minutes": 13.5}], "speed": 169}
+]
+```
+
+- `job`: `minilisp` (57 tests), `sheet` (60) or `bugfix` (12).
+- `tier`: `8gb`, `12gb` or `mac`. Use the memory the run was really held to.
+- `model`: spell it the same way every time, or it shows up as two models.
+- List every run, zeros too. `minutes`, `speed` and `note` are optional.
+
 ## Ground Rules
 
 - **Real numbers only:** Every tok/s, TTFT, VRAM, and pass/fail metric must come from a real run on real hardware. Include your exact CLI flags and engine build/version.

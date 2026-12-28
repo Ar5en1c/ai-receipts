@@ -134,5 +134,8 @@
       "metrics": "22.6 min | 52,236 tok | 39.01 tok/s | 351 meshes | 0 errors",
       "notes": "Dense 351-mesh baseline build on old 3-bit file."
     }
+  ],
+  "results": [
+    {"job": "minilisp", "model": "Inkling 2 Mini", "setup": "llama.cpp, ISTA 3.5-bit", "tier": "12gb", "runs": [{"passed": 57, "of": 57, "minutes": 123.0}], "speed": 54.5}
   ]
 }

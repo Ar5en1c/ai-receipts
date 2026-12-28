@@ -3,6 +3,7 @@
 **Copy-paste settings for local AI on a 12 GB GPU (and 8 GB / 16 GB / 24 GB / Apple Silicon).** Every speed, VRAM ceiling, and playable 3D build below was measured live on real hardware with zero cherry-picking.
 
 ### Try It Now (Free, Zero Signup, Runs in Browser)
+- **Leaderboard, best local AI by memory size:** [https://ar5en1c.github.io/ai-receipts/leaderboard.html](https://ar5en1c.github.io/ai-receipts/leaderboard.html)
 - **Can My GPU Run It? (Interactive Fit Finder + Copy-Paste Launch Commands):** [https://ar5en1c.github.io/ai-receipts/can-i-run-it.html](https://ar5en1c.github.io/ai-receipts/can-i-run-it.html)
 - **Playable 3D Demos & Scoreboard Hub:** [https://ar5en1c.github.io/ai-receipts/](https://ar5en1c.github.io/ai-receipts/)
 - **YouxAI WebGPU Live Browser Engine (`520.9 tok/s` in Chrome on RTX 5070, 0 WASM):** [https://ar5en1c.github.io/youxai-webgpu/demo/](https://ar5en1c.github.io/youxai-webgpu/demo/)

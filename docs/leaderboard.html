@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Best local AI for your memory size | AI Receipts</title>
+  <meta name="description" content="Local AI models ranked by memory size, all given the same coding tests on the same PC. It updates with every new episode." />
+  <meta name="theme-color" content="#0e0e0d" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Best local AI for your memory size | AI Receipts" />
+  <meta property="og:description" content="Local AI models ranked by memory size, all given the same coding tests on the same PC. It updates with every new episode." />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff5a1f' d='M6 2h20v26l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2L6 28z'/%3E%3Cpath fill='%230e0e0d' d='M10 8h12v2H10zm0 5h12v2H10zm0 5h8v2h-8z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+  <link rel="stylesheet" href="assets/site.css" />
+  <link rel="stylesheet" href="assets/leaderboard.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <nav class="nav" aria-label="Main">
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html" aria-label="AI Receipts home">
+        <svg class="brand-mark" viewBox="0 0 26 30" aria-hidden="true"><path fill="#ff5a1f" d="M1 1h24v26l-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4L1 27z"/><path fill="#0e0e0d" d="M5 7h16v2H5zm0 5h16v2H5zm0 5h10v2H5z"/></svg>
+        <span>AI Receipts <small>@AIReceiptsShow</small></span>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks">Menu</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html#scoreboard">Scoreboard</a></li>
+        <li><a href="index.html#theatre">Demo theatre</a></li>
+        <li><a href="index.html#engine">YouxAI WebGPU</a></li>
+        <li><a href="leaderboard.html" aria-current="true">Leaderboard</a></li>
+        <li><a href="can-i-run-it.html">Can my GPU run it?</a></li>
+      </ul>
+      <a class="btn btn-sm btn-signal nav-cta" href="https://www.youtube.com/@AIReceiptsShow" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>YouTube
+      </a>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lb-hero">
+      <div class="wrap">
+        <p class="eyebrow"><span id="lbUpdated"></span></p>
+        <h1>Best local AI for <em>your</em> memory</h1>
+        <p class="lb-sub">We give every model the same coding tests on the same PC and rank what comes back. New scores land here with each episode.</p>
+        <div class="lb-tiers" id="lbTiers" role="group" aria-label="Pick your memory size"></div>
+      </div>
+    </header>
+
+    <section class="wrap lb-main" aria-label="Rankings">
+      <div class="lb-jobs" id="lbJobs">
+        <div class="seg" id="lbJobSeg" role="group" aria-label="Pick a test"></div>
+        <p class="lb-jobnote" id="lbJobNote"></p>
+      </div>
+      <div id="lbBoard" aria-live="polite"></div>
+    </section>
+
+    <section class="section paper perf-top perf-bottom" aria-labelledby="chTitle">
+      <div class="wrap lb-two">
+        <div>
+          <h2 class="h2" id="chTitle">What <em>changed</em></h2>
+          <ol class="lb-log" id="lbLog"></ol>
+        </div>
+        <div>
+          <h2 class="h2">How we rank</h2>
+          <ul class="lb-rules">
+            <li>Most tests passed comes first. If two models tie, the quicker one wins.</li>
+            <li>A model is ranked on its best setup. Open a row to see the others, zeros included.</li>
+            <li>We score the last file a model hands in, even if an earlier one was better.</li>
+            <li>Rows marked "1 run" could move when we test them again.</li>
+            <li>Everything ran on one RTX 5070 with 12 GB and 32 GB of normal memory. Some models spill into normal memory, so 16 GB PCs may struggle.</li>
+          </ul>
+          <p class="lb-send">Got a different card? <a href="index.html#community">Send us your numbers</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <a class="brand" href="index.html">
+            <svg class="brand-mark" viewBox="0 0 26 30" aria-hidden="true"><path fill="#ff5a1f" d="M1 1h24v26l-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4L1 27z"/><path fill="#0e0e0d" d="M5 7h16v2H5zm0 5h16v2H5zm0 5h10v2H5z"/></svg>
+            <span>AI Receipts</span>
+          </a>
+          <p style="max-width:44ch;margin:14px 0 0">Independent local AI tests on a 12 GB consumer GPU and Apple M1 WebGPU. Real numbers, exact flags, and playable builds.</p>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="index.html">Lab hub</a></li>
+            <li><a href="leaderboard.html">Leaderboard</a></li>
+            <li><a href="can-i-run-it.html">Can my GPU run it?</a></li>
+            <li><a href="index.html#theatre">Demo theatre</a></li>
+            <li><a href="https://www.youtube.com/@AIReceiptsShow" target="_blank" rel="noopener">YouTube @AIReceiptsShow</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Repos</h4>
+          <ul>
+            <li><a href="https://github.com/Ar5en1c/ai-receipts" target="_blank" rel="noopener">ai-receipts</a></li>
+            <li><a href="https://github.com/Ar5en1c/youxai-webgpu" target="_blank" rel="noopener">youxai-webgpu</a></li>
+            <li><a href="https://youxai.app" target="_blank" rel="noopener">youxai.app</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-fine">
+        <span>Measured on an RTX 5070 12 GB and an Apple M1. No tracking.</span>
+        <span>Open receipts. Static HTML/CSS/JS.</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><i></i><span></span></div>
+
+  <script src="data/gpu-catalog.js"></script>
+  <script src="data/episodes.js"></script>
+  <script src="assets/leaderboard.js"></script>
+</body>
+</html>

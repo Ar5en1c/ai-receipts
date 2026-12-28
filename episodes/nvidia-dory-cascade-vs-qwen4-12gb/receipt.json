@@ -362,5 +362,16 @@
       "metrics": "21.2 min | 55,191 tok | first try",
       "notes": "The lamp is a stick, and the slider only moves the clock."
     }
+  ],
+  "results": [
+    {"job": "minilisp", "model": "Cascade 3 30B", "setup": "llama.cpp, 4-bit", "tier": "12gb", "runs": [{"passed": 55, "of": 57, "minutes": 43.0}], "speed": 92},
+    {"job": "minilisp", "model": "Dory 2.0 4B", "setup": "NVIDIA's llama.cpp, two loops", "tier": "12gb", "runs": [{"passed": 20, "of": 57, "minutes": 61.9, "note": "stopped at stage 2 of 6"}], "speed": 47},
+    {"job": "sheet", "model": "Qwen4 35B", "setup": "llama.cpp, 4-bit", "tier": "12gb", "runs": [{"passed": 54, "of": 60}, {"passed": 58, "of": 60}, {"passed": 60, "of": 60}], "speed": 82},
+    {"job": "sheet", "model": "Cascade 3 30B", "setup": "llama.cpp, 4-bit", "tier": "12gb", "runs": [{"passed": 8, "of": 60}, {"passed": 3, "of": 60}, {"passed": 0, "of": 60}], "speed": 92},
+    {"job": "sheet", "model": "Dory 2.0 4B", "setup": "NVIDIA's llama.cpp, two loops", "tier": "12gb", "runs": [{"passed": 0, "of": 60}, {"passed": 6, "of": 60}], "speed": 47},
+    {"job": "bugfix", "model": "Qwen4 35B", "setup": "llama.cpp, 4-bit", "tier": "12gb", "runs": [{"passed": 12, "of": 12}, {"passed": 12, "of": 12}, {"passed": 12, "of": 12}], "speed": 82},
+    {"job": "bugfix", "model": "Cascade 3 30B", "setup": "llama.cpp, 4-bit", "tier": "12gb", "runs": [{"passed": 12, "of": 12}, {"passed": 12, "of": 12}, {"passed": 12, "of": 12}], "speed": 92},
+    {"job": "bugfix", "model": "Dory 2.0 4B", "setup": "NVIDIA's llama.cpp, two loops", "tier": "12gb", "runs": [{"passed": 12, "of": 12}, {"passed": 12, "of": 12}, {"passed": 12, "of": 12}], "speed": 47},
+    {"job": "bugfix", "model": "Dory 2.0 4B", "setup": "NVIDIA's llama.cpp, one loop", "tier": "12gb", "runs": [{"passed": 10, "of": 12}, {"passed": 9, "of": 12}, {"passed": 11, "of": 12}], "speed": 66}
   ]
 }

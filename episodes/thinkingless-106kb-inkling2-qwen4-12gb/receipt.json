@@ -250,5 +250,11 @@
       "metrics": "first try, buttons too thin to click",
       "notes": "The buttons are 0 to 2 pixels wide. Our checker missed it, so we ran it again."
     }
+  ],
+  "results": [
+    {"job": "minilisp", "model": "Inkling 2 Mini", "setup": "llama.cpp, Unsloth 3-bit + Thinkingless file", "tier": "12gb", "runs": [{"passed": 57, "of": 57, "minutes": 41.3}]},
+    {"job": "minilisp", "model": "Inkling 2 Mini", "setup": "llama.cpp, Unsloth 3-bit, newer build", "tier": "12gb", "runs": [{"passed": 40, "of": 57, "minutes": 126.3, "note": "ran out of room 7 times"}]},
+    {"job": "bugfix", "model": "Inkling 2 Mini", "setup": "llama.cpp, Unsloth 3-bit", "tier": "12gb", "runs": [{"passed": 12, "of": 12, "minutes": 1.0}, {"passed": 12, "of": 12, "minutes": 1.3}]},
+    {"job": "bugfix", "model": "Inkling 2 Mini", "setup": "llama.cpp, Unsloth 3-bit + Thinkingless file", "tier": "12gb", "runs": [{"passed": 12, "of": 12, "minutes": 0.7}, {"passed": 12, "of": 12, "minutes": 0.6}]}
   ]
 }

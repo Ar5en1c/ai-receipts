@@ -502,5 +502,13 @@
       "metrics": "1.90 min | 13,769 tok | 121.5 tok/s | first try",
       "notes": "Goes dark. By the end you only see the sub."
     }
+  ],
+  "results": [
+    {"job": "minilisp", "model": "Qwen4 35B", "setup": "Basalt 0.10, its own 4-bit file", "tier": "12gb", "runs": [{"passed": 57, "of": 57, "minutes": 11.9}, {"passed": 57, "of": 57, "minutes": 7.5}], "speed": 241, "note": "RTX 50 cards only"},
+    {"job": "minilisp", "model": "Qwen4 35B", "setup": "qwen4_fast 0.4.1, its own 3-bit file", "tier": "12gb", "runs": [{"passed": 57, "of": 57, "minutes": 14.0}, {"passed": 57, "of": 57, "minutes": 7.9}], "speed": 200, "note": "Linux. Its Windows version didn't start here"},
+    {"job": "minilisp", "model": "Qwen4 35B", "setup": "Strata, 4-bit, our settings", "tier": "12gb", "runs": [{"passed": 57, "of": 57, "minutes": 21.3}, {"passed": 57, "of": 57, "minutes": 13.5}], "speed": 169},
+    {"job": "minilisp", "model": "Qwen4 35B", "setup": "llama.cpp, 4-bit, our settings", "tier": "12gb", "runs": [{"passed": 57, "of": 57, "minutes": 36.9}, {"passed": 57, "of": 57, "minutes": 41.0}], "speed": 82},
+    {"job": "minilisp", "model": "Qwen4 35B", "setup": "FLACT 0.1.0, mostly 3-bit", "tier": "12gb", "runs": [{"passed": 57, "of": 57, "minutes": 46.8}, {"passed": 55, "of": 57, "minutes": 40.2}], "speed": 128, "note": "Linux"},
+    {"job": "minilisp", "model": "Qwen4 35B", "setup": "Polystrata, 4-bit", "tier": "12gb", "runs": [{"passed": 0, "of": 57, "minutes": 27.9, "note": "had 56 right, then its last file was cut off"}, {"passed": 56, "of": 57, "minutes": 34.2}], "speed": 143}
   ]
 }

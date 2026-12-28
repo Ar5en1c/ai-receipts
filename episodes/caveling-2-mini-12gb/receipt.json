@@ -122,5 +122,8 @@
       "metrics": "4.6 min | 6,451 think tok | 219 meshes | 0 errors",
       "notes": "1-shot floating sky island with pagoda and orbiting scene controls."
     }
+  ],
+  "results": [
+    {"job": "minilisp", "model": "Inkling 2 Mini", "setup": "llama.cpp, Caveling 3-bit edit", "tier": "12gb", "runs": [{"passed": 57, "of": 57, "minutes": 72.2}], "speed": 53.3}
   ]
 }
