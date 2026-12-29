@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flying Gates</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow: hidden; font-family: Arial, Helvetica, sans-serif; background: #87ceeb; }
+  canvas { display: block; }
+  #hud {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; gap: 8px; z-index: 10; pointer-events: none;
+  }
+  .panel {
+    background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.25);
+    border-radius: 8px; padding: 8px 12px; font-size: 16px; font-weight: bold;
+    color: #123; min-width: 105px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  #demoBadge {
+    position: absolute; top: 64px; left: 12px; z-index: 10; display: none;
+    background: rgba(255,170,0,0.9); color: #221100; padding: 6px 10px;
+    border-radius: 8px; font-weight: bold; font-size: 14px;
+  }
+  #arrowWrap {
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+    z-index: 10; text-align: center; pointer-events: none;
+  }
+  #arrowCircle {
+    width: 58px; height: 58px; margin: 0 auto; border-radius: 50%;
+    background: rgba(255,255,255,0.85); border: 2px solid #ff9900;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+  #arrowInner { font-size: 34px; color: #dd6600; line-height: 1; }
+  #gateInfo {
+    margin-top: 6px; background: rgba(255,255,255,0.85); border-radius: 8px;
+    padding: 5px 10px; font-weight: bold; font-size: 14px; color: #123; border: 1px solid rgba(0,0,0,0.2);
+  }
+  #keys {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 10; background: rgba(255,255,255,0.85); border-radius: 8px;
+    padding: 7px 12px; font-size: 13px; font-weight: bold; color: #123;
+    border: 1px solid rgba(0,0,0,0.2); white-space: nowrap;
+  }
+  #finish {
+    position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 20; display: none; text-align: center;
+    background: rgba(255,255,255,0.95); border: 3px solid #ff9900; border-radius: 12px;
+    padding: 22px 30px; box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  }
+  #finish h1 { margin: 0 0 8px 0; color: #dd6600; font-size: 32px; }
+  #finish p { margin: 0; font-size: 20px; font-weight: bold; color: #123; }
+  #flash {
+    position: absolute; inset: 0; z-index: 15; background: rgba(255,0,0,0.55);
+    opacity: 0; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="panel">Speed: <span id="speedVal">0</span> m/s</div>
+  <div class="panel">Height: <span id="altVal">0</span> m</div>
+  <div class="panel">Gates: <span id="gatesVal">0/12</span></div>
+  <div class="panel">Time: <span id="timeVal">0:00.0</span></div>
+</div>
+<div id="demoBadge">DEMO — autopilot</div>
+<div id="arrowWrap">
+  <div id="arrowCircle"><div id="arrowInner">▲</div></div>
+  <div id="gateInfo">Next gate: 0 m</div>
+</div>
+<div id="keys">W/S pitch &bull; A/D turn &bull; Shift / Ctrl speed &bull; C camera &bull; R restart</div>
+<div id="finish"><h1>Course Complete!</h1><p id="finishTime">Time: 0:00.0</p><p>Press R to start over</p></div>
+<div id="flash"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script>
+(function(){
+  const isDemo = window.location.hash.indexOf('demo') !== -1;
+  let seed = 1234567;
+  function rand(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+  function normalizeAngle(a){
+    while(a > Math.PI) a -= Math.PI * 2;
+    while(a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+  function formatTime(t){
+    const m = Math.floor(t / 60);
+    const s = t - m * 60;
+    return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+  }
+  function terrainHeight(x, z){
+    let h = 14 * Math.sin(x * 0.035) * Math.cos(z * 0.03)
+          + 9 * Math.sin(x * 0.017 + 1.3) * Math.cos(z * 0.021 + 0.7)
+          + 5 * Math.sin(x * 0.09 + 0.5) * Math.cos(z * 0.08 + 1.1)
+          + 3 * Math.sin(x * 0.15) * Math.cos(z * 0.13);
+    const d = Math.sqrt(x * x + z * z);
+    if(d > 140){
+      const e = d - 140;
+      h += e * 0.45 + e * e * 0.012;
+    }
+    const lakeD = Math.sqrt(Math.pow((x + 55) / 75, 2) + Math.pow((z - 25) / 55, 2));
+    if(lakeD < 1.25){
+      const blend = Math.min(1, Math.max(0, (lakeD - 0.55) / 0.7));
+      h = h * blend + (-6) * (1 - blend);
+    }
+    return h;
+  }
+  function lakeDist(x, z){
+    return Math.sqrt(Math.pow((x + 55) / 75, 2) + Math.pow((z - 25) / 55, 2));
+  }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+  scene.fog = new THREE.Fog(0x87ceeb, 180, 480);
+  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 40, 30);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, 0.75);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.35);
+  sun.position.set(150, 250, 80);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -260; sun.shadow.camera.right = 260;
+  sun.shadow.camera.top = 260; sun.shadow.camera.bottom = -260;
+  sun.shadow.camera.near = 10; sun.shadow.camera.far = 700;
+  scene.add(sun);
+
+  // Terrain - FIX: BufferAttribute requires a Typed Array
+  const terrainGeo = new THREE.PlaneGeometry(420, 420, 120, 120);
+  terrainGeo.rotateX(-Math.PI / 2);
+  const posAttr = terrainGeo.attributes.position;
+  const colors = new Float32Array(posAttr.count * 3);
+  for(let i = 0; i < posAttr.count; i++){
+    const x = posAttr.getX(i), z = posAttr.getZ(i);
+    const h = terrainHeight(x, z);
+    posAttr.setY(i, h);
+    let r, g, b;
+    if(h < -2){ r = 0.85; g = 0.74; b = 0.52; }
+    else if(h < 5){ r = 0.32; g = 0.58; b = 0.24; }
+    else if(h < 15){ r = 0.36; g = 0.52; b = 0.26; }
+    else if(h < 28){ r = 0.45; g = 0.42; b = 0.28; }
+    else { r = 0.58; g = 0.54; b = 0.48; }
+    const n = 0.9 + rand() * 0.2;
+    colors[i * 3] = r * n;
+    colors[i * 3 + 1] = g * n;
+    colors[i * 3 + 2] = b * n;
+  }
+  terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  terrainGeo.computeVertexNormals();
+  const terrain = new THREE.Mesh(terrainGeo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  terrain.receiveShadow = true;
+  scene.add(terrain);
+
+  // Water
+  const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(420, 420),
+    new THREE.MeshPhongMaterial({ color: 0x2a8fd6, transparent: true, opacity: 0.85, shininess: 90 })
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = -2.2;
+  scene.add(water);
+
+  // Trees
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4226 });
+  const leafMats = [
+    new THREE.MeshLambertMaterial({ color: 0x2e7d2a }),
+    new THREE.MeshLambertMaterial({ color: 0x3f9a35 }),
+    new THREE.MeshLambertMaterial({ color: 0x276b22 })
+  ];
+  function makeTree(x, z){
+    const h = terrainHeight(x, z);
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 2.5, 8), trunkMat);
+    trunk.position.y = 1.25; trunk.castShadow = true; g.add(trunk);
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 4.5, 10), leafMats[Math.floor(rand() * 3)]);
+    c1.position.y = 4.5; c1.castShadow = true; g.add(c1);
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.5, 10), leafMats[Math.floor(rand() * 3)]);
+    c2.position.y = 6.8; c2.castShadow = true; g.add(c2);
+    g.position.set(x, h, z);
+    scene.add(g);
+  }
+  let treeCount = 0;
+  while(treeCount < 190){
+    const x = -195 + rand() * 390, z = -195 + rand() * 390;
+    if(lakeDist(x, z) < 1.05) continue;
+    if(terrainHeight(x, z) > 42) continue;
+    makeTree(x, z); treeCount++;
+  }
+
+  // Houses
+  function makeHouse(x, z){
+    const y = terrainHeight(x, z);
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 6), new THREE.MeshLambertMaterial({ color: 0xf2e8d5 }));
+    body.position.y = 2; body.castShadow = true; g.add(body);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(5.5, 3.5, 4), new THREE.MeshLambertMaterial({ color: 0xb04030 }));
+    roof.position.y = 5.75; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.3), new THREE.MeshLambertMaterial({ color: 0x554433 }));
+    door.position.set(0, 1.1, 3.1); g.add(door);
+    g.position.set(x, y, z);
+    g.rotation.y = rand() * Math.PI;
+    scene.add(g);
+  }
+  [[30,-40], [0,90], [70,30], [-90,-70], [110,90], [-120,90]].forEach(function(p){ makeHouse(p[0], p[1]); });
+
+  // Clouds
+  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const clouds = [];
+  for(let i = 0; i < 14; i++){
+    const g = new THREE.Group();
+    const n = 3 + Math.floor(rand() * 3);
+    for(let j = 0; j < n; j++){
+      const s = new THREE.Mesh(new THREE.SphereGeometry(4 + rand() * 4, 12, 10), cloudMat);
+      s.position.set((rand() - 0.5) * 14, (rand() - 0.5) * 3, (rand() - 0.5) * 8);
+      g.add(s);
+    }
+    g.position.set(-220 + rand() * 440, 95 + rand() * 35, -220 + rand() * 440);
+    scene.add(g); clouds.push(g);
+  }
+
+  // Plane
+  const planeGroup = new THREE.Group();
+  const yellowMat = new THREE.MeshLambertMaterial({ color: 0xffaa00 });
+  const redMat = new THREE.MeshLambertMaterial({ color: 0xd04030 });
+  const darkMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
+  const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.55, 6.2, 12), yellowMat);
+  fuselage.rotation.x = Math.PI / 2; fuselage.castShadow = true; planeGroup.add(fuselage);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 10), redMat);
+  nose.position.z = -3.1; nose.castShadow = true; planeGroup.add(nose);
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 10),
+    new THREE.MeshPhongMaterial({ color: 0x55ccff, transparent: true, opacity: 0.75, shininess: 80 }));
+  canopy.scale.set(1, 0.7, 1.6); canopy.position.set(0, 0.55, 0.2); planeGroup.add(canopy);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.25, 1.6), redMat);
+  wing.position.set(0, 0.1, 0.2); wing.castShadow = true; planeGroup.add(wing);
+  const tailWing = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.2, 1.0), yellowMat);
+  tailWing.position.set(0, 0.1, 3.2); tailWing.castShadow = true; planeGroup.add(tailWing);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.3, 1.2), redMat);
+  fin.position.set(0, 0.65, 3.2); fin.castShadow = true; planeGroup.add(fin);
+  const propeller = new THREE.Group();
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), darkMat);
+  propeller.add(hub);
+  const blade1 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.4, 0.1), darkMat);
+  propeller.add(blade1);
+  const blade2 = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.25, 0.1), darkMat);
+  propeller.add(blade2);
+  propeller.position.set(0, 0, -3.7);
+  planeGroup.add(propeller);
+  scene.add(planeGroup);
+
+  // Gates
+  const gateDefs = [
+    [-120,-120], [-70,-160], [-20,-140], [40,-130], [100,-110], [140,-60],
+    [130,10], [90,70], [30,90], [-30,110], [-90,80], [-130,30]
+  ];
+  const gatesArr = [];
+  for(let i = 0; i < 12; i++){
+    const x = gateDefs[i][0], z = gateDefs[i][1];
+    let y = terrainHeight(x, z) + 26;
+    if(y < 20) y = 20;
+    let dir;
+    if(i === 0) dir = new THREE.Vector3(gateDefs[1][0] - x, 0, gateDefs[1][1] - z);
+    else dir = new THREE.Vector3(x - gateDefs[i-1][0], 0, z - gateDefs[i-1][1]);
+    dir.normalize();
+    const mat = new THREE.MeshLambertMaterial({ color: 0x5588cc, emissive: 0x112233 });
+    const mesh = new THREE.Mesh(new THREE.TorusGeometry(13, 1.1, 12, 32), mat);
+    mesh.position.set(x, y, z);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), dir);
+    scene.add(mesh);
+    gatesArr.push({ pos: new THREE.Vector3(x, y, z), normal: dir, mesh: mesh, material: mat });
+  }
+  const beacon = new THREE.Mesh(new THREE.ConeGeometry(2, 4, 16),
+    new THREE.MeshLambertMaterial({ color: 0xffcc00, emissive: 0xaa6600 }));
+  beacon.rotation.x = Math.PI;
+  scene.add(beacon);
+
+  // State
+  let heading = 0, pitch = 0, roll = 0, speed = 28;
+  let cameraMode = 0, crashes = 0, gatesPassed = 0, gameTime = 0;
+  let finished = false, crashTimer = 0, shakeTime = 0, flashOpacity = 0, elapsed = 0;
+  let prevGateDot = null;
+  const planePos = new THREE.Vector3(0, 40, 0);
+  const forwardVec = new THREE.Vector3(0, 0, -1);
+  const rightVec = new THREE.Vector3(1, 0, 0);
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const keys = new Set();
+  const explosions = [];
+
+  const speedEl = document.getElementById('speedVal');
+  const altEl = document.getElementById('altVal');
+  const gatesEl = document.getElementById('gatesVal');
+  const timeEl = document.getElementById('timeVal');
+  const arrowInner = document.getElementById('arrowInner');
+  const gateInfoEl = document.getElementById('gateInfo');
+  const finishEl = document.getElementById('finish');
+  const finishTimeEl = document.getElementById('finishTime');
+  const flashEl = document.getElementById('flash');
+  const demoBadge = document.getElementById('demoBadge');
+  if(isDemo) demoBadge.style.display = 'block';
+
+  function updateGateVisuals(){
+    for(let i = 0; i < gatesArr.length; i++){
+      if(i < gatesPassed){
+        gatesArr[i].material.color.setHex(0x33cc55);
+        gatesArr[i].material.emissive.setHex(0x116611);
+      } else if(i === gatesPassed){
+        gatesArr[i].material.color.setHex(0xffcc00);
+        gatesArr[i].material.emissive.setHex(0xaa6600);
+      } else {
+        gatesArr[i].material.color.setHex(0x5588cc);
+        gatesArr[i].material.emissive.setHex(0x112233);
+      }
+    }
+  }
+  function setStartPosition(){
+    const g0 = gatesArr[0], g1 = gatesArr[1];
+    const dir = new THREE.Vector3(g1.pos.x - g0.pos.x, 0, g1.pos.z - g0.pos.z).normalize();
+    planePos.set(g0.pos.x - dir.x * 35, g0.pos.y + 3, g0.pos.z - dir.z * 35);
+    heading = Math.atan2(dir.x, -dir.z);
+    pitch = 0; roll = 0; speed = 28;
+  }
+  function respawn(){
+    if(gatesPassed === 0){ setStartPosition(); }
+    else if(gatesPassed >= 12){
+      const last = gatesArr[11], prev = gatesArr[10];
+      const dir = new THREE.Vector3(last.pos.x - prev.pos.x, 0, last.pos.z - prev.pos.z).normalize();
+      planePos.set(last.pos.x - dir.x * 25, last.pos.y + 4, last.pos.z - dir.z * 25);
+      heading = Math.atan2(dir.x, -dir.z); pitch = 0; roll = 0; speed = 28;
+    } else {
+      const last = gatesArr[gatesPassed - 1], next = gatesArr[gatesPassed];
+      const dir = new THREE.Vector3(next.pos.x - last.pos.x, 0, next.pos.z - last.pos.z).normalize();
+      planePos.set(last.pos.x - dir.x * 28, last.pos.y + 4, last.pos.z - dir.z * 28);
+      heading = Math.atan2(dir.x, -dir.z); pitch = 0; roll = 0; speed = 28;
+    }
+    prevGateDot = null;
+    planeGroup.visible = (cameraMode !== 1);
+  }
+  function resetGame(){
+    gatesPassed = 0; finished = false; crashes = 0; gameTime = 0;
+    crashTimer = 0; shakeTime = 0; flashOpacity = 0; prevGateDot = null;
+    finishEl.style.display = 'none';
+    setStartPosition();
+    planeGroup.visible = (cameraMode !== 1);
+    updateGateVisuals();
+  }
+  function spawnExplosion(p){
+    const mats = [
+      new THREE.MeshLambertMaterial({ color: 0xff6600 }),
+      new THREE.MeshLambertMaterial({ color: 0xff3300 }),
+      new THREE.MeshLambertMaterial({ color: 0xffcc33 }),
+      new THREE.MeshLambertMaterial({ color: 0x555555 })
+    ];
+    for(let i = 0; i < 42; i++){
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.6 + rand() * 0.7, 8, 6), mats[Math.floor(rand() * 4)]);
+      m.position.copy(p);
+      const vel = new THREE.Vector3((rand() - 0.5) * 30, (rand() - 0.5) * 30, (rand() - 0.5) * 30);
+      scene.add(m);
+      explosions.push({ mesh: m, vel: vel, life: 1.2 });
+    }
+  }
+  function doCrash(){
+    crashes++;
+    shakeTime = 0.7;
+    flashOpacity = 0.65;
+    spawnExplosion(planePos.clone());
+    planeGroup.visible = false;
+    crashTimer = 1.2;
+    prevGateDot = null;
+  }
+  function passGate(){
+    gatesPassed++;
+    updateGateVisuals();
+    if(gatesPassed >= 12){
+      finished = true;
+      finishTimeEl.textContent = 'Time: ' + formatTime(gameTime);
+      finishEl.style.display = 'block';
+    }
+  }
+  function computeBasis(){
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    forwardVec.set(Math.sin(heading) * cp, sp, -Math.cos(heading) * cp);
+    const rightH = new THREE.Vector3(Math.cos(heading), 0, Math.sin(heading));
+    rightVec.copy(rightH).multiplyScalar(Math.cos(roll));
+    rightVec.y = -Math.sin(roll);
+    upVec.crossVectors(rightVec, forwardVec);
+    const back = forwardVec.clone().negate();
+    const m = new THREE.Matrix4().makeBasis(rightVec, upVec, back);
+    planeGroup.quaternion.setFromRotationMatrix(m);
+    planeGroup.position.copy(planePos);
+  }
+  function updateCamera(dt){
+    if(cameraMode === 0){
+      const desired = planePos.clone().addScaledVector(forwardVec, -13).add(new THREE.Vector3(0, 4.5, 0));
+      camera.position.lerp(desired, 1 - Math.exp(-dt * 6));
+      camera.lookAt(planePos.clone().addScaledVector(forwardVec, 10));
+    } else if(cameraMode === 1){
+      const p = planePos.clone().addScaledVector(forwardVec, 1.0).addScaledVector(upVec, 0.6);
+      camera.position.copy(p);
+      camera.lookAt(planePos.clone().addScaledVector(forwardVec, 20).addScaledVector(upVec, 0.5));
+    } else {
+      const desired = planePos.clone().addScaledVector(rightVec, 30).add(new THREE.Vector3(0, 7, 0));
+      camera.position.lerp(desired, 1 - Math.exp(-dt * 5));
+      camera.lookAt(planePos);
+    }
+    if(shakeTime > 0){
+      shakeTime -= dt;
+      camera.position.x += (Math.random() - 0.5) * shakeTime * 2;
+      camera.position.y += (Math.random() - 0.5) * shakeTime * 2;
+    }
+  }
+  function updateHUD(){
+    speedEl.textContent = Math.round(speed);
+    altEl.textContent = Math.round(planePos.y);
+    gatesEl.textContent = gatesPassed + '/12';
+    timeEl.textContent = formatTime(gameTime);
+    if(gatesPassed < 12){
+      arrowInner.textContent = '▲';
+      const g = gatesArr[gatesPassed];
+      const dx = g.pos.x - planePos.x, dz = g.pos.z - planePos.z;
+      const desired = Math.atan2(dx, -dz);
+      const diff = normalizeAngle(desired - heading);
+      arrowInner.style.transform = 'rotate(' + (diff * 180 / Math.PI) + 'deg)';
+      gateInfoEl.textContent = 'Next gate: ' + Math.round(planePos.distanceTo(g.pos)) + ' m';
+    } else {
+      arrowInner.style.transform = 'rotate(0deg)';
+      arrowInner.textContent = '✓';
+      gateInfoEl.textContent = 'Course complete!';
+    }
+  }
+
+  window.addEventListener('keydown', function(e){
+    if(e.code === 'KeyC' && !e.repeat) cameraMode = (cameraMode + 1) % 3;
+    if(e.code === 'KeyR' && !e.repeat) resetGame();
+    keys.add(e.code);
+  });
+  window.addEventListener('keyup', function(e){ keys.delete(e.code); });
+  window.addEventListener('blur', function(){ keys.clear(); });
+  window.addEventListener('resize', function(){
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  window.__game = function(){
+    return {
+      x: planePos.x, y: planePos.y, z: planePos.z,
+      heading: heading, pitch: pitch, speed: speed,
+      gates: gatesPassed, time: gameTime,
+      camera: cameraMode, crashes: crashes
+    };
+  };
+
+  resetGame();
+  const clock = new THREE.Clock();
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    elapsed += dt;
+    if(!finished) gameTime += dt;
+    if(flashOpacity > 0){
+      flashOpacity = Math.max(0, flashOpacity - dt * 1.4);
+      flashEl.style.opacity = flashOpacity;
+    }
+    for(let i = 0; i < clouds.length; i++){
+      clouds[i].position.x += dt * 2.2;
+      if(clouds[i].position.x > 260) clouds[i].position.x = -260;
+    }
+    for(let i = explosions.length - 1; i >= 0; i--){
+      const e = explosions[i];
+      e.life -= dt;
+      e.vel.y -= 6 * dt;
+      e.mesh.position.addScaledVector(e.vel, dt);
+      const s = Math.max(0.1, e.life / 1.2);
+      e.mesh.scale.set(s, s, s);
+      if(e.life <= 0){ scene.remove(e.mesh); explosions.splice(i, 1); }
+    }
+    propeller.rotation.z -= speed * dt * 1.6;
+
+    if(crashTimer > 0){
+      planeGroup.visible = false;
+      crashTimer -= dt;
+      if(crashTimer <= 0) respawn();
+      updateCamera(dt);
+      updateHUD();
+      renderer.render(scene, camera);
+      return;
+    }
+
+    let rollTarget = 0;
+    let speedTarget = 28;
+    if(isDemo){
+      const target = gatesArr[gatesPassed < 12 ? gatesPassed : 0];
+      const dx = target.pos.x - planePos.x;
+      const dy = target.pos.y - planePos.y;
+      const dz = target.pos.z - planePos.z;
+      const desiredHeading = Math.atan2(dx, -dz);
+      const horiz = Math.sqrt(dx * dx + dz * dz);
+      let desiredPitch = clamp(Math.atan2(dy, Math.max(horiz, 1)), -0.6, 0.6);
+      if(planePos.y < terrainHeight(planePos.x, planePos.z) + 10) desiredPitch = Math.max(desiredPitch, 0.4);
+      const diff = normalizeAngle(desiredHeading - heading);
+      rollTarget = clamp(diff * 1.6, -1.05, 1.05);
+      pitch += clamp(desiredPitch - pitch, -1.2 * dt, 1.2 * dt);
+      pitch = clamp(pitch, -0.95, 0.95);
+      speedTarget = 40;
+    } else {
+      if(keys.has('KeyW') || keys.has('ArrowUp')) pitch -= 0.85 * dt;
+      if(keys.has('KeyS') || keys.has('ArrowDown')) pitch += 0.85 * dt;
+      pitch = clamp(pitch, -0.95, 0.95);
+      if(keys.has('KeyA') || keys.has('ArrowLeft')) rollTarget = -1.05;
+      else if(keys.has('KeyD') || keys.has('ArrowRight')) rollTarget = 1.05;
+      if(keys.has('ShiftLeft') || keys.has('ShiftRight')) speedTarget = 55;
+      else if(keys.has('ControlLeft') || keys.has('ControlRight')) speedTarget = 13;
+    }
+    roll += (rollTarget - roll) * (1 - Math.exp(-dt * 4));
+    heading += roll * 0.85 * dt;
+    speed += (speedTarget - speed) * (1 - Math.exp(-dt * 2.5));
+
+    computeBasis();
+    planePos.addScaledVector(forwardVec, speed * dt);
+    planeGroup.visible = (cameraMode !== 1);
+
+    if(gatesPassed < 12){
+      const g = gatesArr[gatesPassed];
+      const rel = planePos.clone().sub(g.pos);
+      const dist = rel.length();
+      const dot = rel.dot(g.normal);
+      const radial = rel.clone().addScaledVector(g.normal, -dot);
+      let passed = false;
+      if(dist < 11) passed = true;
+      else if(prevGateDot !== null && prevGateDot * dot < 0 && radial.length() < 13.5) passed = true;
+      prevGateDot = dot;
+      if(passed){ passGate(); prevGateDot = null; }
+    }
+
+    if(gatesPassed < 12){
+      const g = gatesArr[gatesPassed];
+      const s = 1 + 0.07 * Math.sin(elapsed * 5);
+      g.mesh.scale.set(s, s, s);
+      beacon.visible = true;
+      beacon.position.set(g.pos.x, g.pos.y + 19 + Math.sin(elapsed * 3) * 1.5, g.pos.z);
+    } else {
+      beacon.visible = false;
+      gatesArr.forEach(function(g){ g.mesh.scale.set(1, 1, 1); });
+    }
+
+    const th = terrainHeight(planePos.x, planePos.z);
+    if(planePos.y <= th + 1.2 || (lakeDist(planePos.x, planePos.z) < 1.0 && planePos.y <= -1.2)){
+      doCrash();
+      updateCamera(dt);
+      updateHUD();
+      renderer.render(scene, camera);
+      return;
+    }
+
+    updateCamera(dt);
+    updateHUD();
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>

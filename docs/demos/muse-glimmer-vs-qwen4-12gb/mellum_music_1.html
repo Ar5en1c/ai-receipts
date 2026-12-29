@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Music Visualizer</title>
+<style>
+  body{margin:0;overflow:hidden;background:#000;}
+  #canvas{display:block;}
+  #controls{
+    position:absolute;top:10px;left:10px;right:10px;
+    display:flex;flex-direction:column;gap:8px;
+    color:#fff;font-family:Arial,sans-serif;
+  }
+  button,input[type=range]{
+    background:#333;color:#fff;border:none;padding:8px;cursor:pointer;
+  }
+  input[type=range]{width:200px;}
+</style>
+</head>
+<body>
+<div id="controls">
+  <button id="play">Play</button>
+  <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5">
+  <div>
+    <button class="song" data-song="0">Calm</button>
+    <button class="song" data-song="1">House</button>
+    <button class="song" data-song="2">Fast</button>
+  </div>
+  <div>
+    <button class="theme" data-theme="0">Theme 1</button>
+    <button class="theme" data-theme="1">Theme 2</button>
+    <button class="theme" data-theme="2">Theme 3</button>
+  </div>
+</div>
+<canvas id="canvas"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Global state
+let scene, camera, renderer;
+let bassMesh, midMesh, highMesh;
+let audioCtx, analyser, dataArray;
+let gainBass, gainMid, gainHigh, drumGain, masterGain;
+let bassOsc, midOsc, highOsc;
+let drumBuffer;
+let sequencerInterval;
+let currentSong = 0, currentTheme = 0;
+let playing = false;
+let appPlaying = false, appSong = 0, appTheme = 0;
+let appBass = 0, appMid = 0, appHigh = 0;
+
+// Songs and themes
+const songs = [
+  {tempo:60, noteProb:{bass:0.3,mid:0.3,high:0.2}},
+  {tempo:120, noteProb:{bass:0.4,mid:0.4,high:0.2}},
+  {tempo:180, noteProb:{bass:0.5,mid:0.3,high:0.2}}
+];
+const themes = [
+  {bg:0x000033, bassCol:0xff0000, midCol:0x00ff00, highCol:0x0000ff},
+  {bg:0x330033, bassCol:0xffaa00, midCol:0x00aaff, highCol:0xff00ff},
+  {bg:0x000000, bassCol:0xffffff, midCol:0xffff00, highCol:0x00ffff}
+];
+
+// Initialize Three.js
+function initThree(){
+  const canvas = document.getElementById('canvas');
+  renderer = new THREE.WebGLRenderer({canvas});
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
+  camera.position.z = 5;
+  // Meshes
+  const geom = new THREE.SphereGeometry(0.5,32,32);
+  bassMesh = new THREE.Mesh(geom,new THREE.MeshBasicMaterial({color:themes[currentTheme].bassCol}));
+  scene.add(bassMesh); bassMesh.position.set(-2,0,0);
+  midMesh = new THREE.Mesh(geom,new THREE.MeshBasicMaterial({color:themes[currentTheme].midCol}));
+  scene.add(midMesh); midMesh.position.set(0,0,0);
+  highMesh = new THREE.Mesh(geom,new THREE.MeshBasicMaterial({color:themes[currentTheme].highCol}));
+  scene.add(highMesh); highMesh.position.set(2,0,0);
+  scene.background = new THREE.Color(themes[currentTheme].bg);
+}
+
+// Initialize Audio
+function initAudio(){
+  if(audioCtx) return;
+  audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  dataArray = new Uint8Array(analyser.frequencyBinCount);
+  masterGain = audioCtx.createGain();
+  masterGain.connect(analyser);
+  analyser.connect(audioCtx.destination);
+  // Band gains
+  gainBass = audioCtx.createGain(); gainBass.connect(masterGain);
+  gainMid  = audioCtx.createGain(); gainMid.connect(masterGain);
+  gainHigh= audioCtx.createGain(); gainHigh.connect(masterGain);
+  drumGain = audioCtx.createGain(); drumGain.connect(masterGain);
+  // Oscillators
+  bassOsc = audioCtx.createOscillator();
+  bassOsc.type='sine'; bassOsc.connect(gainBass); bassOsc.start();
+  midOsc = audioCtx.createOscillator();
+  midOsc.type='sine'; midOsc.connect(gainMid); midOsc.start();
+  highOsc = audioCtx.createOscillator();
+  highOsc.type='sine'; highOsc.connect(gainHigh); highOsc.start();
+  // Drum buffer
+  drumBuffer = generateDrumBuffer(audioCtx,0.1);
+}
+function generateDrumBuffer(ctx,dur=0.1){
+  const sz = Math.floor(ctx.sampleRate*dur);
+  const buf = ctx.createBuffer(1,sz,ctx.sampleRate);
+  const ch = buf.getChannelData(0);
+  for(let i=0;i<sz;i++) ch[i]=Math.random()*2-1;
+  return buf;
+}
+function playDrum(){
+  if(!drumBuffer) return;
+  const src = audioCtx.createBufferSource();
+  src.buffer = drumBuffer;
+  src.connect(drumGain);
+  src.start(audioCtx.currentTime);
+}
+function playNote(band){
+  let osc,gain;
+  if(band==='bass'){osc=bassOsc;gain=gainBass;}
+  else if(band==='mid'){osc=midOsc;gain=gainMid;}
+  else if(band==='high'){osc=highOsc;gain=gainHigh;}
+  if(band==='bass') osc.frequency.setValueAtTime(100,audioCtx.currentTime);
+  else if(band==='mid') osc.frequency.setValueAtTime(440,audioCtx.currentTime);
+  else if(band==='high') osc.frequency.setValueAtTime(880,audioCtx.currentTime);
+  gain.gain.setValueAtTime(1,audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+0.2);
+  osc.stop(audioCtx.currentTime+0.3);
+}
+
+// Sequencer
+function startSequencer(){
+  if(sequencerInterval) clearInterval(sequencerInterval);
+  const s = songs[currentSong];
+  const interval = 60000/s.tempo;
+  let last=0;
+  sequencerInterval = setInterval(()=>{
+    const now=Date.now();
+    if(now-last>=interval){
+      last=now;
+      playDrum();
+      const r=Math.random();
+      let band=null;
+      if(r<s.noteProb.bass) band='bass';
+      else if(r<s.noteProb.bass+s.noteProb.mid) band='mid';
+      else if(r<s.noteProb.bass+s.noteProb.mid+s.noteProb.high) band='high';
+      if(band) playNote(band);
+    }
+  },10);
+}
+
+// Camera controls
+let mouseX=0,mouseY=0,isDragging=false,prevX=0,prevY=0,idleRot=0;
+const canvas=document.getElementById('canvas');
+canvas.addEventListener('mousedown',e=>{isDragging=true;prevX=e.clientX;prevY=e.clientY;});
+canvas.addEventListener('mousemove',e=>{
+  if(isDragging){
+    const dx=e.clientX-prevX,dy=e.clientY-prevY;
+    camera.rotation.y+=dx*0.01;
+    camera.rotation.x+=dy*0.01;
+    prevX=e.clientX;prevY=e.clientY;
+  }
+});
+canvas.addEventListener('mouseup',()=>isDragging=false);
+canvas.addEventListener('wheel',e=>{
+  camera.position.z+=e.deltaY*0.01;
+  camera.position.z=Math.max(1,Math.min(10,camera.position.z));
+});
+
+// Animation
+function animate(){
+  requestAnimationFrame(animate);
+  if(!isDragging) idleRot+=0.001,camera.rotation.y+=idleRot;
+  // Theme update
+  if(scene.background) scene.background=new THREE.Color(themes[currentTheme].bg);
+  if(bassMesh) bassMesh.material.color.set(themes[currentTheme].bassCol);
+  if(midMesh) midMesh.material.color.set(themes[currentTheme].midCol);
+  if(highMesh) highMesh.material.color.set(themes[currentTheme].highCol);
+  // Audio analysis
+  if(analyser&&dataArray){
+    analyser.getByteFrequencyData(dataArray);
+    const len=dataArray.length;
+    let l=0,m=0,h=0;
+    const low=Math.floor(len*0.4), mid=Math.floor(len*0.4);
+    for(let i=0;i<len;i++){
+      const v=dataArray[i];
+      if(i<low) l+=v;
+      else if(i<low+mid) m+=v;
+      else h+=v;
+    }
+    appBass=l/(low||1)/255;
+    appMid=m/(mid||1)/255;
+    appHigh=h/(len-low-mid||1)/255;
+    // Move objects
+    bassMesh.position.y=THREE.MathUtils.lerp(bassMesh.position.y,appBass*2-1,0.1);
+    midMesh.rotation.y=THREE.MathUtils.lerp(midMesh.rotation.y,appMid*Math.PI*2,0.1);
+    const s=1+appHigh;
+    highMesh.scale.set(s,s,s);
+  }
+  renderer.render(scene,camera);
+}
+
+// Event listeners
+document.getElementById('play').addEventListener('click',()=>{
+  if(playing){
+    playing=false; appPlaying=false;
+    clearInterval(sequencerInterval);
+    if(audioCtx&&audioCtx.state!=='closed') audioCtx.suspend();
+    document.getElementById('play').textContent='Play';
+  }else{
+    playing=true; appPlaying=true;
+    initThree(); initAudio();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    startSequencer();
+    document.getElementById('play').textContent='Stop';
+  }
+});
+document.getElementById('volume').addEventListener('input',e=>{
+  const v=parseFloat(e.target.value);
+  if(masterGain) masterGain.gain.setValueAtTime(v,audioCtx.currentTime);
+});
+document.querySelectorAll('.song').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const s=parseInt(b.dataset.song);
+    currentSong=s;
+    if(playing) startSequencer();
+  });
+});
+document.querySelectorAll('.theme').forEach(t=>{
+  t.addEventListener('click',()=>{
+    const th=parseInt(t.dataset.theme);
+    currentTheme=th;
+    scene.background=new THREE.Color(themes[th].bg);
+    bassMesh.material.color.set(themes[th].bassCol);
+    midMesh.material.color.set(themes[th].midCol);
+    highMesh.material.color.set(themes[th].highCol);
+  });
+});
+
+// Start
+initThree();
+animate();
+window.__app = ()=>({
+  playing:appPlaying,
+  song:currentSong,
+  theme:currentTheme,
+  bass:appBass,
+  mid:appMid,
+  high:appHigh
+});
+</script>
+</body>
+</html>

@@ -13,11 +13,12 @@
 ### Play the Games from the Latest Video
 Click one and it opens in your browser. Nothing to install. All of them were written on one RTX 5070 12 GB.
 
-- **Night driving game (Inkling 2 Mini):** [with the small file, 4 minutes](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_small_file_driving_1.html), [plain, 13 minutes](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_plain_driving_1.html), [small file, second try](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_small_file_driving_2.html), [plain, second try](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_plain_driving_2.html), [fake file](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/inkling_fake_file_driving_1.html)
-- **Drum machine (Qwen4 35B):** [with the small file](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/qwen4_small_file_drums_1.html), [plain](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/qwen4_plain_drums_1.html), [fake file](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/qwen4_fake_file_drums_1.html), [plain, buttons too thin to click](https://ar5en1c.github.io/ai-receipts/demos/thinkingless-106kb-inkling2-qwen4-12gb/qwen4_plain_drums_set_aside.html)
-- **Every setting and score:** [episode page](episodes/thinkingless-106kb-inkling2-qwen4-12gb/README.md)
+- **Flying game:** [Muse Glimmer 1.5, the mountains](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/muse_flying_2.html), [Muse Glimmer 1.5, snowy hills](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/muse_flying_1.html), [Qwen4](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/qwen4_flying_1.html), [Qwen4, second try](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/qwen4_flying_2.html)
+- **Music visualizer:** [Muse 1](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/muse_music_1.html), [Muse 2](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/muse_music_2.html), [Qwen4 1](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/qwen4_music_1.html), [Qwen4 2](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/qwen4_music_2.html), [Mellum 2.1](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/mellum_music_1.html)
+- **With the tunnel:** [Muse 1](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/muse_tunnel_1.html), [Muse 2](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/muse_tunnel_2.html), [Qwen4 1](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/qwen4_tunnel_1.html), [Qwen4 2](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/qwen4_tunnel_2.html), [Mellum 2.1](https://ar5en1c.github.io/ai-receipts/demos/muse-glimmer-vs-qwen4-12gb/mellum_tunnel_2.html)
+- **The ones that did not work, every setting and score:** [episode page](episodes/muse-glimmer-vs-qwen4-12gb/README.md)
 
-Games from the last two videos are on their pages: [Dory and Cascade 3 vs Qwen4](episodes/nvidia-dory-cascade-vs-qwen4-12gb/README.md) and [Qwen4 in eight apps](episodes/qwen4-35b-eight-apps-12gb/README.md). Older ones are in the [demo hub](https://ar5en1c.github.io/ai-receipts/).
+Games from the last videos are on their pages: [the 106 KB file](episodes/thinkingless-106kb-inkling2-qwen4-12gb/README.md), [Dory and Cascade 3 vs Qwen4](episodes/nvidia-dory-cascade-vs-qwen4-12gb/README.md) and [Qwen4 in eight apps](episodes/qwen4-35b-eight-apps-12gb/README.md). Older ones are in the [demo hub](https://ar5en1c.github.io/ai-receipts/).
 
 Star this repo to get tomorrow's 12 GB GPU launch flags the day a new model drops.
 
@@ -41,6 +42,7 @@ All runs below were measured with strictly 1 GPU job at a time on Windows 11, NV
 ## Episode Index
 
 Latest videos (all verified settings live in [Can My GPU Run It?](https://ar5en1c.github.io/ai-receipts/can-i-run-it.html)):
+- **Dec 29:** [Muse Glimmer 1.5 30B Fits on a 12GB GPU. Is It Better Than Qwen4?](https://www.youtube.com/watch?v=gmQxeIuAdW8)
 - **Dec 28:** [Inkling 2 Mini Stuck in a Loop? I Tested the 106 KB Fix (12GB GPU)](https://www.youtube.com/watch?v=ukaX0rT3nrE)
 - **Dec 27:** [NVIDIA Dory 2.0 4B vs Qwen4 35B: Can It Really Build? (12GB GPU)](https://www.youtube.com/watch?v=HE21VYvpcrA)
 - **Dec 23:** [Running Qwen4 35B Locally? Watch This First! (8 Apps, 12GB GPU)](https://www.youtube.com/watch?v=T95qu8sjOds)
@@ -51,6 +53,7 @@ Latest videos (all verified settings live in [Can My GPU Run It?](https://ar5en1
 
 | Date | Episode | Headline Receipt | Video | Playable Demos |
 | --- | --- | --- | --- | --- |
+| 2026-12-29 | [muse-glimmer-vs-qwen4-12gb](episodes/muse-glimmer-vs-qwen4-12gb/README.md) | Muse Glimmer 1.5 30B `49.6 tok/s`, flying game `2 of 2`, MiniLisp `57/57`; Qwen4 35B `83.1 tok/s`, `2 of 2`, `57/57` | [Watch](https://youtu.be/gmQxeIuAdW8) | [18 Demos](https://ar5en1c.github.io/ai-receipts/#receipt-muse-glimmer-vs-qwen4-12gb) |
 | 2026-12-28 | [thinkingless-106kb-inkling2-qwen4-12gb](episodes/thinkingless-106kb-inkling2-qwen4-12gb/README.md) | Inkling 2 Mini + a 106 KB file: first driving game `13.3 -> 4.1 min`, MiniLisp `40/57 -> 57/57`; Qwen4 drum machine `3.4 -> 2.7 min` | [Watch](https://youtu.be/ukaX0rT3nrE) | [9 Demos](https://ar5en1c.github.io/ai-receipts/#receipt-thinkingless-106kb-inkling2-qwen4-12gb) |
 | 2026-12-27 | [nvidia-dory-cascade-vs-qwen4-12gb](episodes/nvidia-dory-cascade-vs-qwen4-12gb/README.md) | Breakout: Qwen4 `3/3`, Cascade 3 `3/3`, Dory (2 loops) `1/3`; block world: Qwen4 `3/3`, Cascade 3 `0/3`, Dory `0/6`; Cascade 3 goes `29 -> 92 tok/s` with `--load-mode none` | [Watch](https://youtu.be/HE21VYvpcrA) | [19 Demos](https://ar5en1c.github.io/ai-receipts/#receipt-nvidia-dory-cascade-vs-qwen4-12gb) |
 | 2026-12-23 | [qwen4-35b-eight-apps-12gb](episodes/qwen4-35b-eight-apps-12gb/README.md) | Same model, eight apps: Basalt `241 tok/s`, qwen4_fast `200`, Strata `169` tuned; four apps pass `57/57` MiniLisp | [Watch](https://youtu.be/T95qu8sjOds) | [13 Demos (Karts, Reefs &amp; Brick Breaker)](https://ar5en1c.github.io/ai-receipts/#receipt-qwen4-35b-eight-apps-12gb) |

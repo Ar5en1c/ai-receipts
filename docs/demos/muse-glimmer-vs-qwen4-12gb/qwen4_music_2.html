@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse — 3D Music Visualizer</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#000;
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif; }
+  canvas { display:block; }
+  #title {
+    position:fixed; top:22px; left:26px; color:#fff; pointer-events:none;
+    text-shadow:0 2px 12px rgba(0,0,0,.6); user-select:none;
+  }
+  #title h1 { font-size:26px; font-weight:700; letter-spacing:4px; }
+  #title p { font-size:13px; opacity:.75; margin-top:4px; letter-spacing:1px; }
+  #hint {
+    position:fixed; top:24px; right:26px; color:#fff; opacity:.45; font-size:12px;
+    text-align:right; line-height:1.7; pointer-events:none; user-select:none;
+    text-shadow:0 2px 8px rgba(0,0,0,.6);
+  }
+  #ui {
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%);
+    display:flex; flex-direction:column; gap:10px; align-items:center;
+    background:rgba(10,10,20,.55); backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.12); border-radius:18px;
+    padding:14px 20px; box-shadow:0 10px 40px rgba(0,0,0,.5);
+  }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  button {
+    background:rgba(255,255,255,.07); color:#eee; border:1px solid rgba(255,255,255,.18);
+    border-radius:10px; padding:8px 16px; font-size:14px; cursor:pointer;
+    transition:all .18s ease; font-family:inherit; letter-spacing:.5px;
+  }
+  button:hover { background:rgba(255,255,255,.16); transform:translateY(-1px); }
+  button.active { background:#fff; color:#111; border-color:#fff; font-weight:600; }
+  #play {
+    font-size:15px; font-weight:700; padding:10px 26px; border-radius:12px;
+    min-width:120px;
+  }
+  .theme { display:flex; align-items:center; gap:7px; }
+  .dot { width:12px; height:12px; border-radius:50%; display:inline-block;
+    box-shadow:0 0 6px rgba(0,0,0,.4) inset; }
+  .vol { display:flex; align-items:center; gap:8px; color:#ccc; font-size:13px; }
+  input[type=range] {
+    -webkit-appearance:none; appearance:none; width:120px; height:4px;
+    background:rgba(255,255,255,.25); border-radius:2px; outline:none; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none; width:14px; height:14px; border-radius:50%;
+    background:#fff; cursor:pointer; box-shadow:0 0 8px rgba(255,255,255,.5);
+  }
+  input[type=range]::-moz-range-thumb {
+    width:14px; height:14px; border:none; border-radius:50%;
+    background:#fff; cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div id="title">
+  <h1>PULSE</h1>
+  <p id="track">Calm · Neon</p>
+</div>
+<div id="hint">drag to orbit · scroll to zoom<br>camera drifts when idle</div>
+<div id="ui">
+  <div class="row">
+    <button id="play">▶ Play</button>
+    <button class="song active" data-i="0">Calm</button>
+    <button class="song" data-i="1">House</button>
+    <button class="song" data-i="2">Fast</button>
+  </div>
+  <div class="row">
+    <button class="theme active" data-i="0"><span class="dot" style="background:#ff2d78"></span>Neon</button>
+    <button class="theme" data-i="1"><span class="dot" style="background:#ff8a3d"></span>Sunset</button>
+    <button class="theme" data-i="2"><span class="dot" style="background:#19d3c5"></span>Ocean</button>
+    <span class="vol">Vol <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8"></span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ============================== STATE ============================== */
+let currentSong = 0, currentTheme = 0, playing = false;
+let ctx = null, master = null, analyser = null, freqData = null, delaySend = null, noiseBuf = null;
+let schedTimer = null, nextTime = 0, step = 0;
+const aud = { bass:0, mid:0, high:0 };
+const vis = { bass:0, mid:0, high:0 };
+
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+/* ============================== SONGS ============================== */
+const CH0 = [[57,60,64,67],[53,57,60,65],[52,55,59,64],[55,59,62,65]];
+const CH1 = [[64,69,72],[65,69,72],[64,67,72],[62,67,71]];
+const CH2 = [[64,67,71],[60,64,67],[59,62,67],[62,66,69]];
+const ROOT0 = [33,29,36,31], ROOT1 = [33,29,36,31], ROOT2 = [28,24,31,26];
+const CALM_MEL = [[0,76],[6,79],[10,74],[16,72],[22,76],[26,79],[32,77],[38,74],[42,72],[48,76],[54,79],[58,81]];
+const calmMelMap = {}; CALM_MEL.forEach(e => calmMelMap[e.s] = e.n);
+
+const SONGS = [
+{ name:'Calm', bpm:72, bars:4, step:(s,t,sd)=>{
+  const bar = s>>4, b = s%16;
+  if (b===0){ pad(t, CH0[bar], sd*16*0.92); bassNote(t, ROOT0[bar], 1.6, 0.28, 'sine'); }
+  if (b===8) bassNote(t, ROOT0[bar]+7, 1.3, 0.18, 'sine');
+  if (b===0 || b===8) kick(t, 0.32);
+  if (b===4 || b===12) shaker(t);
+  const n = calmMelMap[s];
+  if (n) pluck(t, n, 0.9, 0.2, 'sine');
+}},
+{ name:'House', bpm:124, bars:4, step:(s,t,sd)=>{
+  const bar = s>>4, b = s%16, R = ROOT1[bar], C = CH1[bar];
+  if (b%4===0) kick(t, 0.9);
+  if (b===4 || b===12) clap(t, 0.45);
+  hat(t, b%4===2 ? 0.16 : 0.07, b%8===6);
+  if (b===0) bassNote(t, R, 0.15, 0.5);
+  if (b===2||b===6||b===10||b===14) bassNote(t, b===6 ? R+12 : R+12, 0.13, 0.4);
+  if (b===2||b===10) stab(t, C, 0.13, 0.11);
+  const seq = [C[0]+12, C[2]+12, C[1]+12, C[2]+12];
+  if (bar%2===1 && b%4===0) pluck(t, seq[(b>>2)%4], 0.2, 0.14, 'triangle');
+}},
+{ name:'Fast', bpm:168, bars:4, step:(s,t,sd)=>{
+  const bar = s>>4, b = s%16, R = ROOT2[bar], C = CH2[bar];
+  if (b===0||b===6||b===10) kick(t, 0.9);
+  if (b===4||b===12) snare(t, 0.55);
+  hat(t, b%2===0 ? 0.11 : 0.06, b===14);
+  if (b%2===0) bassNote(t, b===6 ? R+12 : b===14 ? R+7 : R, 0.15, 0.42);
+  if (b===0) stab(t, C.map(m=>m+12), 0.2, 0.09);
+  const seq = [C[0],C[1],C[2],C[0]+12,C[2]+12,C[1]+12];
+  pluck(t, seq[s%6]+12, 0.09, 0.065, 'square');
+}}
+];
+
+/* ============================== INSTRUMENTS ============================== */
+function noiseSrc(){ const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; }
+
+function kick(t, g){
+  const o = ctx.createOscillator(), gn = ctx.createGain();
+  o.frequency.setValueAtTime(165, t);
+  o.frequency.exponentialRampToValueAtTime(44, t+0.12);
+  gn.gain.setValueAtTime(g, t);
+  gn.gain.exponentialRampToValueAtTime(0.001, t+0.4);
+  o.connect(gn).connect(master); o.start(t); o.stop(t+0.45);
+}
+function snare(t, g){
+  const n = noiseSrc(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+  f.type='bandpass'; f.frequency.value=1800; f.Q.value=0.7;
+  gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t+0.18);
+  n.connect(f).connect(gn).connect(master); n.start(t, Math.random()); n.stop(t+0.25);
+  const o = ctx.createOscillator(), og = ctx.createGain();
+  o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(120, t+0.1);
+  og.gain.setValueAtTime(g*0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t+0.12);
+  o.connect(og).connect(master); o.start(t); o.stop(t+0.15);
+}
+function clap(t, g){
+  for (let i=0;i<3;i++){
+    const n = noiseSrc(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+    f.type='bandpass'; f.frequency.value=1500; f.Q.value=1.2;
+    const tt = t + i*0.012;
+    gn.gain.setValueAtTime(g*(1-i*0.25), tt);
+    gn.gain.exponentialRampToValueAtTime(0.001, tt+0.14);
+    n.connect(f).connect(gn).connect(master); n.start(tt, Math.random()); n.stop(tt+0.2);
+  }
+}
+function hat(t, g, open){
+  const s = noiseSrc(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+  f.type='highpass'; f.frequency.value=7500;
+  const d = open ? 0.28 : 0.05;
+  gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t+d);
+  s.connect(f).connect(gn).connect(master); s.start(t, Math.random()); s.stop(t+d+0.05);
+}
+function shaker(t){
+  const s = noiseSrc(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+  f.type='bandpass'; f.frequency.value=5200; f.Q.value=0.8;
+  gn.gain.setValueAtTime(0.07, t); gn.gain.exponentialRampToValueAtTime(0.001, t+0.09);
+  s.connect(f).connect(gn).connect(master); s.start(t, Math.random()); s.stop(t+0.15);
+}
+function bassNote(t, m, dur, g, type){
+  const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+  o.type = type || 'sawtooth'; o.frequency.value = mtof(m);
+  f.type='lowpass';
+  f.frequency.setValueAtTime(750, t);
+  f.frequency.exponentialRampToValueAtTime(110, t + Math.min(dur, 0.35));
+  gn.gain.setValueAtTime(0.0001, t);
+  gn.gain.linearRampToValueAtTime(g, t+0.012);
+  gn.gain.setTargetAtTime(0.0001, t + Math.max(0.05, dur*0.65), 0.06);
+  o.connect(f).connect(gn).connect(master); o.start(t); o.stop(t+dur+0.4);
+}
+function pluck(t, m, dur, g, type){
+  const o = ctx.createOscillator(), gn = ctx.createGain();
+  o.type = type || 'square'; o.frequency.value = mtof(m);
+  gn.gain.setValueAtTime(g, t);
+  gn.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(gn); gn.connect(master); gn.connect(delaySend);
+  o.start(t); o.stop(t+dur+0.05);
+}
+function stab(t, ms, dur, g){
+  ms.forEach(m=>{
+    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+    o.type='sawtooth'; o.frequency.value = mtof(m);
+    f.type='lowpass'; f.frequency.value = 1600;
+    gn.gain.setValueAtTime(g, t);
+    gn.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.connect(f).connect(gn).connect(master); o.start(t); o.stop(t+dur+0.05);
+  });
+}
+function pad(t, ms, dur){
+  ms.forEach(m=>{
+    for (let d=0; d<2; d++){
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+      o.type='sawtooth'; o.frequency.value = mtof(m); o.detune.value = d ? 9 : -9;
+      f.type='lowpass'; f.frequency.value = 780;
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.linearRampToValueAtTime(0.045, t+0.5);
+      gn.gain.setValueAtTime(0.045, t + Math.max(0.6, dur-0.7));
+      gn.gain.linearRampToValueAtTime(0.0001, t+dur);
+      o.connect(f).connect(gn).connect(master); o.start(t); o.stop(t+dur+0.1);
+    }
+  });
+}
+
+/* ============================== AUDIO ENGINE ============================== */
+function initAudio(){
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain();
+  master.gain.value = parseFloat(document.getElementById('volume').value);
+  const comp = ctx.createDynamicsCompressor();
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 512;
+  analyser.smoothingTimeConstant = 0.72;
+  freqData = new Uint8Array(analyser.frequencyBinCount);
+  master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+
+  const dl = ctx.createDelay(1); dl.delayTime.value = 0.32;
+  const fb = ctx.createGain(); fb.gain.value = 0.34;
+  const df = ctx.createBiquadFilter(); df.type='lowpass'; df.frequency.value = 2400;
+  dl.connect(df); df.connect(fb); fb.connect(dl);
+  const dOut = ctx.createGain(); dOut.gain.value = 0.5;
+  dl.connect(dOut); dOut.connect(master);
+  delaySend = ctx.createGain(); delaySend.gain.value = 0.4;
+  delaySend.connect(dl);
+
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+}
+function scheduler(){
+  const sd = 60 / SONGS[currentSong].bpm / 4;
+  while (nextTime < ctx.currentTime + 0.2){
+    SONGS[currentSong].step(step % (16*SONGS[currentSong].bars), nextTime, sd);
+    nextTime += sd; step++;
+  }
+}
+function startAudio(){
+  if (!ctx) initAudio();
+  if (ctx.state === 'suspended') ctx.resume();
+  playing = true; step = 0; nextTime = ctx.currentTime + 0.1;
+  schedTimer = setInterval(scheduler, 25);
+}
+function stopAudio(){
+  playing = false;
+  if (schedTimer){ clearInterval(schedTimer); schedTimer = null; }
+  if (ctx) ctx.suspend();
+}
+function updateAudioLevels(){
+  if (playing && analyser){
+    analyser.getByteFrequencyData(freqData);
+    const avg = (a,b)=>{ let s=0; for(let i=a;i<=b;i++) s+=freqData[i]; return s/(b-a+1)/255; };
+    aud.bass = Math.min(1, avg(1,3)*1.7);
+    aud.mid  = Math.min(1, avg(4,40)*1.7);
+    aud.high = Math.min(1, avg(41,140)*2.0);
+  } else {
+    aud.bass *= 0.9; aud.mid *= 0.9; aud.high *= 0.9;
+    if (aud.bass<0.005) aud.bass=0;
+    if (aud.mid<0.005) aud.mid=0;
+    if (aud.high<0.005) aud.high=0;
+  }
+}
+window.__app = () => ({
+  playing: playing, song: currentSong, theme: currentTheme,
+  bass: aud.bass, mid: aud.mid, high: aud.high
+});
+
+/* ============================== THEMES ============================== */
+const THEMES = [
+  { name:'Neon',   bg:0x060312, center:0xff2d78, accent:0x00e5ff, accent2:0x9dff39, grid1:0x3a2580, grid2:0x150a3d, light:0xff5c9d, amb:0x30244a },
+  { name:'Sunset', bg:0x1c0710, center:0xff8a3d, accent:0xff2d78, accent2:0xffd166, grid1:0x7a2a3a, grid2:0x2e0d18, light:0xffa04d, amb:0x4a2a30 },
+  { name:'Ocean',  bg:0x01131f, center:0x19d3c5, accent:0x3d9bff, accent2:0x7bffd9, grid1:0x14586e, grid2:0x062434, light:0x35e0d0, amb:0x1a3a4a }
+];
+
+/* ============================== THREE.JS SCENE ============================== */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(THEMES[0].bg);
+scene.fog = new THREE.Fog(THEMES[0].bg, 30, 130);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const ambLight = new THREE.AmbientLight(THEMES[0].amb, 0.9);
+scene.add(ambLight);
+const centerLight = new THREE.PointLight(THEMES[0].light, 1.2, 90);
+centerLight.position.set(0, 2, 0);
+scene.add(centerLight);
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.35);
+dirLight.position.set(10, 20, 8);
+scene.add(dirLight);
+
+/* Center object — driven by BASS */
+const centerMat = new THREE.MeshStandardMaterial({
+  color:THEMES[0].center, emissive:THEMES[0].center, emissiveIntensity:0.5,
+  roughness:0.3, metalness:0.65
+});
+const centerMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(2, 1), centerMat);
+scene.add(centerMesh);
+const wireMat = new THREE.MeshBasicMaterial({ color:THEMES[0].accent, wireframe:true, transparent:true, opacity:0.35 });
+const wireMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6, 1), wireMat);
+scene.add(wireMesh);
+
+/* Bass pulse ring */
+const ringMat = new THREE.MeshBasicMaterial({ color:THEMES[0].center, transparent:true, opacity:0.3 });
+const bassRing = new THREE.Mesh(new THREE.TorusGeometry(6, 0.07, 12, 100), ringMat);
+bassRing.rotation.x = Math.PI/2;
+scene.add(bassRing);
+
+/* Spectrum bar circle — driven by MID / frequencies */
+const barGroup = new THREE.Group();
+const barMatA = new THREE.MeshStandardMaterial({ color:THEMES[0].accent, emissive:THEMES[0].accent, emissiveIntensity:0.6, roughness:0.4, metalness:0.5 });
+const barMatB = new THREE.MeshStandardMaterial({ color:THEMES[0].accent2, emissive:THEMES[0].accent2, emissiveIntensity:0.6, roughness:0.4, metalness:0.5 });
+const barGeo = new THREE.BoxGeometry(0.55, 1, 0.55);
+const NBAR = 72, barVal = new Float32Array(NBAR);
+const bars = [];
+for (let i=0;i<NBAR;i++){
+  const m = new THREE.Mesh(barGeo, i%2 ? barMatB : barMatA);
+  const a = i/NBAR * Math.PI*2;
+  m.position.set(Math.cos(a)*9.5, -6, Math.sin(a)*9.5);
+  barGroup.add(m); bars.push(m);
+}
+scene.add(barGroup);
+
+/* Particles — driven by HIGH */
+const PN = 1600;
+const pPos = new Float32Array(PN*3);
+for (let i=0;i<PN;i++){
+  const r = 16 + Math.random()*34;
+  const th = Math.random()*Math.PI*2;
+  const ph = Math.acos(Math.random()*2-1);
+  pPos[i*3]   = r*Math.sin(ph)*Math.cos(th);
+  pPos[i*3+1] = r*Math.cos(ph)*0.7 + 2;
+  pPos[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const pMat = new THREE.PointsMaterial({ color:THEMES[0].accent2, size:0.18, transparent:true, opacity:0.5, sizeAttenuation:true, depthWrite:false });
+const particles = new THREE.Points(pGeo, pMat);
+scene.add(particles);
+
+/* Grid floor */
+const grid = new THREE.GridHelper(100, 50, THEMES[0].grid1, THEMES[0].grid2);
+grid.position.y = -6;
+scene.add(grid);
+
+/* ============================== THEME APPLY ============================== */
+function applyTheme(i){
+  currentTheme = i;
+  const T = THEMES[i];
+  scene.background.setHex(T.bg);
+  scene.fog.color.setHex(T.bg);
+  centerMat.color.setHex(T.center); centerMat.emissive.setHex(T.center);
+  wireMat.color.setHex(T.accent);
+  ringMat.color.setHex(T.center);
+  barMatA.color.setHex(T.accent); barMatA.emissive.setHex(T.accent);
+  barMatB.color.setHex(T.accent2); barMatB.emissive.setHex(T.accent2);
+  pMat.color.setHex(T.accent2);
+  centerLight.color.setHex(T.light);
+  ambLight.color.setHex(T.amb);
+  grid.material.color.setHex(T.grid1);
+  updateTrackLabel();
+  document.querySelectorAll('.theme').forEach(b=>b.classList.toggle('active', +b.dataset.i===i));
+}
+function updateTrackLabel(){
+  document.getElementById('track').textContent = SONGS[currentSong].name + ' · ' + THEMES[currentTheme].name;
+}
+
+/* ============================== UI ============================== */
+const playBtn = document.getElementById('play');
+playBtn.addEventListener('click', ()=>{
+  if (playing){ stopAudio(); playBtn.textContent = '▶ Play'; }
+  else { startAudio(); playBtn.textContent = '❚❚ Stop'; }
+});
+document.getElementById('volume').addEventListener('input', e=>{
+  if (master) master.gain.setTargetAtTime(parseFloat(e.target.value), ctx.currentTime, 0.04);
+});
+document.querySelectorAll('.song').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    currentSong = parseInt(b.dataset.i, 10);
+    document.querySelectorAll('.song').forEach(x=>x.classList.toggle('active', x===b));
+    if (playing && ctx){ step = 0; nextTime = ctx.currentTime + 0.06; }
+    updateTrackLabel();
+  });
+});
+document.querySelectorAll('.theme').forEach(b=>{
+  b.addEventListener('click', ()=> applyTheme(parseInt(b.dataset.i, 10)));
+});
+
+/* ============================== CAMERA CONTROLS ============================== */
+let theta = 0.7, phi = 1.12, rad = 30;
+let tTheta = theta, tPhi = phi, tRad = rad;
+let dragging = false, lastX = 0, lastY = 0, lastInput = 0;
+const dom = renderer.domElement;
+dom.addEventListener('pointerdown', e=>{ dragging = true; lastX = e.clientX; lastY = e.clientY; lastInput = performance.now(); });
+window.addEventListener('pointermove', e=>{
+  if (!dragging) return;
+  tTheta -= (e.clientX - lastX) * 0.005;
+  tPhi   -= (e.clientY - lastY) * 0.005;
+  tPhi = Math.max(0.25, Math.min(1.5, tPhi));
+  lastX = e.clientX; lastY = e.clientY; lastInput = performance.now();
+});
+window.addEventListener('pointerup', ()=>{ dragging = false; });
+dom.addEventListener('wheel', e=>{
+  e.preventDefault();
+  tRad *= 1 + e.deltaY * 0.0012;
+  tRad = Math.max(14, Math.min(70, tRad));
+  lastInput = performance.now();
+}, { passive:false });
+
+/* ============================== LOOP ============================== */
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  updateAudioLevels();
+
+  /* visual levels: real audio when playing, gentle idle motion otherwise */
+  const idle = {
+    bass: 0.12 + 0.09 * Math.sin(t * 0.9),
+    mid:  0.10 + 0.07 * Math.sin(t * 1.3 + 1.2),
+    high: 0.08 + 0.06 * Math.sin(t * 1.7 + 2.4)
+  };
+  ['bass','mid','high'].forEach(k=>{
+    const target = playing ? aud[k] : idle[k];
+    const rate = target > vis[k] ? 0.45 : 0.08;
+    vis[k] += (target - vis[k]) * rate;
+  });
+
+  /* center — bass */
+  const cs = 1 + vis.bass * 1.15;
+  centerMesh.scale.setScalar(cs);
+  centerMat.emissiveIntensity = 0.35 + vis.bass * 2.4;
+  centerMesh.rotation.y = t * 0.4;
+  centerMesh.rotation.x = Math.sin(t * 0.6) * 0.3;
+  centerMesh.position.y = Math.sin(t * 1.1) * 0.35;
+  wireMesh.scale.setScalar(1 + vis.bass * 0.7);
+  wireMesh.rotation.y = -t * 0.25;
+  wireMesh.rotation.z = t * 0.2;
+  wireMat.opacity = 0.2 + vis.mid * 0.5;
+
+  /* bass ring */
+  const rs = 1 + vis.bass * 0.75;
+  bassRing.scale.set(rs, rs, 1);
+  ringMat.opacity = 0.1 + vis.bass * 0.9;
+  bassRing.rotation.z = t * 0.3;
+
+  /* bars — spectrum / mid */
+  for (let i=0;i<NBAR;i++){
+    let target;
+    if (playing && freqData){
+      const bin = Math.min(freqData.length-1, 2 + Math.floor(i * 1.3));
+      target = freqData[bin] / 255;
+    } else {
+      target = (0.5 + 0.5 * Math.sin(t * 2 + i * 0.34)) * 0.28;
+    }
+    barVal[i] += (target - barVal[i]) * (target > barVal[i] ? 0.5 : 0.1);
+    const h = 0.3 + barVal[i] * 9.5;
+    bars[i].scale.y = h;
+    bars[i].position.y = -6 + h/2;
+  }
+  barGroup.rotation.y += 0.0012 + vis.mid * 0.012;
+  barMatA.emissiveIntensity = 0.3 + vis.mid * 1.8;
+  barMatB.emissiveIntensity = 0.3 + vis.mid * 1.8;
+
+  /* particles — high */
+  particles.rotation.y += 0.0006 + vis.high * 0.004;
+  particles.rotation.x = Math.sin(t * 0.2) * 0.05;
+  pMat.size = 0.14 + vis.high * 0.5;
+  pMat.opacity = 0.3 + vis.high * 0.65;
+
+  /* light & fov */
+  centerLight.intensity = 0.8 + vis.bass * 3.2;
+  camera.fov = 60 + vis.bass * 4;
+  camera.updateProjectionMatrix();
+
+  /* camera */
+  if (!dragging && performance.now() - lastInput > 3000) tTheta += 0.0016;
+  theta += (tTheta - theta) * 0.07;
+  phi   += (tPhi - phi) * 0.07;
+  rad   += (tRad - rad) * 0.07;
+  camera.position.set(
+    rad * Math.sin(phi) * Math.sin(theta),
+    rad * Math.cos(phi) + 2,
+    rad * Math.sin(phi) * Math.cos(theta)
+  );
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', ()=>{
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+applyTheme(0);
+animate();
+</script>
+</body>
+</html>

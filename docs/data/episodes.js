@@ -1,9 +1,498 @@
 window.__AI_RECEIPTS_DATA__ = {
   "channel": "@AIReceiptsShow",
   "channel_url": "https://www.youtube.com/@AIReceiptsShow",
-  "episode_count": 9,
-  "demo_count": 67,
+  "episode_count": 10,
+  "demo_count": 85,
   "episodes": [
+    {
+      "slug": "muse-glimmer-vs-qwen4-12gb",
+      "title": "Muse Glimmer 1.5 30B vs Qwen4 35B, Mellum 2.1 and Minico M2.1 on a 12 GB GPU",
+      "short_title": "Muse Glimmer 1.5 vs Qwen4 on 12 GB",
+      "date": "2026-12-29",
+      "status": "published",
+      "youtube_url": "https://youtu.be/gmQxeIuAdW8",
+      "youtube_id": "gmQxeIuAdW8",
+      "hardware": "NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB DDR5 RAM, Core i7-14700KF, Windows 11",
+      "tags": [
+        "12GB VRAM",
+        "RTX 5070",
+        "Muse Glimmer 1.5",
+        "Qwen4 35B-A3B",
+        "Mellum 2.1",
+        "Minico M2.1",
+        "llama.cpp",
+        "Three.js"
+      ],
+      "headline": "Muse Glimmer 1.5 at 3-bit uses 11.2 GB of a 12 GB card and built both flying games with one fix each. Qwen4 35B built them faster and first try, and it needs 32 GB of normal memory too.",
+      "summary": "Four models, the same prompts, a 64K window, each maker's own sampling, thinking on high (Mellum has no such setting). Two runs of every build and the bug hunt, one run of the trick questions and the language project.",
+      "claim": "ISTA says its 3-bit Muse keeps 99.7 percent of the original's score. We could not run the original here to check.",
+      "best_decode_tok_s": 265.75,
+      "peak_vram_mib": 11646,
+      "commands": [
+        {
+          "label": "Muse Glimmer 1.5 30B",
+          "engine": "llama.cpp b13728 (Windows)",
+          "model": "ISTA GSQ-RCO IQ3_XXS (12.63 GB)",
+          "command": "llama-server -m Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf -ngl 99 -c 65536 -ctk q8_0 -ctv q8_0 -fa on -np 1 --cache-ram 0 --jinja --temp 1.0 --top-p 0.95 --top-k 64 --min-p 0"
+        },
+        {
+          "label": "Qwen4 35B",
+          "engine": "llama.cpp b13728 (Windows)",
+          "model": "Unsloth UD-IQ4_XS",
+          "command": "llama-server -m Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL.gguf_file -ot per_layer_token_embd=CPU -c 65536 -ctk q8_0 -ctv q8_0 -fa on -np 1 -ngl 999 -cmoe --moe-cache-mib 7680 --load-mode mmap --lazy-mode on --cache-ram 0 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0"
+        },
+        {
+          "label": "Mellum 2.1 12B",
+          "engine": "llama.cpp b13728 (Windows)",
+          "model": "Q6_K (10.88 GB)",
+          "command": "llama-server -m Mellum2.1-12B-A2.5B-Thinking-Q6_K.gguf -ngl 99 -c 65536 -ctk q8_0 -ctv q8_0 -fa on -np 1 --cache-ram 0 --jinja --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0"
+        },
+        {
+          "label": "Minico M2.1 1.7B",
+          "engine": "llama.cpp b13728 (Windows)",
+          "model": "Q6_K (1.43 GB)",
+          "command": "llama-server -m Minico-M2.1-1.7B-Q6_K.gguf -ngl 99 -c 65536 -fa on -np 1 --cache-ram 0 --jinja --no-reasoning-preserve --temp 0.6 --top-p 0.95 --top-k 0 --min-p 0.05"
+        }
+      ],
+      "scoreboard": [
+        {
+          "arm": "Muse Glimmer 1.5 30B",
+          "engine": "llama.cpp b13728",
+          "model": "ISTA GSQ-RCO IQ3_XXS (12.63 GB)",
+          "short_tok_s": "49.57",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "11,178 MiB",
+          "notes": "Both flying games work, one fix each. 57 of 57 hidden tests",
+          "command_index": 0
+        },
+        {
+          "arm": "Qwen4 35B",
+          "engine": "llama.cpp b13728",
+          "model": "Unsloth UD-IQ4_XS",
+          "short_tok_s": "83.06",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "11,646 MiB",
+          "notes": "Both flying games work first try. 57 of 57. Needs 32 GB of RAM",
+          "command_index": 1
+        },
+        {
+          "arm": "Mellum 2.1 12B",
+          "engine": "llama.cpp b13728",
+          "model": "Q6_K (10.88 GB)",
+          "short_tok_s": "204.55",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "11,560 MiB",
+          "notes": "Fast. Neither flying game works",
+          "command_index": 2
+        },
+        {
+          "arm": "Minico M2.1 1.7B",
+          "engine": "llama.cpp b13728",
+          "model": "Q6_K (1.43 GB)",
+          "short_tok_s": "265.75",
+          "tok_s_8k": "-",
+          "tok_s_32k": "-",
+          "ttft_32k": "-",
+          "vram": "2,901 MiB",
+          "notes": "Fastest and smallest. None of its builds worked",
+          "command_index": 3
+        }
+      ],
+      "tables": [
+        {
+          "title": "Every test",
+          "columns": [
+            "Test",
+            "Muse Glimmer 1.5 30B",
+            "Qwen4 35B",
+            "Mellum 2.1 12B",
+            "Minico M2.1 1.7B"
+          ],
+          "rows": [
+            [
+              "Flying game, minutes",
+              "8.5, 10.9 (1 fix each)",
+              "3.1, 3.9 (first try)",
+              "did not work, twice",
+              "did not work, twice"
+            ],
+            [
+              "Music visualizer, minutes",
+              "6.3, 5.7 (first try)",
+              "4.2, 4.1 (first try)",
+              "2.2, 1.2 (1 fix), very bare",
+              "did not work, twice"
+            ],
+            [
+              "Add a tunnel, minutes",
+              "5.4, 12.5 (1 fix)",
+              "3.7, 3.5 (first try)",
+              "1.8, 2.8 (1 fix each)",
+              "nothing to change"
+            ],
+            [
+              "Bug hunt, hidden tests of 12",
+              "12, 12",
+              "12, 12",
+              "11, 12",
+              "10, 10"
+            ],
+            [
+              "Bug hunt, seconds",
+              "82, 93",
+              "40, 44",
+              "60, 67",
+              "99, 90"
+            ],
+            [
+              "16 trick questions, right inside 8K / 4K tokens",
+              "15 / 13",
+              "14 / 12",
+              "12 / 10",
+              "10 / 3"
+            ],
+            [
+              "Language project, hidden tests of 57",
+              "57",
+              "57",
+              "22",
+              "8"
+            ],
+            [
+              "Language project, minutes",
+              "50",
+              "66",
+              "stopped after stage 2",
+              "stopped after stage 2"
+            ]
+          ]
+        }
+      ],
+      "catches_and_fixes": [
+        {
+          "title": "Muse is bigger than the card and still fits",
+          "detail": "The file is 12.63 GB. 2.69 GB of it, the word table, always sits in normal memory, so the card holds 11.2 GB with a 64K window."
+        },
+        {
+          "title": "Minico writes its token counter into the code",
+          "detail": "Lines like 'Token check: about 8,000 used.' land in the middle of the page: 7 of 8 flying game pages on high, 5 of 8 on medium."
+        },
+        {
+          "title": "Mellum's second flying game asks for a file that does not exist",
+          "detail": "We put a working three.js link in a copy, and it runs: a white block, rings and balls. That copy is here and is not counted as a result."
+        },
+        {
+          "title": "Our page checker had faults",
+          "detail": "They went both ways. We fixed them and judged every finished page again with the same version."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Muse Glimmer 1.5 30B, ISTA's small versions",
+          "url": "https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF"
+        },
+        {
+          "label": "Mellum 2.1 12B",
+          "url": "https://huggingface.co/JetBrains/Mellum2.1-12B-A2.5B-Thinking-GGUF"
+        },
+        {
+          "label": "Minico M2.1 1.7B",
+          "url": "https://huggingface.co/Mincofficial/Minico-M2.1-1.7B-GGUF"
+        },
+        {
+          "label": "Qwen4 35B full settings: the eight-app test",
+          "url": "https://youtu.be/T95qu8sjOds"
+        }
+      ],
+      "demos": [
+        {
+          "title": "Flying game (Muse Glimmer 1.5 30B, run 2)",
+          "file": "muse_flying_2.html",
+          "kind": "3D Game",
+          "engine": "Muse Glimmer 1.5 30B",
+          "metrics": "10.9 min | 29,438 tok | 1 fix",
+          "notes": "The mountain one from the opening. Add #demo to the address and it flies itself."
+        },
+        {
+          "title": "Flying game (Muse Glimmer 1.5 30B, run 1)",
+          "file": "muse_flying_1.html",
+          "kind": "3D Game",
+          "engine": "Muse Glimmer 1.5 30B",
+          "metrics": "8.5 min | 23,112 tok | 1 fix",
+          "notes": "Snowy hills and big gates."
+        },
+        {
+          "title": "Flying game (Qwen4 35B, run 1)",
+          "file": "qwen4_flying_1.html",
+          "kind": "3D Game",
+          "engine": "Qwen4 35B",
+          "metrics": "3.1 min | 15,063 tok | first try",
+          "notes": "A wide green valley."
+        },
+        {
+          "title": "Flying game (Qwen4 35B, run 2)",
+          "file": "qwen4_flying_2.html",
+          "kind": "3D Game",
+          "engine": "Qwen4 35B",
+          "metrics": "3.9 min | 17,189 tok | first try",
+          "notes": "The second try, also a green valley."
+        },
+        {
+          "title": "Flying game (Mellum 2.1 12B, run 1)",
+          "file": "mellum_flying_1.html",
+          "kind": "3D Game",
+          "engine": "Mellum 2.1 12B",
+          "metrics": "4.9 min | 50,714 tok | never worked, 3 fixes",
+          "notes": "Does not work: the camera sits under the ground."
+        },
+        {
+          "title": "Flying game (Mellum 2.1 12B, run 2)",
+          "file": "mellum_flying_2.html",
+          "kind": "3D Game",
+          "engine": "Mellum 2.1 12B",
+          "metrics": "5.2 min | 52,877 tok | never worked, 3 fixes",
+          "notes": "Does not work: it asks for a three.js file that does not exist."
+        },
+        {
+          "title": "Flying game (Minico M2.1 1.7B, run 1)",
+          "file": "minico_flying_1.html",
+          "kind": "3D Game",
+          "engine": "Minico M2.1 1.7B",
+          "metrics": "4.5 min | 67,844 tok | never worked, 3 fixes",
+          "notes": "Does not work: its own token counter is in the middle of its code."
+        },
+        {
+          "title": "Music visualizer (Muse Glimmer 1.5 30B, run 1)",
+          "file": "muse_music_1.html",
+          "kind": "Web App",
+          "engine": "Muse Glimmer 1.5 30B",
+          "metrics": "6.2 min | 17,365 tok | first try",
+          "notes": "Press play. It has sound."
+        },
+        {
+          "title": "Music visualizer (Muse Glimmer 1.5 30B, run 2)",
+          "file": "muse_music_2.html",
+          "kind": "Web App",
+          "engine": "Muse Glimmer 1.5 30B",
+          "metrics": "5.7 min | 15,778 tok | first try",
+          "notes": "Press play. Three color themes."
+        },
+        {
+          "title": "Music visualizer (Qwen4 35B, run 1)",
+          "file": "qwen4_music_1.html",
+          "kind": "Web App",
+          "engine": "Qwen4 35B",
+          "metrics": "4.2 min | 19,908 tok | first try",
+          "notes": "Press play. It has sound."
+        },
+        {
+          "title": "Music visualizer (Qwen4 35B, run 2)",
+          "file": "qwen4_music_2.html",
+          "kind": "Web App",
+          "engine": "Qwen4 35B",
+          "metrics": "4.1 min | 18,816 tok | first try",
+          "notes": "Press play. It has sound."
+        },
+        {
+          "title": "Music visualizer (Mellum 2.1 12B, run 1)",
+          "file": "mellum_music_1.html",
+          "kind": "Web App",
+          "engine": "Mellum 2.1 12B",
+          "metrics": "2.2 min | 23,274 tok | first try",
+          "notes": "Works, with three flat dots."
+        },
+        {
+          "title": "Music visualizer with a tunnel (Muse Glimmer 1.5 30B, run 1)",
+          "file": "muse_tunnel_1.html",
+          "kind": "Web App",
+          "engine": "Muse Glimmer 1.5 30B",
+          "metrics": "5.4 min | 14,216 tok | first try",
+          "notes": "Press the scene button for the tunnel."
+        },
+        {
+          "title": "Music visualizer with a tunnel (Muse Glimmer 1.5 30B, run 2)",
+          "file": "muse_tunnel_2.html",
+          "kind": "Web App",
+          "engine": "Muse Glimmer 1.5 30B",
+          "metrics": "12.5 min | 31,249 tok | 1 fix",
+          "notes": "The first try hid the play button."
+        },
+        {
+          "title": "Music visualizer with a tunnel (Qwen4 35B, run 1)",
+          "file": "qwen4_tunnel_1.html",
+          "kind": "Web App",
+          "engine": "Qwen4 35B",
+          "metrics": "3.7 min | 14,656 tok | first try",
+          "notes": "Press the scene button for the tunnel."
+        },
+        {
+          "title": "Music visualizer with a tunnel (Qwen4 35B, run 2)",
+          "file": "qwen4_tunnel_2.html",
+          "kind": "Web App",
+          "engine": "Qwen4 35B",
+          "metrics": "3.5 min | 13,065 tok | first try",
+          "notes": "Press the scene button for the tunnel."
+        },
+        {
+          "title": "Music visualizer with a tunnel (Mellum 2.1 12B, run 2)",
+          "file": "mellum_tunnel_2.html",
+          "kind": "Web App",
+          "engine": "Mellum 2.1 12B",
+          "metrics": "2.8 min | 29,041 tok | 1 fix",
+          "notes": "Not really a tunnel."
+        },
+        {
+          "title": "Flying game (Mellum 2.1 12B, run 2, with a working link put in by us)",
+          "file": "mellum_flying_2_link_fixed_by_us.html",
+          "kind": "3D Game",
+          "engine": "Mellum 2.1 12B",
+          "metrics": "changed by hand, not a result",
+          "notes": "A white block, rings and balls."
+        }
+      ],
+      "results": [
+        {
+          "job": "minilisp",
+          "model": "Muse Glimmer 1.5 30B",
+          "setup": "llama.cpp, 3-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 50.4
+            }
+          ],
+          "speed": 49.6
+        },
+        {
+          "job": "minilisp",
+          "model": "Qwen4 35B",
+          "setup": "llama.cpp, 4-bit, newer build",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 57,
+              "of": 57,
+              "minutes": 65.6
+            }
+          ],
+          "speed": 83.1
+        },
+        {
+          "job": "minilisp",
+          "model": "Mellum 2.1 12B",
+          "setup": "llama.cpp, 6-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 22,
+              "of": 57,
+              "minutes": 19.3,
+              "note": "stopped after stage 2 of 6"
+            }
+          ],
+          "speed": 204.6
+        },
+        {
+          "job": "minilisp",
+          "model": "Minico M2.1 1.7B",
+          "setup": "llama.cpp, 6-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 8,
+              "of": 57,
+              "minutes": 5.6,
+              "note": "stopped after stage 2 of 6"
+            }
+          ],
+          "speed": 265.8
+        },
+        {
+          "job": "bugfix",
+          "model": "Muse Glimmer 1.5 30B",
+          "setup": "llama.cpp, 3-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 12,
+              "of": 12,
+              "minutes": 1.4
+            },
+            {
+              "passed": 12,
+              "of": 12,
+              "minutes": 1.5
+            }
+          ],
+          "speed": 49.6
+        },
+        {
+          "job": "bugfix",
+          "model": "Qwen4 35B",
+          "setup": "llama.cpp, 4-bit, newer build",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 12,
+              "of": 12,
+              "minutes": 0.7
+            },
+            {
+              "passed": 12,
+              "of": 12,
+              "minutes": 0.7
+            }
+          ],
+          "speed": 83.1
+        },
+        {
+          "job": "bugfix",
+          "model": "Mellum 2.1 12B",
+          "setup": "llama.cpp, 6-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 11,
+              "of": 12,
+              "minutes": 1.0
+            },
+            {
+              "passed": 12,
+              "of": 12,
+              "minutes": 1.1
+            }
+          ],
+          "speed": 204.6
+        },
+        {
+          "job": "bugfix",
+          "model": "Minico M2.1 1.7B",
+          "setup": "llama.cpp, 6-bit",
+          "tier": "12gb",
+          "runs": [
+            {
+              "passed": 10,
+              "of": 12,
+              "minutes": 1.7
+            },
+            {
+              "passed": 10,
+              "of": 12,
+              "minutes": 1.5
+            }
+          ],
+          "speed": 265.8
+        }
+      ]
+    },
     {
       "slug": "thinkingless-106kb-inkling2-qwen4-12gb",
       "title": "A 106 KB file on Inkling 2 Mini and Qwen4 35B: does it stop the overthinking? (12 GB GPU)",

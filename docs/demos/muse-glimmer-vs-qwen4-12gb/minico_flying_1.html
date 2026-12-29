@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>3D Flying Game</title>
+  <style>
+    body { margin:0; overflow:hidden; background:#0a0a0a; }
+    #game-info { position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.7); padding:8px 12px; border-radius:5px; color:#fff; font-size:14px; }
+  </style>
+</head>
+<body>
+  <div id="game-info">Loading...</div>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+    // Initialize three.js
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 50, 0);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, 10, 5);
+    scene.add(dirLight);
+
+    // Ground
+    const groundGeom = new THREE.PlaneGeometry(200, 200);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+    const ground = new THREE.Mesh(groundGeom, groundMat);
+    ground.rotationY(-Math.PI/2);
+    ground.position.set(0, 0, 0);
+    scene.add(ground);
+
+    // Hills (spheres)
+    const hillPositions = [
+      {x:-10, y:50, z:0},
+      {x:0, y:50, z:0},
+      {x:10, y:50, z:0}
+    ];
+    for (const pos of hillPositions) {
+      const hill = new THREE.SphereGeometry(5, 16, 16);
+      const hillMat = new THREE.MeshStandardMaterial({ color: 0xaaa0ff });
+      const mesh = new THREE.Mesh(hill, hillMat);
+      mesh.position.set(pos.x, pos.y, pos.z);
+      scene.add(mesh);
+    }
+
+    // Lake
+    const lakeGeom = new THREE.PlaneGeometry(200, 200);
+    const lakeMat = new THREE.MeshStandardMaterial({ color: 0x00aaff });
+    const lake = new THREE.Mesh(lakeGeom, lakeMat);
+    lake.rotationY(-Math.PI/2);
+    lake.position.set(0, 100, 0);
+    scene.add(lake);
+
+    // Trees (cylinders)
+    const treePositions = [
+      {x:-5, y:80, z:0},
+      {x:0, y:80, z:0},
+      {x:5, y:80, z:0}
+    ];
+    for (const pos of treePositions) {
+      const tree = new THREE.CylinderGeometry(0.5, 0.5, 2, 8, 1, 1);
+      const treeMat = new THREE.MeshStandardMaterial({ color: 0x88ccff });
+      const mesh = new THREE.Mesh(tree, treeMat);
+      mesh.position.set(pos.x, pos.y, pos.z);
+      scene.add(mesh);
+    }
+
+    // House (box)
+    const houseGeom = new THREE.BoxGeometry(2, 2, 2);
+    const houseMat = new THREE.MeshStandardMaterial({ color: 0xffdd99 });
+    const house = new THREE.Mesh(houseGeom, houseMat);
+    house.position.set(0, 80, 0);
+    scene.add(house);
+
+    // Plane (propeller)
+    const planeGeom = new THREE.BoxGeometry(1, 2, 1);
+    const planeMat = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+    const planeMesh = new THREE.Mesh(planeGeom, planeMat);
+    planeMesh.position.set(0, 50, 0);
+    planeMesh.rotationY(-Math.PI/2);
+    scene.add(planeMesh);
+
+    // Define gates: 12 rings around (0,50,0) at different radii
+    const gateRadius = 10;
+    const gateCount = 12;
+    const gatePositions = [];
+    for (let i = 0; i < gateCount; i++) {
+      const angle = (2 * Math.PI * i) / gateCount;
+      const x = gateRadius * Math.cos(angle);
+      const y = gateRadius * Math.sin(angle);
+      const z = 50;
+      gatePositions.push({ x, y, z, radius: gateRadius });
+    }
+
+    // Create ring meshes for gates
+    for (const g of gatePositions) {
+      const ringGeom = new THREE.RingGeometry(1.5, 2.5, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x555555 });
+      const ringMesh = new THREE.Mesh(ringGeom, ringMat);
+      ringMesh.position.set(g.x, g.y, g.z);
+      ringMesh.rotation.x = -Math.PI/2;
+      scene.add(ringMesh);
+    }
+
+    // Game state
+    let planeState = { x:0, y:50, z:0, heading:0, pitch:0, speed:1 };
+    let gatesPassed = 0;
+    let time = 0;
+    let crashes = 0;
+    let cameraIndex = 0;
+    let autoFly = false;
+    let lastGateIndex = -1;
+    let lastGatePos = null;
+    let keys = {};
+
+    // Input state
+    let inputSpeed = 1;
+    let inputPitch = 0;
+    let inputHeading = 0;
+
+    // Animation loop
+    let lastTime = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      const delta = (now - lastTime) / 1000;
+      lastTime = now;
+
+      // Update plane state heading and pitch from input
+      planeState.heading = inputHeading;
+      planeState.pitch = inputPitch;
+
+      // Update plane mesh position based on input (if not autoFly)
+      if (!autoFly) {
+        planeState.x += Math.cos(planeState.heading) * inputSpeed * delta;
+        planeState.y += Math.sin(planeState.heading) * inputSpeed * delta;
+        planeState.z += 5 * delta;
+        planeState.y += planeState.pitch * inputSpeed * delta;
+      }
+
+      // Update time
+      time += delta;
+
+      // Ground collision
+      if (planeState.y < 0) {
+        crashes++;
+        // reset near last gate
+        if (lastGatePos) {
+          planeState.x = lastGatePos.x;
+          planeState.y = lastGatePos.y;
+          planeState.z = lastGatePos.z;
+        } else {
+          // start near first gate
+          planeState.x = gatePositions[0].x;
+          planeState.y = gatePositions[0].y;
+          planeState.z = gatePositions[0].z;
+        }
+        planeMesh.material.color.set(0xffff00);
+      }
+
+      // Check gates
+      for (const gate of gatePositions) {
+        const dx = planeState.x - gate.x;
+        const dy = planeState.y - gate.y;
+        const dz = planeState.z - gate.z;
+        const dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        if (dist < gate.radius) {
+          gatesPassed++;
+        }
+      }
+
+      // Update camera index based on key C
+      if (keys.c === 'c' || keys.c === 'C') {
+        cameraIndex = 1; // cockpit
+      } else if (keys.r === 'r' || keys.r === 'R') {
+        cameraIndex = 2; // wide
+      } else {
+        cameraIndex = 0; // default
+      }
+
+      // Set camera position and target
+      camera.position.set(0, 50, 0);
+      camera.lookAt(planeMesh.position);
+
+      // If autoFly, move to next gate
+      if (autoFly) {
+        const nextIdx = (lastGateIndex + 1) % gateCount;
+        const nextGate = gatePositions[nextIdx];
+        planeState.x = nextGate.x;
+        planeState.y = nextGate.y;
+        planeState.z = nextGate.z;
+        gatesPassed = gatesPassed + 1;
+        lastGateIndex = nextIdx;
+      }
+
+      // Update game state for window.__game
+      window.__game = function() {
+        return {
+          x: planeState.x,
+          y: planeState.y,
+          z: planeState.z,
+          heading: planeState.heading,
+          pitch: planeState.pitch,
+          speed: inputSpeed,
+          gates: gatesPassed,
+          time: time,
+          camera: cameraIndex,
+          crashes: crashes
+        };
+      };
+
+      // Update info display
+      updateInfo();
+    }
+
+Token check: about 8,000 used.
+
+    // Update info function
+    function updateInfo() {
+      const info = window.__game();
+      document.getElementById('game-info').textContent = `
+        Speed: ${info.speed.toFixed(2)} m/s
+        Height: ${info.y.toFixed(1)} m
+        Gates passed: ${info.gates} / ${gateCount}
+        Time: ${info.time.toFixed(1)} s
+        Camera: ${info.camera}
+        Crashes: ${info.crashes}
+      `;
+    }
+
+    // Keyboard event listeners
+    window.addEventListener('keydown', function(e) {
+      // Shift to speed up
+      if (e.shiftKey) {
+        inputSpeed = Math.min(3, inputSpeed + 0.1);
+      }
+      // Ctrl to slow down
+      if (e.ctrlKey) {
+        inputSpeed = Math.max(0.1, inputSpeed - 0.1);
+      }
+      // W or Up: pitch down
+      if (e.key === 'w' || e.key === 'W') {
+        inputPitch = -1;
+      }
+      // S or Down: pitch up
+      if (e.key === 's' || e.key === 'S') {
+        inputPitch = 1;
+      }
+      // A or D: bank and turn (heading)
+      if (e.key === 'a' || e.key === 'A') {
+        inputHeading = -Math.PI/2; // left
+      } else if (e.key === 'd' || e.key === 'D') {
+        inputHeading = Math.PI/2; // right
+      }
+      // C: switch camera
+      if (e.key === 'c' || e.key === 'C') {
+        keys.c = 'c';
+      }
+      // R: switch camera
+      if (e.key === 'r' || e.key === 'R') {
+        keys.r = 'r';
+      }
+    });
+
+    // Check for #demo path
+    const pathname = window.location.pathname;
+    if (pathname.endsWith('#demo')) {
+      autoFly = true;
+    }
+
+    // Resize handler
+    window.addEventListener('resize', function() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Start animation
+    animate();
+  </script>
+</body>
+</html>
