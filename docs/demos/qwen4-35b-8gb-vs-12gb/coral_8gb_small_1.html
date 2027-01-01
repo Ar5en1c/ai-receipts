@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Abyssal Coral Observatory</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#02141d;font-family:Consolas,monospace;}
+  canvas{display:block;}
+  #hud{
+    position:fixed;left:14px;bottom:14px;z-index:10;
+    background:rgba(4,40,54,.55);border:1px solid rgba(90,230,255,.45);
+    border-radius:10px;padding:12px 14px;color:#aef3ff;
+    backdrop-filter:blur(6px);box-shadow:0 0 24px rgba(0,220,255,.15);
+    min-width:210px;user-select:none;
+  }
+  #hud h3{margin:0 0 8px;font-size:13px;letter-spacing:2px;color:#7ff0ff;text-shadow:0 0 8px #0ff;}
+  #hud button{
+    display:block;width:100%;margin:6px 0;padding:7px 10px;cursor:pointer;
+    background:rgba(0,90,120,.55);color:#bff6ff;border:1px solid #36cfe8;
+    border-radius:6px;font-family:inherit;font-size:12px;letter-spacing:1px;
+    transition:.2s;
+  }
+  #hud button:hover{background:rgba(0,150,190,.7);}
+  #hud button.on{background:#0f7f9c;color:#eaffff;box-shadow:0 0 10px #29e6ff inset;}
+  #stats{font-size:11px;margin-top:8px;color:#8fe8ff;line-height:1.6;}
+</style>
+</head>
+<body>
+<div id="hud">
+  <h3>◈ ABYSSAL OBSERVATORY</h3>
+  <button id="btnSpot" class="on">Sub Spotlight</button>
+  <button id="btnBio">Bioluminescence Boost</button>
+  <button id="btnCam">Camera Mode : Orbit</button>
+  <div id="stats">FPS : <span id="fps">--</span><br>DEPTH : <span id="depth">--</span></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============ CORE ============ */
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x032430);
+scene.fog=new THREE.FogExp2(0x04202b,0.021);
+var camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,400);
+var renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+
+function glowTexture(){
+  var c=document.createElement('canvas');c.width=c.height=64;
+  var x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(180,240,255,.5)');
+  g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+var glowTex=glowTexture();
+
+/* lights : twilight ocean */
+scene.add(new THREE.AmbientLight(0x0a3a4a,0.9));
+var hemi=new THREE.HemisphereLight(0x1a6d8c,0x02141c,0.55);scene.add(hemi);
+var caustics=[];
+for(var i=0;i<3;i++){
+  var p=new THREE.PointLight(0x2fd8ff,1.2,60,2);p.userData=a=({a:i*2.09,r:14+i*6,s:0.15+i*0.05});
+  scene.add(p);caustics.push(p);
+}
+var bigGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x21e6c8,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false}));
+bigGlow.scale.set(46,46,1);bigGlow.position.y=4;scene.add(bigGlow);
+
+/* ============ SEABED ============ */
+function groundY(x,z){return 1.9*Math.sin(x*.11)*Math.cos(z*.08)+.7*Math.sin(x*.42+z*.3)-0.4;}
+var sg=new THREE.PlaneGeometry(320,320,96,96);sg.rotateX(-Math.PI/2);
+var sp=sg.attributes.position;
+for(var i=0;i<sp.count;i++)sp.setY(i,groundY(sp.getX(i),sp.getZ(i)));
+sg.computeVertexNormals();
+scene.add(new THREE.Mesh(sg,new THREE.MeshStandardMaterial({color:0xc9b285,roughness:1})));
+
+/* ============ CORAL REEF ============ */
+var anemones=[];
+function branchCoral(x,z,color){
+  var g=new THREE.Group();
+  g.position.set(x,groundY(x,z)-0.1,z);
+  var mat=new THREE.MeshStandardMaterial({color:color,emissive:color,emissiveIntensity:0.7,roughness:0.5});
+  mat.userData.base=0.7;mat.userData.coral=true;coralMats.push(mat);
+  (function grow(parent,len,rad,depth){
+    var m=new THREE.Mesh(new THREE.CylinderGeometry(rad*0.55,rad,len,6),mat);
+    m.position.y=len/2;m.rotation.z=(Math.random()-0.5)*0.25;parent.add(m);
+    if(depth>0){var n=2+(Math.random()*2|0);
+      for(var i=0;i<n;i++){var c=new THREE.Group();c.position.y=len;
+        c.rotation.y=Math.random()*6.28;c.rotation.z=0.35+Math.random()*0.5;
+        parent.add(c);grow(c,len*0.62,rad*0.6,depth-1);}}
+  })(g,1.3+Math.random()*0.9,0.28,3);
+  scene.add(g);
+}
+var coralMats=[];
+var hues=[0xff3ec8,0x35f0ff,0x8a5cff,0xff9a3c,0x3cffb0];
+for(var i=0;i<11;i++){
+  var a=Math.random()*6.28,r=3+Math.random()*14;
+  branchCoral(Math.cos(a)*r,Math.sin(a)*r,hues[i%hues.length]);
+}
+for(var i=0;i<7;i++){ /* brain coral domes */
+  var a=Math.random()*6.28,r=4+Math.random()*13,rr=1.2+Math.random()*1.6;
+  var dome=new THREE.Mesh(new THREE.SphereGeometry(rr,24,18),
+    new THREE.MeshStandardMaterial({color:0xa8632e,emissive:0x552a10,emissiveIntensity:.4,roughness:.85}));
+  dome.scale.y=0.62;dome.position.set(Math.cos(a)*r,groundY(Math.cos(a)*r,Math.sin(a)*r)+rr*0.3,Math.sin(a)*r);
+  scene.add(dome);
+}
+for(var i=0;i<9;i++){ /* anemones */
+  var g=new THREE.Group(),a=Math.random()*6.28,r=3+Math.random()*13;
+  g.position.set(Math.cos(a)*r,groundY(Math.cos(a)*r,Math.sin(a)*r),Math.sin(a)*r);
+  var col=[0x7dffe8,0xffc4f2,0xc4a8ff][i%3];
+  var am=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.8});
+  am.userData.base=0.8;coralMats.push(am);
+  for(var j=0;j<10;j++){
+    var t=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.09,1.1,5),am);
+    var p=new THREE.Group();p.rotation.y=j*0.628;
+    t.position.set(0.35,0.5,0);p.add(t);g.add(p);
+  }
+  g.userData.ph=Math.random()*6.28;anemones.push(g);scene.add(g);
+}
+
+/* ============ SUBMERSIBLE ============ */
+var sub=new THREE.Group();scene.add(sub);
+var body=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),
+  new THREE.MeshStandardMaterial({color:0xd8dee6,metalness:.85,roughness:.3}));
+body.scale.set(2.2,1,1);sub.add(body);
+var fin=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.12,0.08),
+  new THREE.MeshStandardMaterial({color:0x9aa4b0,metalness:.8,roughness:.4}));
+fin.position.set(-1.4,0.7,0);sub.add(fin);
+var view=new THREE.Mesh(new THREE.SphereGeometry(0.45,16,12),
+  new THREE.MeshStandardMaterial({color:0x083c4c,emissive:0x22e8ff,emissiveIntensity:1.6}));
+view.position.set(1.35,0.1,0);sub.add(view);
+var prop=new THREE.Group();prop.position.set(-2.35,0,0);sub.add(prop);
+prop.add(new THREE.Mesh(new THREE.SphereGeometry(0.16,10,8),
+  new THREE.MeshStandardMaterial({color:0x55606c,metalness:.9})));
+for(var i=0;i<3;i++){
+  var b=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.85,0.18),
+    new THREE.MeshStandardMaterial({color:0xc2ccd8,metalness:.9,roughness:.3}));
+  b.position.y=0;b.rotation.x=i*2.094;
+  var h=new THREE.Group();h.rotation.x=i*2.094;b.position.set(0,0.42,0);h.add(b);prop.add(h);
+}
+var spot=new THREE.SpotLight(0xbfeeff,2.4,70,0.34,0.45,1.2);
+spot.position.set(1.8,0,0);sub.add(spot);
+var spotTarget=new THREE.Object3D();sub.add(spotTarget);spot.target=spotTarget;
+var coneGeo=new THREE.ConeGeometry(5.5,17,32,1,true);coneGeo.translate(0,-8.5,0);
+var coneMesh=new THREE.Mesh(coneGeo,new THREE.MeshBasicMaterial({
+  color:0x9feaff,transparent:true,opacity:0.14,blending:THREE.AdditiveBlending,
+  side:THREE.DoubleSide,depthWrite:false}));
+var conePivot=new THREE.Group();conePivot.position.set(1.8,0,0);
+conePivot.rotation.z=-Math.PI/2; /* apex forward along +x, cone body extends -y originally */
+coneMesh.rotation.x=-Math.PI/2; /* point cone along +x */
+conePivot.add(coneMesh);sub.add(conePivot);
+
+/* ============ FISH ============ */
+var fish=[];
+for(var i=0;i<26;i++){
+  var hue=new THREE.Color().setHSL(0.45+Math.random()*0.45,1,0.55);
+  var m=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.7,5),
+    new THREE.MeshStandardMaterial({color:hue,emissive:hue,emissiveIntensity:0.9}));
+  m.rotation.x=Math.PI/2;
+  var holder=new THREE.Group();holder.add(m);
+  var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:hue,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}));
+  glow.scale.set(1.1,1.1,1);holder.add(glow);
+  scene.add(holder);
+  fish.push({h:holder,r:6+Math.random()*13,cx:(Math.random()-0.5)*6,cz:(Math.random()-0.5)*6,
+    sp:(0.25+Math.random()*0.35)*(Math.random()<0.5?1:-1),ph:Math.random()*6.28,yb:5+Math.random()*9});
+}
+
+/* ============ BUBBLES ============ */
+var BN=180,bGeo=new THREE.BufferGeometry(),bPos=new Float32Array(BN*3),bSpd=[],bBase=[];
+for(var i=0;i<BN;i++){
+  var x=(Math.random()-0.5)*70,z=(Math.random()-0.5)*70;
+  bPos[i*3]=x;bPos[i*3+1]=Math.random()*26;bPos[i*3+2]=z;
+  bSpd.push(0.6+Math.random()*1.6);bBase.push(x);
+}
+bGeo.setAttribute('position',new THREE.BufferAttribute(bPos,3));
+var bubbles=new THREE.Points(bGeo,new THREE.PointsMaterial({map:glowTex,color:0xa8ecff,size:0.42,
+  transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false}));
+scene.add(bubbles);
+
+/* ============ CAMERA / CONTROLS ============ */
+var theta=0.8,phi=1.15,rad=36,drag=false,lx=0,ly=0,mode=0;
+var el=renderer.domElement;
+el.addEventListener('mousedown',function(e){drag=true;lx=e.clientX;ly=e.clientY;});
+window.addEventListener('mouseup',function(){drag=false;});
+window.addEventListener('mousemove',function(e){
+  if(!drag)return;theta-=(e.clientX-lx)*0.005;phi-=(e.clientY-ly)*0.004;
+  phi=Math.max(0.15,Math.min(1.45,phi));lx=e.clientX;ly=e.clientY;
+});
+el.addEventListener('wheel',function(e){rad=Math.max(12,Math.min(70,rad+e.deltaY*0.03));},{passive:true});
+
+/* ============ HUD ============ */
+var spotOn=true,bio=false;
+var btnSpot=document.getElementById('btnSpot'),btnBio=document.getElementById('btnBio'),btnCam=document.getElementById('btnCam');
+btnSpot.onclick=function(){spotOn=!spotOn;this.classList.toggle('on',spotOn);spot.visible=spotOn;coneMesh.visible=spotOn;};
+btnBio.onclick=function(){bio=!bio;this.classList.toggle('on',bio);};
+btnCam.onclick=function(){mode=1-mode;this.textContent='Camera Mode : '+(mode?'Follow Sub':'Orbit');};
+var fpsEl=document.getElementById('fps'),depthEl=document.getElementById('depth'),frames=0,fTime=0;
+
+addEventListener('resize',function(){
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+});
+
+/* ============ ANIMATE ============ */
+var clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  var t=clock.getElapsedTime(),dt=Math.min(clock.getDelta?dt0:0,0.05);
+  frames++;if(t-fTime>0.5){fpsEl.textContent=Math.round(frames/(t-fTime));frames=0;fTime=t;}
+
+  /* caustic lights */
+  for(var i=0;i<caustics.length;i++){var c=caustics[i],a=c.userData.a+t*c.userData.s;
+    c.position.set(Math.cos(a)*c.userData.r,2.5+Math.sin(t*2+i)*1,Math.sin(a)*c.userData.r);
+    c.intensity=1.1+Math.sin(t*3+i*2)*0.5;}
+  bigGlow.material.opacity=0.15+Math.sin(t*1.5)*0.05;
+
+  /* anemone sway */
+  for(var i=0;i<anemones.length;i++){var an=anemones[i];
+    an.rotation.x=Math.sin(t*1.2+an.userData.ph)*0.12;
+    an.rotation.z=Math.cos(t*0.9+an.userData.ph)*0.12;}
+
+  /* bioluminescence */
+  var targetE=bio?2.6:0.9;
+  for(var i=0;i<fish.length;i++){
+    var f=fish[i],mat=f.h.children[0].material;
+    mat.emissiveIntensity+= (targetE-mat.emissiveIntensity)*0.05;
+  }
+  for(var i=0;i<coralMats.length;i++){var cm=coralMats[i];
+    cm.emissiveIntensity+= ((bio?1.8:cm.userData.base)-cm.emissiveIntensity)*0.05;}
+
+  /* fish paths */
+  for(var i=0;i<fish.length;i++){
+    var f=fish[i],a=f.ph+t*f.sp;
+    var x=f.cx+Math.cos(a)*f.r,z=f.cz+Math.sin(a)*f.r;
+    var y=f.yb+Math.sin(t*1.7+f.ph)*0.7;
+    f.h.position.set(x,y,z);
+    var na=a+f.sp*0.15;
+    var nx=f.cx+Math.cos(na)*f.r,nz=f.cz+Math.sin(na)*f.r,ny=f.yb+Math.sin(t*1.7+f.ph+0.1)*0.7;
+    f.h.lookAt(nx,ny,nz);
+  }
+
+  /* bubbles */
+  for(var i=0;i<BN;i++){
+    bPos[i*3+1]+=bSpd[i]*0.016;
+    bPos[i*3]=bBase[i]+Math.sin(t*1.3+i)*0.35;
+    if(bPos[i*3+1]>28)bPos[i*3+1]=0;
+  }
+  bGeo.attributes.position.needsUpdate=true;
+
+  /* submersible motion */
+  var sa=t*0.14,sr=17,sy=8+Math.sin(t*0.6)*1.5;
+  sub.position.set(Math.cos(sa)*sr,sy,Math.sin(sa)*sr);
+  var na=sa+0.12;
+  sub.lookAt(Math.cos(na)*sr,sy,Math.sin(na)*sr);
+  sub.rotateY(Math.PI/2); /* model faces +x */
+  prop.rotation.x+=0.4;
+  spotTarget.position.set(12+Math.sin(t*0.9)*6,-6+Math.sin(t*1.4)*2,Math.sin(t*0.7)*5);
+  coneMesh.material.opacity=0.12+Math.sin(t*8)*0.02;
+
+  /* camera */
+  if(mode===0){
+    if(!drag)theta+=0.0016;
+    camera.position.set(Math.sin(theta)*Math.sin(phi)*rad+0,Math.cos(phi)*rad+6,Math.cos(theta)*Math.sin(phi)*rad);
+    camera.lookAt(0,6,0);
+  }else{
+    var bx=sub.position.x-Math.cos(sa)*7,by=sub.position.y+2.5,bz=sub.position.z-Math.sin(sa)*7;
+    camera.position.lerp(new THREE.Vector3(bx,by,bz),0.06);
+    camera.lookAt(sub.position);
+  }
+  depthEl.textContent=((46-camera.y)*8).toFixed(1)+' m';
+  renderer.render(scene,camera);
+}
+var dt0=0;
+animate();
+</script>
+</body>
+</html>

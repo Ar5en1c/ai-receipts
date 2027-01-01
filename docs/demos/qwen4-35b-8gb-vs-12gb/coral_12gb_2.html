@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Abyssal Coral Observatory</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#02181f;font-family:'Courier New',monospace}
+  canvas{display:block}
+  #hud{position:fixed;left:14px;bottom:14px;background:rgba(3,28,38,.55);border:1px solid rgba(0,255,220,.35);
+       border-radius:10px;padding:10px 12px;color:#9df3e6;font-size:12px;backdrop-filter:blur(4px);user-select:none;z-index:5}
+  #hudTitle{color:#3dffd8;letter-spacing:2px;font-size:11px;margin-bottom:8px;text-shadow:0 0 8px #0fd}
+  #hud button{display:block;width:190px;margin:4px 0;background:rgba(0,90,90,.4);border:1px solid rgba(0,255,220,.45);
+       color:#aef7ea;border-radius:6px;padding:5px 8px;font-family:inherit;font-size:11px;cursor:pointer;text-align:left}
+  #hud button:hover{background:rgba(0,180,160,.45);box-shadow:0 0 10px rgba(0,255,220,.35)}
+  #stats{margin-top:7px;color:#6fe8d5;font-size:11px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="hudTitle">ABYSSAL CORAL OBSERVATORY</div>
+  <button id="btnSpot">SUB SPOTLIGHT : ON</button>
+  <button id="btnBio">BIOLUMINESCENCE : OFF</button>
+  <button id="btnCam">CAMERA : ORBIT</button>
+  <div id="stats">FPS : --&nbsp;&nbsp;|&nbsp;&nbsp;DEPTH : -- M</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x03222d);
+scene.fog = new THREE.FogExp2(0x042531, 0.026);
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 300);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- lighting : twilight -> midnight ----------
+scene.add(new THREE.HemisphereLight(0x2f7c8c, 0x02131b, 0.75));
+scene.add(new THREE.AmbientLight(0x0c2e3a, 0.55));
+const moon = new THREE.DirectionalLight(0x3fa9c9, 0.6);
+moon.position.set(10, 40, 5); scene.add(moon);
+const caustics = [];
+for (let i = 0; i < 4; i++) {
+  const L = new THREE.PointLight(i % 2 ? 0x27e0c0 : 0x3fa9ff, 1.2, 30, 2);
+  L.position.set(Math.cos(i*1.7)*8, 7 + i, Math.sin(i*1.7)*8);
+  L.userData = {b:1.2, ph:i*1.9, sp:1.4+i*0.3};
+  caustics.push(L); scene.add(L);
+}
+// volumetric-looking light shafts
+for (let i = 0; i < 3; i++) {
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 3.5, 34, 12, 1, true),
+    new THREE.MeshBasicMaterial({color:0x69d9e8, transparent:true, opacity:0.045,
+      blending:THREE.AdditiveBlending, side:THREE.DoubleSide, depthWrite:false}));
+  shaft.position.set(Math.cos(i*2.1)*9, 16, Math.sin(i*2.1)*9 - 3);
+  shaft.rotation.z = 0.12 * (i-1);
+  scene.add(shaft);
+}
+
+// ---------- seabed ----------
+function seabedY(x, z){
+  return Math.sin(x*0.16)*Math.cos(z*0.13)*1.1 + Math.sin(x*0.05+z*0.08)*0.9 - 0.5;
+}
+const bedGeo = new THREE.PlaneGeometry(220, 220, 90, 90);
+bedGeo.rotateX(-Math.PI/2);
+{
+  const p = bedGeo.attributes.position;
+  for (let i = 0; i < p.count; i++)
+    p.setY(i, seabedY(p.getX(i), p.getZ(i)));
+  bedGeo.computeVertexNormals();
+}
+scene.add(new THREE.Mesh(bedGeo, new THREE.MeshStandardMaterial({color:0x9a8a63, roughness:1})));
+
+// ---------- coral reef ----------
+const coralMats = [];   // pulsing emissive materials
+const anemones = [];    // swaying tentacle groups
+const palette = [0xff5e8a, 0x37e0c8, 0xb46bff, 0xffa53d, 0x4dd7ff, 0x7dff6e];
+function coralMat(c, base){
+  const m = new THREE.MeshStandardMaterial({color:c, emissive:c, emissiveIntensity:base, roughness:0.55});
+  coralMats.push({m, base, ph:Math.random()*6.28});
+  return m;
+}
+function branchCoral(x, z, color){
+  const g = new THREE.Group();
+  const mat = coralMat(color, 0.55);
+  function br(parent, len, rad, depth){
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(rad*0.55, rad, len, 6), mat);
+    c.position.y = len/2; parent.add(c);
+    if (!depth) return;
+    const n = 2 + (Math.random()*2|0);
+    for (let i = 0; i < n; i++){
+      const j = new THREE.Group();
+      j.position.y = len*0.95;
+      j.rotation.set((Math.random()-0.5)*1.3, Math.random()*6.28, (Math.random()-0.5)*1.3);
+      c.add(j); br(j, len*0.68, rad*0.6, depth-1);
+    }
+  }
+  br(g, 1.5, 0.17, 3);
+  g.position.set(x, seabedY(x, z), z);
+  return g;
+}
+function brainCoral(x, z, color){
+  const geo = new THREE.SphereGeometry(1, 22, 16);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++){
+    const f = 1 + 0.06*Math.sin(p.getX(i)*9) * Math.sin(p.getZ(i)*9);
+    p.setXYZ(i, p.getX(i)*f, p.getY(i)*f*0.62, p.getZ(i)*f);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, coralMat(color, 0.4));
+  m.position.set(x, seabedY(x, z) + 0.35, z);
+  const s = 0.8 + Math.random()*1.1; m.scale.setScalar(s);
+  return m;
+}
+function anemone(x, z){
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 0.5, 10),
+    new THREE.MeshStandardMaterial({color:0x5a4a6a, roughness:0.9}));
+  base.position.y = 0.25; g.add(base);
+  const tent = new THREE.Group(); tent.position.y = 0.5; g.add(tent);
+  const mat = coralMat(Math.random() < 0.5 ? 0xff7ab8 : 0x6effd9, 0.8);
+  for (let i = 0; i < 14; i++){
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.055, 0.75, 5), mat);
+    const a = i/14 * Math.PI*2;
+    t.position.set(Math.cos(a)*0.2, 0.32, Math.sin(a)*0.2);
+    t.rotation.set(Math.sin(a)*0.55, 0, -Math.cos(a)*0.55);
+    tent.add(t);
+  }
+  g.position.set(x, seabedY(x, z), z);
+  anemones.push({g:tent, ph:Math.random()*6.28});
+  return g;
+}
+const reef = new THREE.Group();
+for (let i = 0; i < 14; i++){
+  const a = Math.random()*6.28, r = 3 + Math.random()*9;
+  const x = Math.cos(a)*r, z = Math.sin(a)*r;
+  const kind = i % 3;
+  reef.add(kind === 0 ? branchCoral(x, z, palette[i%palette.length])
+          : kind === 1 ? brainCoral(x, z, palette[(i+2)%palette.length])
+          : anemone(x, z));
+}
+for (let i = 0; i < 5; i++) reef.add(branchCoral((Math.random()-0.5)*26, (Math.random()-0.5)*26, palette[(i+3)%palette.length]));
+scene.add(reef);
+
+// ---------- research submersible ----------
+const sub = new THREE.Group();
+{
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 18),
+    new THREE.MeshStandardMaterial({color:0xd8dee6, metalness:0.7, roughness:0.3}));
+  hull.scale.set(0.85, 0.8, 2.1); sub.add(hull);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.09, 8, 24),
+    new THREE.MeshStandardMaterial({color:0xffa53d, emissive:0x804000, roughness:0.5}));
+  belt.rotation.y = Math.PI/2; sub.add(belt);
+  const viewport = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12),
+    new THREE.MeshStandardMaterial({color:0x9ff5ff, emissive:0x37e0ff, emissiveIntensity:2.2}));
+  viewport.position.set(0, 0.08, -1.85); sub.add(viewport);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.6),
+    new THREE.MeshStandardMaterial({color:0xffa53d, roughness:0.5}));
+  fin.position.set(0, 0.7, 1.5); sub.add(fin);
+}
+const prop = new THREE.Group(); prop.position.z = 2.15; sub.add(prop);
+{
+  const mat = new THREE.MeshStandardMaterial({color:0xc9d2da, metalness:0.8, roughness:0.3});
+  for (let i = 0; i < 3; i++){
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.05), mat);
+    b.rotation.z = i * Math.PI*2/3; prop.add(b);
+  }
+}
+const spot = new THREE.SpotLight(0xd8f6ff, 2.6, 70, 0.34, 0.45, 1.2);
+spot.position.set(0, -0.1, -1.9); sub.add(spot);
+spot.target.position.set(0, -1, -10); sub.add(spot.target);
+const cone = new THREE.Mesh(new THREE.ConeGeometry(1.9, 7.5, 24, 1, true),
+  new THREE.MeshBasicMaterial({color:0xbfefff, transparent:true, opacity:0.10,
+    blending:THREE.AdditiveBlending, side:THREE.DoubleSide, depthWrite:false}));
+cone.geometry.rotateX(Math.PI/2); cone.position.set(0, -0.35, -5.6); sub.add(cone);
+scene.add(sub);
+
+// ---------- bioluminescent fish school ----------
+const fishGeo = new THREE.ConeGeometry(0.13, 0.55, 6);
+fishGeo.rotateX(-Math.PI/2); // nose toward -Z (lookAt direction)
+const fishPalette = [0x37ffd0, 0x4dd7ff, 0xff7ab8, 0xb46bff, 0x9dff5e];
+const fishes = [];
+for (let i = 0; i < 26; i++){
+  const c = fishPalette[i % fishPalette.length];
+  const mat = new THREE.MeshStandardMaterial({color:c, emissive:c, emissiveIntensity:1.2, roughness:0.4});
+  const m = new THREE.Mesh(fishGeo, mat);
+  scene.add(m);
+  fishes.push({m, mat, base:1.2, r:4+Math.random()*8, h:2+Math.random()*6,
+    sp:0.25+Math.random()*0.4, ph:Math.random()*6.28, dir:Math.random()<0.5?1:-1,
+    tilt:(Math.random()-0.5)*0.5, prev:new THREE.Vector3()});
+}
+function fishPos(f, t, out){
+  const a = f.ph + t * f.sp * f.dir;
+  out.set(Math.cos(a)*f.r, f.h + Math.sin(a*2.3+f.ph)*1.1, Math.sin(a)*f.r);
+  out.applyAxisAngle(new THREE.Vector3(1,0,0).normalize(), f.tilt);
+}
+
+// ---------- bubbles ----------
+function bubbleTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d');
+  const r = g.createRadialGradient(16,16,2,16,16,15);
+  r.addColorStop(0,'rgba(255,255,255,0.95)'); r.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0,0,32,32);
+  return new THREE.CanvasTexture(c);
+}
+const B = 170;
+const bPos = new Float32Array(B*3), bSpd = new Float32Array(B);
+for (let i = 0; i < B; i++){
+  bPos[i*3] = (Math.random()-0.5)*40; bPos[i*3+1] = Math.random()*22; bPos[i*3+2] = (Math.random()-0.5)*40;
+  bSpd[i] = 0.6 + Math.random()*1.4;
+}
+const bGeo = new THREE.BufferGeometry();
+bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+const bMat = new THREE.PointsMaterial({size:0.22, map:bubbleTexture(), transparent:true,
+  opacity:0.7, color:0xaef0ff, depthWrite:false, blending:THREE.AdditiveBlending});
+scene.add(new THREE.Points(bGeo, bMat));
+
+// ---------- camera control (built-in drag + auto-orbit) ----------
+const ctrl = {theta:0.7, phi:1.25, r:22, target:new THREE.Vector3(0,3.5,0), drag:false, px:0, py:0, mode:'orbit'};
+renderer.domElement.addEventListener('mousedown', e => { ctrl.drag = true; ctrl.px = e.clientX; ctrl.py = e.clientY; });
+addEventListener('mouseup', () => ctrl.drag = false);
+addEventListener('mousemove', e => {
+  if (!ctrl.drag) return;
+  ctrl.theta -= (e.clientX - ctrl.px) * 0.006;
+  ctrl.phi = Math.min(1.5, Math.max(0.35, ctrl.phi - (e.clientY - ctrl.py) * 0.005));
+  ctrl.px = e.clientX; ctrl.py = e.clientY;
+});
+addEventListener('wheel', e => { ctrl.r = Math.min(55, Math.max(8, ctrl.r + e.deltaY * 0.02)); });
+
+// ---------- HUD ----------
+let spotlightOn = true, bioBoost = false;
+const $ = id => document.getElementById(id);
+$('btnSpot').onclick = function(){
+  spotlightOn = !spotlightOn;
+  spot.visible = cone.visible = spotlightOn;
+  this.textContent = 'SUB SPOTLIGHT : ' + (spotlightOn ? 'ON' : 'OFF');
+};
+$('btnBio').onclick = function(){
+  bioBoost = !bioBoost;
+  fishes.forEach(f => f.mat.emissiveIntensity = bioBoost ? 3.2 : f.base);
+  coralMats.forEach(c => c.m.emissiveIntensity = bioBoost ? c.base * 2.6 : c.base);
+  scene.fog.density = bioBoost ? 0.021 : 0.026;
+  this.textContent = 'BIOLUMINESCENCE : ' + (bioBoost ? 'ON' : 'OFF');
+};
+$('btnCam').onclick = function(){
+  ctrl.mode = ctrl.mode === 'orbit' ? 'follow' : 'orbit';
+  this.textContent = 'CAMERA : ' + ctrl.mode.toUpperCase();
+};
+const stats = $('stats');
+let frames = 0, fpsTime = 0, fps = 0;
+
+// ---------- animation ----------
+const clock = new THREE.Clock();
+const tmp = new THREE.Vector3(), ahead = new THREE.Vector3(), camTarget = new THREE.Vector3();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+  // caustic shimmer
+  caustics.forEach(L => {
+    L.intensity = L.userData.b + Math.sin(t * L.userData.sp + L.userData.ph) * 0.55;
+    L.position.x += Math.sin(t * 0.4 + L.userData.ph) * 0.01;
+  });
+  // coral pulse + anemone sway
+  coralMats.forEach(c => {
+    if (!bioBoost) c.m.emissiveIntensity = c.base + Math.sin(t * 2 + c.ph) * 0.18;
+  });
+  anemones.forEach(a => {
+    a.g.rotation.z = Math.sin(t * 1.3 + a.ph) * 0.16;
+    a.g.rotation.x = Math.cos(t * 1.1 + a.ph) * 0.12;
+  });
+  // submersible patrol
+  const sa = t * 0.14;
+  sub.position.set(Math.cos(sa)*13, 4.5 + Math.sin(t*0.5)*0.7, Math.sin(sa)*13);
+  tmp.set(Math.cos(sa+0.08)*13, 4.5 + Math.sin((t+0.6)*0.5)*0.7, Math.sin(sa+0.08)*13);
+  sub.lookAt(tmp);
+  prop.rotation.z += dt * 14;
+  // fish
+  fishes.forEach(f => {
+    f.prev.copy(f.m.position);
+    fishPos(f, t, f.m.position);
+    ahead.copy(f.m.position).add(tmp.subVectors(f.m.position, f.prev).multiplyScalar(4));
+    f.m.lookAt(ahead);
+  });
+  // bubbles rise + shimmer
+  bMat.opacity = 0.55 + Math.sin(t * 3) * 0.2;
+  for (let i = 0; i < B; i++){
+    bPos[i*3+1] += bSpd[i] * dt;
+    bPos[i*3] += Math.sin(t * 2 + i) * 0.004;
+    if (bPos[i*3+1] > 24){ bPos[i*3+1] = 0; bPos[i*3] = (Math.random()-0.5)*40; bPos[i*3+2] = (Math.random()-0.5)*40; }
+  }
+  bGeo.attributes.position.needsUpdate = true;
+  // camera
+  if (ctrl.mode === 'orbit'){
+    if (!ctrl.drag) ctrl.theta += dt * 0.08;
+    camera.position.set(
+      ctrl.target.x + ctrl.r * Math.sin(ctrl.phi) * Math.cos(ctrl.theta),
+      ctrl.target.y + ctrl.r * Math.cos(ctrl.phi),
+      ctrl.target.z + ctrl.r * Math.sin(ctrl.phi) * Math.sin(ctrl.theta));
+    camera.lookAt(ctrl.target);
+  } else {
+    camTarget.set(0, 2.2, 7).applyQuaternion(sub.quaternion).add(sub.position);
+    camera.position.lerp(camTarget, 0.06);
+    camera.lookAt(sub.position);
+  }
+  // stats
+  frames++; fpsTime += dt;
+  if (fpsTime >= 0.5){ fps = Math.round(frames / fpsTime); frames = 0; fpsTime = 0; }
+  const depth = Math.round((14 - camera.position.y) * 6.4);
+  stats.textContent = 'FPS : ' + fps + '\u00A0\u00A0|\u00A0\u00A0DEPTH : ' + depth + ' M';
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

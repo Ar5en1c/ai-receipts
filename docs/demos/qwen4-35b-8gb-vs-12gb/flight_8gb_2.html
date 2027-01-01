@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Sky Rings — 3D Flying Game</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#87b5e5;font-family:'Courier New',monospace;}
+  #hud{position:fixed;top:12px;left:14px;color:#fff;font-size:15px;line-height:1.5;
+       text-shadow:0 1px 3px rgba(0,0,0,.7);user-select:none;pointer-events:none;}
+  #hud b{color:#ffe066;}
+  #keys{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);color:#fff;
+        font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.8);user-select:none;pointer-events:none;white-space:nowrap;}
+  #msg{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:34px;
+       text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.8);user-select:none;pointer-events:none;display:none;}
+  #crashmsg{position:fixed;top:55%;left:50%;transform:translate(-50%,-50%);color:#ff5533;font-size:26px;
+       text-shadow:0 2px 6px rgba(0,0,0,.8);user-select:none;pointer-events:none;display:none;}
+  #mk{position:fixed;left:0;top:0;font-size:30px;color:#ffe066;text-shadow:0 0 6px rgba(0,0,0,.8);
+      transform-origin:center;user-select:none;pointer-events:none;display:none;}
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<div id="keys">W/S nose down·up &nbsp;|&nbsp; A/D bank &amp; turn &nbsp;|&nbsp; Shift fast · Ctrl slow &nbsp;|&nbsp; C camera &nbsp;|&nbsp; R restart &nbsp;|&nbsp; add #demo for autopilot</div>
+<div id="msg"></div>
+<div id="crashmsg">CRASHED!</div>
+<div id="mk">➤</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x8fc4ee);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xa8cbee, 900, 3800);
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth/window.innerHeight, 0.5, 6000);
+scene.add(camera);
+
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------- lights ----------
+const hemi = new THREE.HemisphereLight(0xbdd7ff, 0x7a8a55, 0.85);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4dd, 1.05);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-380; sun.shadow.camera.right=380;
+sun.shadow.camera.top=380; sun.shadow.camera.bottom=-380;
+sun.shadow.camera.near=1; sun.shadow.camera.far=1600;
+sun.shadow.bias=-0.0005;
+scene.add(sun); scene.add(sun.target);
+
+// ---------- noise / terrain ----------
+function h2(ix,iz){
+  let n = (Math.imul(ix|0,374761393) + Math.imul(iz|0,668265263))|0;
+  n = (n ^ (n>>>13))|0;
+  n = Math.imul(n,1274126177)|0;
+  n = (n ^ (n>>>16))>>>0;
+  return n/4294967296;
+}
+function vnoise(x,z){
+  const ix=Math.floor(x), iz=Math.floor(z);
+  const fx=x-ix, fz=z-iz;
+  const sx=fx*fx*(3-2*fx), sz=fz*fz*(3-2*fz);
+  const a=h2(ix,iz), b=h2(ix+1,iz), c=h2(ix,iz+1), d=h2(ix+1,iz+1);
+  return a+(b-a)*sx+(c-a)*sz+(a-b-c+d)*sx*sz;
+}
+function fbm(x,z){
+  let v=0,amp=0.5,f=1;
+  for(let i=0;i<5;i++){ v+=amp*vnoise(x*f,z*f); amp*=0.5; f*=2.03; }
+  return v;
+}
+const WATER = 1.0;
+function terrainH(x,z){
+  const e = fbm(x*0.0016+10, z*0.0016+10);
+  const ridge = 1-Math.abs(2*vnoise(x*0.0009+50, z*0.0009+50)-1);
+  let h = e*110 + ridge*ridge*60*e - 10;
+  const dx=x-260, dz=z+160;
+  const d2=(dx*dx+dz*dz)/(400*400);
+  h -= 95*Math.max(0,1-d2);
+  return h;
+}
+function slopeAt(x,z){
+  const gx=(terrainH(x+6,z)-terrainH(x-6,z))/12;
+  const gz=(terrainH(x,z+6)-terrainH(x,z-6))/12;
+  return Math.sqrt(gx*gx+gz*gz);
+}
+
+const C_SAND=new THREE.Color(0xd9c98a), C_G1=new THREE.Color(0x55a344),
+      C_G2=new THREE.Color(0x2f7030), C_ROCK=new THREE.Color(0x8a8f85),
+      C_SNOW=new THREE.Color(0xf2f5f7);
+function colFor(h,out){
+  if(h<WATER+2.5){ out.copy(C_SAND); }
+  else if(h<45){ out.copy(C_G1).lerp(C_G2,(h-WATER-2.5)/42); }
+  else if(h<105){ out.copy(C_G2).lerp(C_ROCK,(h-45)/60); }
+  else { out.copy(C_ROCK).lerp(C_SNOW,Math.min(1,(h-105)/35)); }
+  return out;
+}
+
+const SEG=150, SIZE=4000;
+const tg = new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);
+tg.rotateX(-Math.PI/2);
+{
+  const pos=tg.attributes.position;
+  const colors=new Float32Array(pos.count*3);
+  const c=new THREE.Color();
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), z=pos.getZ(i);
+    const h=terrainH(x,z);
+    pos.setY(i,h);
+    colFor(h,c);
+    colors[i*3]=c.r; colors[i*3+1]=c.g; colors[i*3+2]=c.b;
+  }
+  tg.setAttribute('color', new THREE.BufferAttribute(colors,3));
+  tg.computeVertexNormals();
+}
+const terrain = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({vertexColors:true}));
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+// water
+const water = new THREE.Mesh(
+  new THREE.PlaneGeometry(SIZE+400,SIZE+400),
+  new THREE.MeshPhongMaterial({color:0x2266aa, transparent:true, opacity:0.85, shininess:90, specular:0x99bbee})
+);
+water.rotation.x=-Math.PI/2;
+water.position.y=WATER;
+water.receiveShadow=true;
+scene.add(water);
+
+// ---------- trees ----------
+{
+  const trunkGeo=new THREE.CylinderGeometry(0.7,1.1,6,5);
+  const topGeo=new THREE.ConeGeometry(4.2,13,6);
+  const spots=[];
+  let tries=0;
+  while(spots.length<650 && tries<6000){
+    tries++;
+    const x=(h2(tries,7)-0.5)*3700, z=(h2(tries,13)-0.5)*3700;
+    const h=terrainH(x,z);
+    if(h<WATER+4||h>100||slopeAt(x,z)>0.55) continue;
+    spots.push([x,h,z]);
+  }
+  const trunkMesh=new THREE.InstancedMesh(trunkGeo,new THREE.MeshLambertMaterial({color:0x6b4a2a}),spots.length);
+  const topMesh=new THREE.InstancedMesh(topGeo,new THREE.MeshLambertMaterial({color:0x1e5c2a}),spots.length);
+  const m=new THREE.Matrix4(), s=new THREE.Vector3(), q=new THREE.Quaternion(), p=new THREE.Vector3();
+  spots.forEach((sp,i)=>{
+    const sc=0.8+h2(i,99)*0.8;
+    q.setFromAxisAngle(new THREE.Vector3(0,1,0), h2(i,55)*6.28);
+    s.set(sc,sc,sc);
+    p.set(sp[0],sp[1]+3*sc,sp[2]); m.compose(p,q,s); trunkMesh.setMatrixAt(i,m);
+    p.set(sp[0],sp[1]+(6+6.5)*sc,sp[2]); m.compose(p,q,s); topMesh.setMatrixAt(i,m);
+  });
+  trunkMesh.castShadow=topMesh.castShadow=true;
+  scene.add(trunkMesh); scene.add(topMesh);
+}
+
+// ---------- houses ----------
+{
+  const wallMat=new THREE.MeshLambertMaterial({color:0xe8e0d0});
+  const roofMat=new THREE.MeshLambertMaterial({color:0xb0402a});
+  const roofMat2=new THREE.MeshLambertMaterial({color:0x555a70});
+  let placed=0, tries=0;
+  while(placed<12 && tries<800){
+    tries++;
+    const x=(h2(tries*3+1,77)-0.5)*3400, z=(h2(tries*3+2,88)-0.5)*3400;
+    const h=terrainH(x,z);
+    if(h<WATER+6||h>65||slopeAt(x,z)>0.3) continue;
+    const g=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.BoxGeometry(16,9,12),wallMat);
+    body.position.y=4.5;
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(12,7,4), placed%2?roofMat:roofMat2);
+    roof.position.y=12.5; roof.rotation.y=Math.PI/4;
+    g.add(body); g.add(roof);
+    g.traverse(o=>{o.castShadow=true;});
+    g.position.set(x,h,z);
+    g.rotation.y=h2(tries,44)*6.28;
+    scene.add(g);
+    placed++;
+  }
+}
+
+// ---------- clouds ----------
+{
+  const clMat=new THREE.MeshLambertMaterial({color:0xffffff});
+  for(let i=0;i<16;i++){
+    const cg=new THREE.Group();
+    const n=4+Math.floor(h2(i,201)*3);
+    for(let j=0;j<n;j++){
+      const s=18+h2(i*7+j,301)*26;
+      const sp=new THREE.Mesh(new THREE.SphereGeometry(s,7,6),clMat);
+      sp.position.set((h2(i*11+j,401)-0.5)*70,(h2(i*13+j,501)-0.5)*14,(h2(i*17+j,601)-0.5)*45);
+      cg.add(sp);
+    }
+    cg.position.set((h2(i,701)-0.5)*3600, 420+h2(i,801)*180, (h2(i,901)-0.5)*3600);
+    scene.add(cg);
+  }
+}
+
+// ---------- plane ----------
+const plane=new THREE.Group();
+plane.rotation.order='YXZ';
+{
+  const red=new THREE.MeshLambertMaterial({color:0xd8322a});
+  const white=new THREE.MeshLambertMaterial({color:0xf2f2f2});
+  const dark=new THREE.MeshLambertMaterial({color:0x333844});
+  const glass=new THREE.MeshLambertMaterial({color:0x77ccee});
+  const fus=new THREE.Mesh(new THREE.CylinderGeometry(0.85,1.05,7,10),red);
+  fus.rotation.x=Math.PI/2;
+  const nose=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.85,0.8,10),dark);
+  nose.rotation.x=Math.PI/2; nose.position.z=3.7;
+  const wing=new THREE.Mesh(new THREE.BoxGeometry(14,0.28,2.6),white);
+  wing.position.set(0,0.35,0.6);
+  const wing2=new THREE.Mesh(new THREE.BoxGeometry(5,0.24,1.6),white);
+  wing2.position.set(0,0.5,-3);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(0.24,2.2,1.8),red);
+  fin.position.set(0,1.5,-3.1);
+  const cockpit=new THREE.Mesh(new THREE.SphereGeometry(0.8,8,6),glass);
+  cockpit.position.set(0,1.0,1.0); cockpit.scale.set(1,0.8,1.4);
+  plane.add(fus,nose,wing,wing2,fin,cockpit);
+}
+const prop=new THREE.Group();
+{
+  const bladeMat=new THREE.MeshLambertMaterial({color:0x222222});
+  const b1=new THREE.Mesh(new THREE.BoxGeometry(0.35,4.2,0.12),bladeMat);
+  const b2=new THREE.Mesh(new THREE.BoxGeometry(4.2,0.35,0.12),bladeMat);
+  const spin=new THREE.Mesh(new THREE.ConeGeometry(0.35,0.7,8),new THREE.MeshLambertMaterial({color:0xffcc33}));
+  spin.rotation.x=Math.PI/2; spin.position.z=0.4;
+  prop.add(b1,b2,spin);
+}
+prop.position.z=4.2;
+plane.add(prop);
+plane.traverse(o=>{o.castShadow=true;});
+scene.add(plane);
+
+// ---------- gates ----------
+// gates[i] is a THREE.Vector3 center; gates[i].mesh is its ring mesh
+const gates=[];
+{
+  const N=12, R=850;
+  for(let i=0;i<N;i++){
+    const a=i/N*Math.PI*2;
+    const x=Math.cos(a)*R, z=Math.sin(a)*R;
+    const gh=Math.max(terrainH(x,z),WATER)+75+((i*37)%4)*18;
+    gates.push(new THREE.Vector3(x,gh,z));
+  }
+  const baseGeo=new THREE.TorusGeometry(26,2.6,10,28);
+  for(let i=0;i<N;i++){
+    const mat=new THREE.MeshLambertMaterial({color:0x3a6ea8,emissive:0x0a1a2a});
+    const m=new THREE.Mesh(baseGeo,mat);
+    m.position.copy(gates[i]);
+    const nxt=gates[(i+1)%N];
+    m.lookAt(nxt);
+    m.castShadow=true;
+    scene.add(m);
+    gates[i].mesh=m;
+  }
+}
+const GATE_R=26;
+
+// ---------- state ----------
+let heading, pitch, bank, speed;
+let gatesPassed=0, finished=false, finishTime=0, startTime=performance.now(), crashes=0;
+let camIdx=0;
+const demo = location.hash.indexOf('demo')!==-1;
+const keys={};
+const explosions=[];
+
+function startTransform(){
+  const g0=gates[0], g1=gates[1];
+  const dx=g1.x-g0.x, dz=g1.z-g0.z;
+  const L=Math.sqrt(dx*dx+dz*dz);
+  plane.position.set(g0.x-dx/L*340, g0.y+35, g0.z-dz/L*340);
+  heading=Math.atan2(g0.x-plane.position.x, g0.z-plane.position.z);
+  pitch=0.05; bank=0; speed=60;
+}
+function resetAll(){
+  startTransform();
+  gatesPassed=0; finished=false; finishTime=0; crashes=0;
+  startTime=performance.now();
+  document.getElementById('msg').style.display='none';
+  document.getElementById('crashmsg').style.display='none';
+  refreshGateColors();
+}
+function refreshGateColors(){
+  for(let i=0;i<12;i++){
+    const mat=gates[i].mesh.material;
+    if(i<gatesPassed){ mat.color.setHex(0x22bb55); mat.emissive.setHex(0x0a3315); }
+    else if(i===gatesPassed){ mat.color.setHex(0xffcc00); mat.emissive.setHex(0x664400); }
+    else { mat.color.setHex(0x3a6ea8); mat.emissive.setHex(0x0a1a2a); }
+  }
+}
+refreshGateColors();
+startTransform();
+
+// ---------- crash ----------
+function makeExplosion(pos){
+  const n=90;
+  const pArr=new Float32Array(n*3), vels=[];
+  for(let i=0;i<n;i++){
+    pArr[i*3]=pos.x; pArr[i*3+1]=pos.y; pArr[i*3+2]=pos.z;
+    const th=Math.random()*Math.PI*2, ph=Math.random()*Math.PI;
+    const sp=12+Math.random()*30;
+    vels.push(new THREE.Vector3(Math.sin(ph)*Math.cos(th)*sp, Math.abs(Math.cos(ph))*sp+8, Math.sin(ph)*Math.sin(th)*sp));
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pArr,3));
+  const mat=new THREE.PointsMaterial({color:0xff7722,size:5,transparent:true,opacity:1});
+  const pts=new THREE.Points(geo,mat);
+  scene.add(pts);
+  explosions.push({pts,vels,t:0});
+}
+function updateExplosions(dt){
+  for(let k=explosions.length-1;k>=0;k--){
+    const ex=explosions[k]; ex.t+=dt;
+    const arr=ex.pts.geometry.attributes.position;
+    for(let i=0;i<ex.vels.length;i++){
+      const v=ex.vels[i]; v.y-=28*dt;
+      arr.setXYZ(i, arr.getX(i)+v.x*dt, arr.getY(i)+v.y*dt, arr.getZ(i)+v.z*dt);
+    }
+    arr.needsUpdate=true;
+    ex.pts.material.opacity=Math.max(0,1-ex.t/1.3);
+    if(ex.t>1.3){ scene.remove(ex.pts); ex.pts.geometry.dispose(); ex.pts.material.dispose(); explosions.splice(k,1); }
+  }
+}
+function crash(){
+  crashes++;
+  makeExplosion(plane.position.clone());
+  const cm=document.getElementById('crashmsg');
+  cm.style.display='block';
+  setTimeout(()=>{cm.style.display='none';},1800);
+  // respawn near last passed gate
+  if(gatesPassed>0){
+    const c=gates[gatesPassed-1];
+    plane.position.set(c.x, c.y+110, c.z);
+    if(gatesPassed<12){
+      const n=gates[gatesPassed];
+      heading=Math.atan2(n.x-plane.position.x, n.z-plane.position.z);
+    }
+  } else {
+    startTransform();
+  }
+  pitch=0.08; bank=0; speed=55;
+}
+
+// ---------- input ----------
+window.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)!==-1) e.preventDefault();
+  if(e.code==='KeyC') camIdx=(camIdx+1)%3;
+  if(e.code==='KeyR') resetAll();
+});
+window.addEventListener('keyup',e=>{ keys[e.code]=false; });
+
+function normAng(a){ return ((a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI; }
+
+// ---------- HUD ----------
+const hudEl=document.getElementById('hud'), msgEl=document.getElementById('msg'), mkEl=document.getElementById('mk');
+function fmtT(t){ return t.toFixed(1)+'s'; }
+
+// ---------- main loop ----------
+const clock=new THREE.Clock();
+const fwd=new THREE.Vector3(), tmpV=new THREE.Vector3(), camTarget=new THREE.Vector3(), camPos=new THREE.Vector3();
+const qOffset=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
+let camInit=false;
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05);
+  const now=performance.now();
+
+  // ----- controls -----
+  if(demo){
+    // autopilot
+    if(gatesPassed<12 && !finished){
+      const t=gates[gatesPassed];
+      const dx=t.x-plane.position.x, dy=t.y-plane.position.y, dz=t.z-plane.position.z;
+      const hd=Math.sqrt(dx*dx+dz*dz);
+      const desH=Math.atan2(dx,dz);
+      const err=normAng(desH-heading);
+      const bt=Math.max(-0.85,Math.min(0.85,-err*1.4));
+      bank+=(bt-bank)*Math.min(1,dt*3);
+      const desP=Math.max(-0.35,Math.min(0.5,Math.atan2(dy,Math.max(hd,1))));
+      const dp=desP-pitch;
+      if(dp>0.03) pitch+=0.9*dt; else if(dp<-0.03) pitch-=0.9*dt;
+      speed+=(65-speed)*Math.min(1,dt*0.8);
+    } else {
+      // wander after finish
+      bank+=(0-bank)*Math.min(1,dt*2);
+      pitch+=(0.02-pitch)*dt;
+      speed+=(70-speed)*dt;
+    }
+  } else {
+    const pitchIn=((keys['KeyS']||keys['ArrowDown'])?1:0)+((keys['KeyW']||keys['ArrowUp'])?-1:0);
+    const bankIn=((keys['KeyD']||keys['ArrowRight'])?1:0)+((keys['KeyA']||keys['ArrowLeft'])?-1:0);
+    pitch+=pitchIn*1.15*dt;
+    const bt=bankIn*0.85;
+    bank+=(bt-bank)*Math.min(1,dt*3);
+    if(keys['ShiftLeft']||keys['ShiftRight']) speed=Math.min(110,speed+38*dt);
+    else if(keys['ControlLeft']||keys['ControlRight']) speed=Math.max(25,speed-48*dt);
+    else speed+=(60-speed)*Math.min(1,dt*0.5);
+  }
+  pitch=Math.max(-1.25,Math.min(1.15,pitch));
+
+  // turn (coordinated: bank drives yaw)
+  heading += -Math.tan(bank)*25/Math.max(speed,25)*dt;
+
+  // move
+  fwd.set(Math.sin(heading)*Math.cos(pitch), Math.sin(pitch), Math.cos(heading)*Math.cos(pitch));
+  plane.position.addScaledVector(fwd, speed*dt);
+  if(plane.position.y>750) plane.position.y=750;
+  plane.rotation.set(-pitch, heading, bank);
+  prop.rotation.z+=dt*45;
+
+  // ----- gates -----
+  if(!finished && gatesPassed<12){
+    const d=plane.position.distanceTo(gates[gatesPassed]);
+    if(d<GATE_R){
+      gatesPassed++;
+      refreshGateColors();
+      if(gatesPassed>=12){
+        finished=true;
+        finishTime=(now-startTime)/1000;
+        msgEl.innerHTML='FINISHED!<br>Time: '+fmtT(finishTime);
+        msgEl.style.display='block';
+      }
+    }
+  }
+  // pulse next gate
+  if(gatesPassed<12){
+    const mat=gates[gatesPassed].mesh.material;
+    const p=0.5+0.5*Math.sin(now*0.006);
+    mat.emissive.setRGB(0.25+p*0.45,0.18+p*0.3,0.0);
+  }
+
+  // ----- crash check -----
+  if(!finished){
+    const ground=Math.max(terrainH(plane.position.x,plane.position.z), WATER)+1.5;
+    if(plane.position.y<ground) crash();
+  }
+
+  updateExplosions(dt);
+
+  // ----- sun follows plane -----
+  sun.position.set(plane.position.x+260, plane.position.y+420, plane.position.z+160);
+  sun.target.position.copy(plane.position);
+
+  // ----- camera -----
+  if(camIdx===0){ // chase
+    camPos.copy(plane.position).addScaledVector(fwd,-20);
+    camPos.y+=7;
+    if(!camInit){ camera.position.copy(camPos); camInit=true; }
+    else camera.position.lerp(camPos,1-Math.exp(-dt*5));
+    camTarget.copy(plane.position).addScaledVector(fwd,12);
+    camera.lookAt(camTarget);
+  } else if(camIdx===1){ // cockpit
+    tmpV.set(0,1.35,1.6).applyQuaternion(plane.quaternion);
+    camera.position.copy(plane.position).add(tmpV);
+    camera.quaternion.copy(plane.quaternion).multiply(qOffset);
+  } else { // wide side
+    const px=Math.cos(heading), pz=-Math.sin(heading);
+    camTarget.set(plane.position.x+px*95, plane.position.y+22, plane.position.z+pz*95);
+    if(!camInit){ camera.position.copy(camTarget); }
+    else camera.position.lerp(camTarget,1-Math.exp(-dt*4));
+    camera.lookAt(plane.position);
+  }
+
+  // ----- HUD -----
+  const t=finished?finishTime:(now-startTime)/1000;
+  hudEl.innerHTML='Speed: <b>'+Math.round(speed)+'</b> &nbsp; Height: <b>'+Math.round(plane.position.y)+'</b>'+
+    '<br>Gates: <b>'+gatesPassed+' / 12</b> &nbsp; Time: <b>'+fmtT(t)+'</b>'+
+    '<br>Camera: <b>'+['Chase','Cockpit','Side'][camIdx]+'</b> &nbsp; Crashes: <b>'+crashes+'</b>'+(demo?' &nbsp; <b>DEMO</b>':'');
+
+  // next-gate marker
+  if(gatesPassed<12){
+    tmpV.copy(gates[gatesPassed]).project(camera);
+    const w=window.innerWidth, h=window.innerHeight;
+    let sx=(tmpV.x*0.5+0.5)*w, sy=(-tmpV.y*0.5+0.5)*h;
+    if(tmpV.z>1){ sx=w-sx; sy=h-sy; }
+    const ang=Math.atan2(sy-h/2, sx-w/2);
+    sx=Math.max(70,Math.min(w-70,sx));
+    sy=Math.max(70,Math.min(h-70,sy));
+    mkEl.style.display='block';
+    mkEl.style.transform='translate('+(sx-15)+'px,'+(sy-15)+'px) rotate('+ang+'rad)';
+  } else mkEl.style.display='none';
+
+  renderer.render(scene,camera);
+}
+animate();
+
+// ---------- test hook ----------
+window.__game=function(){
+  return {
+    x:plane.position.x, y:plane.position.y, z:plane.position.z,
+    heading:heading, pitch:pitch, speed:speed,
+    gates:gatesPassed, time:(finished?finishTime:(performance.now()-startTime)/1000),
+    camera:camIdx, crashes:crashes
+  };
+};
+})();
+</script>
+</body>
+</html>

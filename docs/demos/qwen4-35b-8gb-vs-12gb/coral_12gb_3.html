@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Abyssal Coral Observatory</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#00151a;font-family:'Segoe UI',Arial,sans-serif}
+  #hud{position:fixed;left:16px;bottom:16px;z-index:10;background:rgba(0,40,50,.45);
+    backdrop-filter:blur(6px);border:1px solid rgba(80,220,255,.35);border-radius:10px;
+    padding:12px 14px;color:#aef;min-width:190px;box-shadow:0 0 18px rgba(0,200,255,.15)}
+  #hud h3{margin:0 0 8px;font-size:12px;letter-spacing:2px;color:#7fe7ff;text-transform:uppercase}
+  #hud button{display:block;width:100%;margin:4px 0;padding:6px 8px;font-size:11px;cursor:pointer;
+    background:rgba(0,90,110,.55);color:#cff;border:1px solid rgba(120,230,255,.4);border-radius:6px;
+    transition:.2s}
+  #hud button:hover{background:rgba(0,140,170,.7)}
+  #hud button.on{background:rgba(0,200,160,.5);border-color:#6fffd8}
+  #readout{margin-top:8px;font-size:11px;line-height:1.6;color:#9fdfe8}
+  #title{position:fixed;top:14px;left:50%;transform:translateX(-50%);color:rgba(140,230,255,.7);
+    font-size:13px;letter-spacing:4px;text-transform:uppercase;z-index:10}
+</style>
+</head>
+<body>
+<div id="title">Abyssal Coral Observatory</div>
+<div id="hud">
+  <h3>Observatory HUD</h3>
+  <button id="btnLight" class="on">Sub Spotlight: ON</button>
+  <button id="btnBio">Bioluminescence Boost: OFF</button>
+  <button id="btnCam">Camera: Orbit</button>
+  <div id="readout">FPS: --<br>Depth: -- m</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---------- Core ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x00232e);
+scene.fog = new THREE.FogExp2(0x02303c, 0.028);
+const camera = new THREE.PerspectiveCamera(60, 1280/720, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(1280,720);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+
+// ---------- Lighting: twilight-to-midnight ----------
+scene.add(new THREE.AmbientLight(0x1a4a5a, 0.9));
+const hemi = new THREE.HemisphereLight(0x2a7f9f, 0x021a22, 0.7); scene.add(hemi);
+const moon = new THREE.DirectionalLight(0x3fa9c9, 0.55); moon.position.set(-15,40,10); scene.add(moon);
+// caustic glow shafts (volumetric look)
+const caustics = [];
+for(let i=0;i<5;i++){
+  const g = new THREE.CylinderGeometry(1.5+i*0.8, 5+i*2.2, 55, 12, 1, true);
+  const m = new THREE.MeshBasicMaterial({color:0x2ec4d6, transparent:true, opacity:0.045, side:THREE.DoubleSide, depthWrite:false});
+  const c = new THREE.Mesh(g,m);
+  c.position.set(Math.cos(i*1.9)*22, 22, Math.sin(i*1.9)*22);
+  c.rotation.z = 0.12*(i-2); caustics.push(c); scene.add(c);
+}
+
+// ---------- Seabed ----------
+const bedGeo = new THREE.PlaneGeometry(160,160,90,90);
+{
+  const p = bedGeo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i), y=p.getY(i);
+    p.setZ(i, Math.sin(x*0.18)*Math.cos(y*0.15)*1.4 + Math.sin(x*0.5+y*0.35)*0.35);
+  }
+  bedGeo.computeVertexNormals();
+}
+const bed = new THREE.Mesh(bedGeo, new THREE.MeshStandardMaterial({color:0x8f7f5e, roughness:1}));
+bed.rotation.x = -Math.PI/2; bed.position.y = -2; scene.add(bed);
+function floorY(x,z){ return -2 + Math.sin(x*0.18)*Math.cos(-z*0.15)*1.4 + Math.sin(x*0.5 - z*0.35)*0.35; }
+
+// ---------- Coral reef ----------
+const glowMats = [];
+const reef = new THREE.Group(); scene.add(reef);
+function coralBranch(len, rad, depth, mat){
+  const g = new THREE.CylinderGeometry(rad*0.55, rad, len, 6);
+  const m = new THREE.Mesh(g, mat); m.position.y = len/2;
+  const grp = new THREE.Group(); grp.add(m);
+  if(depth>0){
+    const n = 2 + (Math.random()*2|0);
+    for(let i=0;i<n;i++){
+      const b = coralBranch(len*0.7, rad*0.6, depth-1, mat);
+      b.position.y = len*0.9;
+      b.rotation.z = (Math.random()-0.5)*1.4;
+      b.rotation.x = (Math.random()-0.5)*1.4;
+      grp.add(b);
+    }
+  }
+  return grp;
+}
+const coralPalette = [0xff4f9a, 0x9a5cff, 0x2fffc3, 0xffb347, 0x4fd8ff];
+for(let i=0;i<14;i++){
+  const col = coralPalette[i%coralPalette.length];
+  const mat = new THREE.MeshStandardMaterial({color:col, emissive:col, emissiveIntensity:0.35, roughness:0.6});
+  glowMats.push(mat);
+  const a = Math.random()*Math.PI*2, r = 4+Math.random()*14;
+  const x = Math.cos(a)*r, z = Math.sin(a)*r;
+  const c = coralBranch(2.2+Math.random()*1.8, 0.35, 3, mat);
+  c.position.set(x, floorY(x,z), z);
+  reef.add(c);
+}
+// brain coral domes
+for(let i=0;i<8;i++){
+  const col = coralPalette[(i+2)%5];
+  const mat = new THREE.MeshStandardMaterial({color:col, emissive:col, emissiveIntensity:0.18, roughness:0.9});
+  glowMats.push(mat);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.8+Math.random()*0.9, 10, 8), mat);
+  dome.scale.y = 0.6;
+  const a = Math.random()*Math.PI*2, r = 3+Math.random()*13;
+  dome.position.set(Math.cos(a)*r, floorY(Math.cos(a)*r, Math.sin(a)*r)+0.3, Math.sin(a)*r);
+  reef.add(dome);
+}
+// sea anemones (sway)
+const anemones = [];
+for(let i=0;i<10;i++){
+  const a = new THREE.Group();
+  const col = [0xff6ec7, 0x7dffb2, 0x6ecbff][i%3];
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.5,0.5,8),
+    new THREE.MeshStandardMaterial({color:0x553355, roughness:1}));
+  base.position.y = 0.25; a.add(base);
+  for(let t=0;t<7;t++){
+    const tm = new THREE.MeshStandardMaterial({color:col, emissive:col, emissiveIntensity:0.5});
+    glowMats.push(tm);
+    const ten = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.06,0.9,5), tm);
+    ten.position.set(Math.cos(t/7*6.28)*0.22, 0.8, Math.sin(t/7*6.28)*0.22);
+    ten.geometry.translate(0,0.45,0);
+    ten.userData.ph = Math.random()*6.28;
+    a.add(ten); anemones.push(ten);
+  }
+  const ang = Math.random()*Math.PI*2, r = 3+Math.random()*12;
+  a.position.set(Math.cos(ang)*r, floorY(Math.cos(ang)*r, Math.sin(ang)*r), Math.sin(ang)*r);
+  reef.add(a);
+}
+// reef glow lights
+[[0xff4f9a,6,1,0],[0x2fffc3,-7,1,4],[0x9a5cff,2,1,-8]].forEach(c=>{
+  const pl = new THREE.PointLight(c[0], 0.8, 14); pl.position.set(c[1],c[2],c[3]); scene.add(pl);
+});
+
+// ---------- Submersible ----------
+const sub = new THREE.Group();
+const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,2.6,12),
+  new THREE.MeshStandardMaterial({color:0xd9dee3, metalness:0.75, roughness:0.3}));
+hull.rotation.z = Math.PI/2;
+// rounded caps (spheres at each end, capsule-like look)
+const capMat = hull.material;
+const capA = new THREE.Mesh(new THREE.SphereGeometry(0.7,12,10), capMat);
+capA.position.x = 1.3; sub.add(capA);
+const capB = new THREE.Mesh(new THREE.SphereGeometry(0.7,12,10), capMat);
+capB.position.x = -1.3; sub.add(capB);
+sub.add(hull);
+const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,0.6,10),
+  new THREE.MeshStandardMaterial({color:0xb8bec6, metalness:0.7, roughness:0.35}));
+tower.position.y = 0.85; sub.add(tower);
+const viewport = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10),
+  new THREE.MeshStandardMaterial({color:0x9ff6ff, emissive:0x39e0ff, emissiveIntensity:1.6, transparent:true, opacity:0.9}));
+viewport.position.set(1.35,0,0); sub.add(viewport); glowMats.push(viewport.material);
+// propeller
+const prop = new THREE.Group();
+for(let i=0;i<3;i++){
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.7,0.22),
+    new THREE.MeshStandardMaterial({color:0x8899a5, metalness:0.8, roughness:0.3}));
+  blade.position.y = 0.35;
+  const arm = new THREE.Group(); arm.add(blade); arm.rotation.x = i*(Math.PI*2/3); prop.add(arm);
+}
+prop.position.set(-1.9,0,0); sub.add(prop);
+// spotlight + visible cone
+const spot = new THREE.SpotLight(0xbff4ff, 2.4, 40, 0.42, 0.45, 1.2);
+spot.position.set(1.4,-0.1,0);
+const spotTarget = new THREE.Object3D(); sub.add(spotTarget); spot.target = spotTarget; sub.add(spot);
+const coneMat = new THREE.MeshBasicMaterial({color:0x9fe8ff, transparent:true, opacity:0.10, side:THREE.DoubleSide, depthWrite:false});
+const coneGeo = new THREE.ConeGeometry(3.2,14,24,1,true);
+coneGeo.translate(0,-7,0); // tip at origin, opens downward
+const cone = new THREE.Mesh(coneGeo, coneMat);
+cone.position.set(1.4,-0.1,0);
+sub.add(cone);
+sub.position.set(8, 4, 0);
+scene.add(sub);
+const spotLamp = new THREE.PointLight(0x9fe8ff, 0.9, 8); spotLamp.position.copy(cone.position); sub.add(spotLamp);
+
+// ---------- Fish school ----------
+const fishes = [];
+const fishCols = [0x35ffd0, 0x4fb8ff, 0xff71e0, 0xd4ff4f, 0x8a5cff];
+for(let i=0;i<26;i++){
+  const col = fishCols[i%fishCols.length];
+  const f = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.ConeGeometry(0.14,0.55,6),
+    new THREE.MeshStandardMaterial({color:col, emissive:col, emissiveIntensity:0.8}));
+  glowMats.push(body.material);
+  body.rotation.z = -Math.PI/2; f.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.25,4), body.material);
+  tail.rotation.z = Math.PI/2; tail.position.x = -0.38; f.add(tail);
+  f.userData = {
+    a: Math.random()*Math.PI*2, r: 5+Math.random()*11, h: 1+Math.random()*5,
+    sp: 0.15+Math.random()*0.25, ph: Math.random()*6.28, tail
+  };
+  scene.add(f); fishes.push(f);
+}
+
+// ---------- Bubbles ----------
+const bCount = 170;
+const bGeo = new THREE.BufferGeometry();
+const bPos = new Float32Array(bCount*3);
+const bVel = new Float32Array(bCount);
+for(let i=0;i<bCount;i++){
+  bPos[i*3] = (Math.random()-0.5)*50;
+  bPos[i*3+1] = Math.random()*24 - 2;
+  bPos[i*3+2] = (Math.random()-0.5)*50;
+  bVel[i] = 0.4+Math.random()*1.2;
+}
+bGeo.setAttribute('position', new THREE.BufferAttribute(bPos,3));
+const bubbles = new THREE.Points(bGeo, new THREE.PointsMaterial({color:0xaef4ff, size:0.14, transparent:true, opacity:0.7}));
+scene.add(bubbles);
+
+// ---------- Camera control (built-in drag + auto-orbit) ----------
+let camTheta = 0.8, camPhi = 1.15, camDist = 26, autoOrbit = true;
+let dragging = false, px = 0, py = 0;
+let camMode = 'orbit';
+renderer.domElement.addEventListener('mousedown', e=>{dragging=true; autoOrbit=false; px=e.clientX; py=e.clientY;});
+addEventListener('mouseup', ()=>dragging=false);
+addEventListener('mousemove', e=>{
+  if(!dragging) return;
+  camTheta -= (e.clientX-px)*0.006;
+  camPhi = Math.max(0.35, Math.min(1.5, camPhi - (e.clientY-py)*0.005));
+  px=e.clientX; py=e.clientY;
+});
+renderer.domElement.addEventListener('wheel', e=>{
+  camDist = Math.max(8, Math.min(60, camDist + e.deltaY*0.02));
+});
+
+// ---------- HUD ----------
+let spotlightOn = true, bioBoost = false;
+const btnLight = document.getElementById('btnLight');
+const btnBio = document.getElementById('btnBio');
+const btnCam = document.getElementById('btnCam');
+const readout = document.getElementById('readout');
+btnLight.onclick = ()=>{
+  spotlightOn = !spotlightOn;
+  spot.visible = spotlightOn; cone.visible = spotlightOn; spotLamp.visible = spotlightOn;
+  btnLight.textContent = 'Sub Spotlight: '+(spotlightOn?'ON':'OFF');
+  btnLight.classList.toggle('on', spotlightOn);
+};
+btnBio.onclick = ()=>{
+  bioBoost = !bioBoost;
+  btnBio.textContent = 'Bioluminescence Boost: '+(bioBoost?'ON':'OFF');
+  btnBio.classList.toggle('on', bioBoost);
+};
+btnCam.onclick = ()=>{
+  camMode = camMode==='orbit' ? 'follow' : 'orbit';
+  btnCam.textContent = 'Camera: '+(camMode==='orbit'?'Orbit':'Follow Sub');
+  btnCam.classList.toggle('on', camMode==='follow');
+};
+
+// ---------- Animate ----------
+const clock = new THREE.Clock();
+let frames = 0, fpsTimer = 0, fps = 0;
+const tmpV = new THREE.Vector3();
+const worldTarget = new THREE.Vector3();
+const upAxis = new THREE.Vector3(0,1,0);
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  // bioluminescence
+  const targetE = bioBoost ? 1.4 : 0.45;
+  glowMats.forEach(m=>{ m.emissiveIntensity += (targetE - m.emissiveIntensity)*0.08; });
+  bubbles.material.size = bioBoost ? 0.19 : 0.14;
+
+  // caustics shimmer
+  caustics.forEach((c,i)=>{ c.material.opacity = 0.03 + 0.03*Math.abs(Math.sin(t*0.5+i)); c.rotation.y += dt*0.05; });
+
+  // anemone sway
+  anemones.forEach(ten=>{
+    ten.rotation.x = Math.sin(t*1.6 + ten.userData.ph)*0.35;
+    ten.rotation.z = Math.cos(t*1.3 + ten.userData.ph)*0.3;
+  });
+
+  // submersible motion
+  sub.position.x = Math.cos(t*0.22)*10;
+  sub.position.z = Math.sin(t*0.22)*10;
+  sub.position.y = 3.5 + Math.sin(t*0.6)*0.4;
+  sub.rotation.y = -t*0.22 - Math.PI/2;
+  sub.rotation.z = Math.sin(t*0.6)*0.05;
+  prop.rotation.x += dt*14;
+  // sweep the spotlight and orient the visible cone toward it
+  spotTarget.position.set(6+Math.sin(t*0.8)*4, -4, Math.cos(t*0.6)*4);
+  spotTarget.getWorldPosition(worldTarget);
+  cone.lookAt(worldTarget);
+  cone.rotateX(-Math.PI/2);
+
+  // fish
+  fishes.forEach(f=>{
+    const u = f.userData;
+    u.a += u.sp*dt;
+    const x = Math.cos(u.a)*u.r;
+    const z = Math.sin(u.a)*u.r;
+    const y = u.h + Math.sin(t*1.2+u.ph)*0.6 + 1;
+    const nx = Math.cos(u.a+0.05)*u.r, nz = Math.sin(u.a+0.05)*u.r;
+    f.position.set(x,y,z);
+    f.lookAt(nx, y, nz);
+    u.tail.rotation.y = Math.sin(t*10+u.ph)*0.6;
+  });
+
+  // bubbles rise
+  const bp = bGeo.attributes.position.array;
+  for(let i=0;i<bCount;i++){
+    bp[i*3+1] += bVel[i]*dt;
+    bp[i*3] += Math.sin(t*2+i)*0.004;
+    if(bp[i*3+1] > 22){ bp[i*3+1] = -1; bp[i*3] = (Math.random()-0.5)*50; bp[i*3+2] = (Math.random()-0.5)*50; }
+  }
+  bGeo.attributes.position.needsUpdate = true;
+
+  // camera
+  if(camMode==='orbit'){
+    if(autoOrbit) camTheta += dt*0.08;
+    camera.position.set(Math.sin(camTheta)*Math.sin(camPhi)*camDist,
+      Math.cos(camPhi)*camDist*0.6+6, Math.cos(camTheta)*Math.sin(camPhi)*camDist);
+    camera.lookAt(0,2,0);
+  } else {
+    tmpV.set(-5,2.5,-5).applyAxisAngle(upAxis, sub.rotation.y).add(sub.position);
+    camera.position.lerp(tmpV, 0.05);
+    camera.lookAt(sub.position.x, sub.position.y, sub.position.z);
+  }
+
+  // HUD readout
+  frames++; fpsTimer += dt;
+  if(fpsTimer >= 0.5){ fps = Math.round(frames/fpsTimer); frames=0; fpsTimer=0;
+    readout.innerHTML = 'FPS: '+fps+'<br>Depth: '+(148 - camera.position.y*2.2).toFixed(1)+' m';
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

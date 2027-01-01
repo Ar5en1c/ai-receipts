@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Sky Rings</title>
+<style>
+html,body{margin:0;padding:0;overflow:hidden;background:#87ceeb;height:100%;font-family:'Courier New',monospace;}
+#hud{position:fixed;top:10px;left:12px;color:#fff;font-size:15px;text-shadow:1px 1px 2px #000;pointer-events:none;line-height:1.5;}
+#keys{position:fixed;bottom:8px;left:0;right:0;text-align:center;color:#fff;font-size:13px;text-shadow:1px 1px 2px #000;pointer-events:none;}
+#marker{position:fixed;color:#ffe14d;font-size:15px;font-weight:bold;text-shadow:1px 1px 2px #000;pointer-events:none;text-align:center;}
+#msg{position:fixed;top:38%;left:0;right:0;text-align:center;color:#fff;font-size:30px;text-shadow:2px 2px 4px #000;pointer-events:none;display:none;}
+#msg small{font-size:16px;}
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<div id="marker"></div>
+<div id="msg"></div>
+<div id="keys">W/S nose down/up &nbsp;·&nbsp; A/D bank &amp; turn &nbsp;·&nbsp; Shift boost &nbsp;·&nbsp; Ctrl slow &nbsp;·&nbsp; C camera &nbsp;·&nbsp; R restart</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+var DEMO = location.hash.indexOf('demo') !== -1;
+var WATER = 3.2;
+
+function H(x,z){
+  var h = 18*Math.sin(x*0.004)*Math.cos(z*0.005)
+        + 9*Math.sin(x*0.011+2.1)*Math.sin(z*0.009+1.3)
+        + 4*Math.sin((x+z)*0.02);
+  var M=[[-500,-600,260,380],[620,-320,210,330],[320,720,240,400],[-720,420,180,300],[-60,180,120,260]];
+  for(var i=0;i<M.length;i++){
+    var dx=x-M[i][0], dz=z-M[i][1], w=M[i][3];
+    h += M[i][2]*Math.exp(-(dx*dx+dz*dz)/(2*w*w));
+  }
+  // lake bowl
+  var lx=x+250, lz=z-250;
+  h -= 70*Math.exp(-(lx*lx+lz*lz)/(2*220*220));
+  return h;
+}
+function groundY(x,z){ return Math.max(H(x,z), WATER); }
+function wrapA(a){ return ((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+
+// ---------- scene ----------
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fcdec);
+scene.fog = new THREE.Fog(0x9fd3ee, 900, 2600);
+
+var camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.1, 5000);
+camera.rotation.order='YXZ';
+
+var renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xbfd8ff, 0.55));
+var sun = new THREE.DirectionalLight(0xfff4d6, 0.95);
+sun.position.set(500, 700, 300);
+scene.add(sun);
+
+// ---------- terrain ----------
+(function(){
+  var geo = new THREE.PlaneGeometry(3000,3000,150,150);
+  geo.rotateX(-Math.PI/2);
+  var posA = geo.attributes.position, n = posA.count;
+  var col = new Float32Array(n*3);
+  var c = new THREE.Color();
+  for(var i=0;i<n;i++){
+    var x=posA.getX(i), z=posA.getZ(i), h=H(x,z);
+    posA.setY(i,h);
+    if(h<WATER+2) c.setRGB(0.78,0.72,0.52);
+    else if(h<120){ var t=(h-WATER)/120; c.setRGB(0.28+0.20*t,0.52-0.14*t,0.24); }
+    else if(h<230){ var t2=(h-120)/110; c.setRGB(0.48+0.08*t2,0.42+0.08*t2,0.38+0.10*t2); }
+    else c.setRGB(0.93,0.94,0.96);
+    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col,3));
+  geo.computeVertexNormals();
+  var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({vertexColors:true, flatShading:true}));
+  scene.add(mesh);
+})();
+
+// ---------- water ----------
+var water = new THREE.Mesh(
+  new THREE.PlaneGeometry(3000,3000),
+  new THREE.MeshPhongMaterial({color:0x2a70c0, shininess:90, specular:0x99ccff, transparent:true, opacity:0.88}));
+water.rotation.x=-Math.PI/2; water.position.y=WATER;
+scene.add(water);
+
+// ---------- trees ----------
+(function(){
+  var spots=[];
+  for(var i=0;i<4000 && spots.length<340;i++){
+    var x=(Math.random()-0.5)*2800, z=(Math.random()-0.5)*2800, h=H(x,z);
+    if(h>5 && h<130) spots.push([x,h,z,0.8+Math.random()*0.9]);
+  }
+  var trunkG=new THREE.CylinderGeometry(0.6,0.85,3,5);
+  var coneG=new THREE.ConeGeometry(3.2,9,6);
+  var trunkM=new THREE.MeshLambertMaterial({color:0x6b4a2b});
+  var coneM=new THREE.MeshLambertMaterial({color:0x2e6b2e, flatShading:true});
+  var trunks=new THREE.InstancedMesh(trunkG,trunkM,spots.length);
+  var cones=new THREE.InstancedMesh(coneG,coneM,spots.length);
+  var d=new THREE.Object3D();
+  for(var j=0;j<spots.length;j++){
+    var s=spots[j];
+    d.scale.set(s[3],s[3],s[3]);
+    d.position.set(s[0], s[1]+1.5*s[3], s[2]); d.rotation.y=Math.random()*6.28; d.updateMatrix();
+    trunks.setMatrixAt(j,d.matrix);
+    d.position.set(s[0], s[1]+(3+4.5)*s[3], s[2]); d.updateMatrix();
+    cones.setMatrixAt(j,d.matrix);
+  }
+  scene.add(trunks); scene.add(cones);
+})();
+
+// ---------- houses ----------
+(function(){
+  var roofCols=[0x8a3324,0x994c2f,0x5b5b6e,0x2f5b4d];
+  var placed=0, tries=0;
+  while(placed<12 && tries<800){
+    tries++;
+    var x=(Math.random()-0.5)*2600, z=(Math.random()-0.5)*2600, h=H(x,z);
+    if(h<4 || h>35) continue;
+    var g=new THREE.Group();
+    var body=new THREE.Mesh(new THREE.BoxGeometry(9,5,7), new THREE.MeshLambertMaterial({color:0xe8dcc0}));
+    body.position.y=2.5; g.add(body);
+    var roof=new THREE.Mesh(new THREE.ConeGeometry(7,3.5,4), new THREE.MeshLambertMaterial({color:roofCols[placed%4], flatShading:true}));
+    roof.position.y=6.7; roof.rotation.y=Math.PI/4; g.add(roof);
+    var ch=new THREE.Mesh(new THREE.BoxGeometry(1,2.4,1), new THREE.MeshLambertMaterial({color:0x777777}));
+    ch.position.set(2.5,7,1.5); g.add(ch);
+    g.position.set(x,h,z); g.rotation.y=Math.random()*6.28;
+    scene.add(g); placed++;
+  }
+})();
+
+// ---------- clouds ----------
+var clouds=[];
+(function(){
+  var cm=new THREE.MeshLambertMaterial({color:0xffffff});
+  for(var i=0;i<10;i++){
+    var g=new THREE.Group();
+    var k=3+Math.floor(Math.random()*3);
+    for(var j=0;j<k;j++){
+      var s=new THREE.Mesh(new THREE.SphereGeometry(12+Math.random()*10,10,8), cm);
+      s.position.set((Math.random()-0.5)*40, (Math.random()-0.5)*6, (Math.random()-0.5)*30);
+      s.scale.y=0.5; g.add(s);
+    }
+    g.position.set((Math.random()-0.5)*2600, 270+Math.random()*70, (Math.random()-0.5)*2600);
+    scene.add(g); clouds.push(g);
+  }
+})();
+
+// ---------- course / gates ----------
+var G=[], N=[];
+for(var i=0;i<12;i++){
+  var a=i/12*Math.PI*2, r=850+150*Math.sin(i*1.7);
+  var x=Math.cos(a)*r, z=Math.sin(a)*r;
+  G.push(new THREE.Vector3(x, Math.max(H(x,z),WATER)+58+(i%3)*15, z));
+}
+for(i=0;i<12;i++){
+  N.push(i<11 ? G[i+1].clone().sub(G[i]).normalize() : G[i].clone().sub(G[i-1]).normalize());
+}
+var matFut=new THREE.MeshLambertMaterial({color:0x557799, emissive:0x112233});
+var matNext=new THREE.MeshLambertMaterial({color:0xffcc22, emissive:0x886600});
+var matDone=new THREE.MeshLambertMaterial({color:0x33aa66, emissive:0x114422});
+var gateMeshes=[];
+for(i=0;i<12;i++){
+  var t=new THREE.Mesh(new THREE.TorusGeometry(13,1.1,10,26), matFut);
+  t.position.copy(G[i]);
+  t.lookAt(G[i].clone().add(N[i]));
+  scene.add(t); gateMeshes.push(t);
+}
+
+// ---------- plane ----------
+var plane=new THREE.Group();
+plane.rotation.order='YXZ';
+var red=new THREE.MeshLambertMaterial({color:0xcc3333});
+var fus=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.9,6,8), red);
+fus.rotation.x=Math.PI/2; plane.add(fus);
+var nose=new THREE.Mesh(new THREE.SphereGeometry(0.9,8,8), red); nose.position.z=3; plane.add(nose);
+var wing=new THREE.Mesh(new THREE.BoxGeometry(9,0.25,1.8), new THREE.MeshLambertMaterial({color:0xe8e8e8}));
+wing.position.set(0,0.25,0.6); plane.add(wing);
+var ht=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.2,1.2), red); ht.position.set(0,0.5,-2.6); plane.add(ht);
+var vt=new THREE.Mesh(new THREE.BoxGeometry(0.2,1.6,1.2), red); vt.position.set(0,1.0,-2.8); plane.add(vt);
+var can=new THREE.Mesh(new THREE.SphereGeometry(0.7,8,8), new THREE.MeshPhongMaterial({color:0x66aaff, shininess:80}));
+can.position.set(0,0.75,0.4); can.scale.set(1,0.7,1.3); plane.add(can);
+var prop=new THREE.Mesh(new THREE.BoxGeometry(0.3,4.2,0.15), new THREE.MeshLambertMaterial({color:0x333333}));
+prop.position.z=3.2; plane.add(prop);
+scene.add(plane);
+
+// ---------- state ----------
+var pos=G[0].clone().add(N[0].clone().multiplyScalar(-55)); pos.y=G[0].y;
+var prevPos=pos.clone();
+var heading=Math.atan2(N[0].x,N[0].z), pitch=0, speed=62, bank=0;
+var passed=0, crashes=0, cameraMode=0, finished=false, finishTime=0;
+var startTime=performance.now(), elapsed=0;
+var crashed=false, crashTimer=0;
+var particles=[];
+var keys={};
+
+function resetCourse(full){
+  passed=0; finished=false;
+  document.getElementById('msg').style.display='none';
+  startTime=performance.now();
+  var startDir=G[1].clone().sub(G[0]).normalize();
+  pos.copy(G[0]).addScaledVector(startDir,-55); pos.y=G[0].y;
+  prevPos.copy(pos);
+  heading=Math.atan2(startDir.x,startDir.z);
+  pitch=0; speed=62; bank=0; crashed=false; plane.visible=true;
+}
+function respawn(){
+  plane.visible=true; crashed=false;
+  if(passed===0){
+    var sd=G[1].clone().sub(G[0]).normalize();
+    pos.copy(G[0]).addScaledVector(sd,-55); pos.y=G[0].y;
+    heading=Math.atan2(sd.x,sd.z);
+  } else if(passed<12){
+    var g=G[passed-1], dir=G[passed].clone().sub(g).normalize();
+    pos.copy(g).addScaledVector(dir,-35); pos.y=g.y;
+    heading=Math.atan2(dir.x,dir.z);
+  } else {
+    var d2=G[11].clone().sub(G[10]).normalize();
+    pos.copy(G[11]).addScaledVector(d2,-40); pos.y=G[11].y;
+    heading=Math.atan2(d2.x,d2.z);
+  }
+  prevPos.copy(pos); pitch=0; speed=60; bank=0;
+}
+
+var EG=new THREE.SphereGeometry(0.6,6,5);
+function explode(p){
+  var cols=[0xff5522,0xffaa22,0xffee66,0x555555,0xcc2222];
+  for(var i=0;i<28;i++){
+    var m=new THREE.Mesh(EG,new THREE.MeshBasicMaterial({color:cols[i%5],transparent:true}));
+    m.position.copy(p);
+    var v=new THREE.Vector3(Math.random()-0.5,Math.random()+0.3,Math.random()-0.5).normalize().multiplyScalar(6+Math.random()*10);
+    particles.push({m:m,v:v,life:0.9+Math.random()*0.6});
+    scene.add(m);
+  }
+  var fl=new THREE.Mesh(new THREE.SphereGeometry(1,12,12), new THREE.MeshBasicMaterial({color:0xffcc55,transparent:true,opacity:0.9}));
+  fl.position.copy(p); particles.push({m:fl,v:new THREE.Vector3(),life:0.45,grow:1});
+  scene.add(fl);
+}
+function doCrash(){
+  if(crashed) return;
+  crashed=true; crashes++;
+  explode(pos); plane.visible=false;
+  crashTimer=1.5;
+  var msg=document.getElementById('msg');
+  msg.innerHTML='&#128165; Crashed! Respawning&hellip;'; msg.style.display='block';
+}
+
+// ---------- input ----------
+addEventListener('keydown',function(e){
+  keys[e.code]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0) e.preventDefault();
+  if(e.code==='KeyC') cameraMode=(cameraMode+1)%3;
+  if(e.code==='KeyR') resetCourse(true);
+});
+addEventListener('keyup',function(e){ keys[e.code]=false; });
+addEventListener('resize',function(){
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+// ---------- helpers ----------
+var fwd=new THREE.Vector3(), tmpV=new THREE.Vector3();
+function fmtT(t){ var m=Math.floor(t/60), s=t-m*60; return m+':'+(s<10?'0':'')+s.toFixed(1); }
+
+// ---------- loop ----------
+var last=performance.now();
+var demoResetAt=0;
+function animate(){
+  requestAnimationFrame(animate);
+  var now=performance.now();
+  var dt=Math.min(0.05,(now-last)/1000); last=now;
+  elapsed=(finished?finishTime:(now-startTime)/1000);
+
+  var turnIn=0, pitchIn=0, targetSpeed=62;
+  if(!crashed){
+    if(DEMO){
+      var idx=Math.min(passed,11), tg=G[idx];
+      var dx=tg.x-pos.x, dz=tg.z-pos.z, dy=(tg.y+3)-pos.y;
+      var err=wrapA(Math.atan2(dx,dz)-heading);
+      turnIn=clamp(err*2,-1,1);
+      pitchIn=clamp((Math.atan2(dy,Math.hypot(dx,dz))-pitch)*3,-1,1);
+      targetSpeed=85;
+      if(finished){ if(!demoResetAt) demoResetAt=now+2000; if(now>demoResetAt){ demoResetAt=0; resetCourse(true);} }
+    } else {
+      if(keys.KeyW||keys.ArrowUp) pitchIn=-1;      // nose down
+      if(keys.KeyS||keys.ArrowDown) pitchIn=1;     // nose up
+      if(keys.KeyA||keys.ArrowLeft) turnIn=1;      // left
+      if(keys.KeyD||keys.ArrowRight) turnIn=-1;    // right
+      if(keys.ShiftLeft||keys.ShiftRight) targetSpeed=125;
+      if(keys.ControlLeft||keys.ControlRight) targetSpeed=28;
+    }
+  }
+
+  if(!crashed){
+    heading += turnIn*0.9*dt;
+    if(pitchIn!==0) pitch += pitchIn*1.1*dt;
+    else pitch -= pitch*Math.min(1,1.4*dt);        // auto level
+    pitch=clamp(pitch,-0.8,0.6);
+    speed += (targetSpeed-speed)*Math.min(1,1.3*dt);
+    bank += (turnIn-bank)*Math.min(1,5*dt);
+
+    prevPos.copy(pos);
+    fwd.set(Math.sin(heading)*Math.cos(pitch), Math.sin(pitch), Math.cos(heading)*Math.cos(pitch));
+    pos.addScaledVector(fwd, speed*dt);
+
+    // soft world bounds: steer back toward centre
+    if(Math.abs(pos.x)>1400||Math.abs(pos.z)>1400){
+      var back=wrapA(Math.atan2(-pos.x,-pos.z)-heading);
+      heading += clamp(back,-2*dt,2*dt);
+    }
+    pos.x=clamp(pos.x,-1450,1450); pos.z=clamp(pos.z,-1450,1450);
+
+    plane.position.copy(pos);
+    plane.rotation.set(-pitch, heading, -bank*0.9);
+    prop.rotation.z += (speed+30)*2.2*dt;
+
+    // gate check
+    if(passed<12 && pos.distanceTo(G[passed])<11){
+      passed++;
+      if(passed===12){ finished=true; finishTime=(now-startTime)/1000;
+        var m=document.getElementById('msg');
+        m.innerHTML='&#127937; Course complete! Time: '+fmtT(finishTime)+'<br><small>Press R to fly again</small>';
+        m.style.display='block';
+      }
+    }
+    if(pos.y < groundY(pos.x,pos.z)+1.6) doCrash();
+  } else {
+    crashTimer-=dt;
+    if(crashTimer<=0){ respawn(); document.getElementById('msg').style.display='none'; }
+  }
+
+  // particles
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i];
+    p.life-=dt;
+    if(p.life<=0){ scene.remove(p.m); if(p.m.material)p.m.material.dispose(); particles.splice(i,1); continue; }
+    if(p.grow){ p.m.scale.setScalar(1+(0.5-p.life)*18); p.m.material.opacity=p.life*2; }
+    else { p.v.y-=28*dt; p.m.position.addScaledVector(p.v,dt); p.m.material.opacity=Math.min(1,p.life); }
+  }
+
+  // gates highlight
+  for(i=0;i<12;i++){
+    var gm=gateMeshes[i];
+    gm.material = i<passed?matDone:(i===passed?matNext:matFut);
+    var s=(i===passed)?1+0.07*Math.sin(now*0.006):1;
+    gm.scale.set(s,s,s);
+  }
+  for(i=0;i<clouds.length;i++){
+    clouds[i].position.x+=4*dt;
+    if(clouds[i].position.x>1500) clouds[i].position.x=-1500;
+  }
+
+  // camera
+  plane.updateMatrixWorld(true);
+  var right=tmpV.clone? new THREE.Vector3(Math.cos(heading),0,-Math.sin(heading)) : null;
+  if(cameraMode===0){
+    var cp=new THREE.Vector3(pos.x-fwd.x*16,pos.y-fwd.y*16+4.5,pos.z-fwd.z*16);
+    camera.position.lerp(cp, 1-Math.exp(-6*dt));
+    camera.lookAt(pos.x+fwd.x*10,pos.y+fwd.y*10,pos.z+fwd.z*10);
+  } else if(cameraMode===1){
+    camera.position.copy(plane.localToWorld(new THREE.Vector3(0,1.4,0.4)));
+    camera.quaternion.copy(plane.quaternion);
+  } else {
+    var sp=new THREE.Vector3(pos.x+right.x*55,pos.y+20,pos.z+right.z*55);
+    camera.position.lerp(sp, 1-Math.exp(-4*dt));
+    camera.lookAt(pos);
+  }
+  camera.updateMatrixWorld(true);
+
+  // marker
+  var mk=document.getElementById('marker');
+  if(passed<12){
+    var gpos=G[passed].clone();
+    var cv=gpos.clone().applyMatrix4(camera.matrixWorldInverse);
+    var dist=pos.distanceTo(gpos);
+    mk.style.display='block';
+    if(cv.z<-1){
+      var pv=gpos.clone().project(camera);
+      var px=(pv.x*0.5+0.5)*innerWidth, py=(-pv.y*0.5+0.5)*innerHeight;
+      if(px>30&&px<innerWidth-30&&py>30&&py<innerHeight-30){
+        mk.style.left='0px'; mk.style.top='0px';
+        mk.style.transform='translate(-50%,-140%) translate('+px+'px,'+py+'px)';
+        mk.style.position='fixed';
+        mk.innerHTML='&#9660; '+(passed+1)+' / 12 &nbsp;'+Math.round(dist)+'m';
+      } else { offScreen(cv,dist,px,py); }
+    } else offScreen(cv,dist);
+  } else mk.style.display='none';
+  function offScreen(cv,dist){
+    var ang=Math.atan2(cv.x,-cv.y)*180/Math.PI;
+    mk.style.position='fixed';
+    mk.style.left='50%'; mk.style.top=(innerHeight-90)+'px';
+    mk.style.transform='translateX(-50%)';
+    mk.innerHTML='<span style="display:inline-block;transform:rotate('+ang+'deg)">&#9650;</span> '+(passed+1)+'/12 &nbsp;'+Math.round(dist)+'m';
+  }
+
+  // HUD
+  document.getElementById('hud').innerHTML=
+    'SPEED &nbsp;'+speed.toFixed(0)+' m/s<br>'+
+    'ALT &nbsp;&nbsp;&nbsp;'+Math.max(0,pos.y).toFixed(0)+' m<br>'+
+    'GATES &nbsp;'+passed+' / 12<br>'+
+    'TIME &nbsp;'+fmtT(elapsed)+
+    (DEMO?'<br><span style="color:#ffe14d">DEMO — autopilot</span>':'');
+
+  renderer.render(scene,camera);
+}
+animate();
+
+// ---------- test hook ----------
+window.__game=function(){
+  return {x:pos.x, y:pos.y, z:pos.z, heading:heading, pitch:pitch,
+          speed:speed, gates:passed, time:elapsed, camera:cameraMode, crashes:crashes};
+};
+})();
+</script>
+</body>
+</html>

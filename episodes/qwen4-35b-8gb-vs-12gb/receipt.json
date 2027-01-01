@@ -1,0 +1,531 @@
+{
+  "slug": "qwen4-35b-8gb-vs-12gb",
+  "title": "Qwen4 35B on an 8 GB card and a 12 GB card",
+  "short_title": "Qwen4 35B on 8 GB vs 12 GB",
+  "date": "2027-01-01",
+  "status": "published",
+  "youtube_url": "https://youtu.be/GBeOx2b4DHM",
+  "youtube_id": "GBeOx2b4DHM",
+  "hardware": "NVIDIA GeForce RTX 5070 12 GB (12,227 MiB VRAM), 32 GB DDR5 RAM, Core i7-14700KF, Windows 11. For the 8 GB runs another program held 4,032 MiB or more of the card the whole time.",
+  "tags": [
+    "8GB VRAM",
+    "12GB VRAM",
+    "RTX 5070",
+    "Qwen4 35B-A3B",
+    "Strata",
+    "llama.cpp",
+    "Unsloth",
+    "Three.js"
+  ],
+  "headline": "With 4 GB taken away, Qwen4 35B still built every game. It wrote about 103 tokens a second instead of 172, and it filled almost all of 32 GB of normal memory.",
+  "summary": "One model, three setups, the same prompts, a 64K window, the maker's own sampling, thinking on high. Three runs of the kart game and the sea scene, two of the flying game, bug hunt, questions and language project, one of the 175 coding problems. Up to three fixes per build.",
+  "claim": "Unsloth's own table puts the 2-bit file level with the full model on normal coding, and lower on long agent tests.",
+  "best_decode_tok_s": 149.6,
+  "peak_vram_mib": 10143,
+  "commands": [
+    {
+      "label": "12 GB, 4-bit file",
+      "engine": "Strata (Windows)",
+      "model": "Unsloth UD-IQ4_XS (32 GB download)",
+      "command": "Strata app, Qwen4 35B A3B, UD-IQ4_XS, 64K window, expert cache on auto"
+    },
+    {
+      "label": "8 GB, same 4-bit file",
+      "engine": "Strata (Windows)",
+      "model": "Unsloth UD-IQ4_XS (32 GB download)",
+      "command": "Strata app, Qwen4 35B A3B, UD-IQ4_XS, 64K window, --expert-cache 1700 (about 7 GB of the card)"
+    },
+    {
+      "label": "8 GB, 2-bit file",
+      "engine": "llama.cpp b13728",
+      "model": "Unsloth UD-IQ2_XS (24.5 GB download)",
+      "command": "llama-server -m Qwen4-35B-A3B-UD-IQ2_XS-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL.gguf_file -ot per_layer_token_embd=CPU --jinja -fa on -c 65536 -ctk q8_0 -ctv q8_0 -np 1 --load-mode mmap --lazy-mode on -ngl 999 -cmoe --moe-cache-mib 3584 --cache-ram 0"
+    }
+  ],
+  "scoreboard": [
+    {
+      "arm": "12 GB, 4-bit file",
+      "engine": "Strata (Windows)",
+      "model": "Unsloth UD-IQ4_XS (32 GB download)",
+      "short_tok_s": "149.6",
+      "tok_s_8k": "155",
+      "tok_s_32k": "159",
+      "ttft_32k": "5.4 s",
+      "vram": "10,143 MiB",
+      "notes": "The fastest of the three",
+      "command_index": 0
+    },
+    {
+      "arm": "8 GB, same 4-bit file",
+      "engine": "Strata (Windows)",
+      "model": "Unsloth UD-IQ4_XS (32 GB download)",
+      "short_tok_s": "108.74",
+      "tok_s_8k": "95",
+      "tok_s_32k": "96",
+      "ttft_32k": "7.2 s",
+      "vram": "7,044 MiB",
+      "notes": "The same file, slower. Needs 32 GB of RAM",
+      "command_index": 1
+    },
+    {
+      "arm": "8 GB, 2-bit file",
+      "engine": "llama.cpp b13728",
+      "model": "Unsloth UD-IQ2_XS (24.5 GB download)",
+      "short_tok_s": "73.6",
+      "tok_s_8k": "76",
+      "tok_s_32k": "77",
+      "ttft_32k": "44.5 s",
+      "vram": "7,016 MiB",
+      "notes": "Slow to start on long documents, easier on normal memory",
+      "command_index": 2
+    }
+  ],
+  "tables": [
+    {
+      "title": "Every test",
+      "columns": [
+        "Test",
+        "12 GB, 4-bit file",
+        "8 GB, same 4-bit file",
+        "8 GB, 2-bit file"
+      ],
+      "rows": [
+        [
+          "Speed while building, tok/s",
+          "172",
+          "103",
+          "79"
+        ],
+        [
+          "54,631-token document, first word",
+          "10 s",
+          "13 s",
+          "81 s"
+        ],
+        [
+          "Kart game, minutes",
+          "10.2 (2 fix), 2.9, 2.1",
+          "4.1, 5.5, 2.8",
+          "7.2, 6.2, 6.9"
+        ],
+        [
+          "Deep sea scene, minutes",
+          "1.0, 0.9, 0.9 (1 fix)",
+          "3.5 (2 fix), 2.1, 1.6",
+          "1.7, 1.7, 2.5"
+        ],
+        [
+          "Flying game, minutes",
+          "2.8, 1.8",
+          "2.2, 3.9 (1 fix)",
+          "4.0, 3.9"
+        ],
+        [
+          "Bug hunt, hidden tests of 12",
+          "12, 12",
+          "12, 12",
+          "12, 12"
+        ],
+        [
+          "Trick questions, right of 16",
+          "13, 14",
+          "15, 14",
+          "14, 16"
+        ],
+        [
+          "Language project, hidden tests of 57",
+          "56, 57",
+          "57, 47",
+          "57, 54"
+        ],
+        [
+          "175 coding problems",
+          "108 (December 23)",
+          "same file, not run",
+          "102"
+        ],
+        [
+          "Normal memory left at the worst moment, of 32 GB",
+          "7.1 GB",
+          "0.2 GB",
+          "3.7 GB"
+        ]
+      ]
+    },
+    {
+      "title": "Speed when another program holds 8 GB of normal memory",
+      "columns": [
+        "Setup",
+        "Before",
+        "With 8 GB held"
+      ],
+      "rows": [
+        [
+          "12 GB, 4-bit file",
+          179.2,
+          173.5
+        ],
+        [
+          "8 GB, same 4-bit file",
+          93.8,
+          68.1
+        ],
+        [
+          "8 GB, 2-bit file",
+          86.1,
+          82.8
+        ]
+      ]
+    }
+  ],
+  "catches_and_fixes": [
+    {
+      "title": "It is not a real 8 GB card",
+      "detail": "It is a 12 GB card with 4 GB taken away, logged after every test. A real 8 GB card is usually a slower chip too, so expect longer waits. A PC with 16 GB of normal memory was not tested."
+    },
+    {
+      "title": "The long wait is the app, not the 2-bit file",
+      "detail": "In llama.cpp the 4-bit file waited even longer for the same document, 93 seconds with the whole card."
+    },
+    {
+      "title": "102 and 108 of 175 is no clear difference",
+      "detail": "A paired sign test gives p = 0.29. That does not prove they are equal either."
+    },
+    {
+      "title": "One kart game has nobody to race",
+      "detail": "In the 12 GB setup's third kart game the other karts never leave the start line. We found that after the runs were counted, so it is listed here. It is not in the video."
+    },
+    {
+      "title": "Strata's automatic size did not see our other program",
+      "detail": "It took too much of the card, so those first runs were thrown away and the size was set by hand."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Unsloth's Qwen4 35B A3B files",
+      "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"
+    },
+    {
+      "label": "Unsloth's own scores",
+      "url": "https://unsloth.ai/docs/basics/dynamic-3.0-ggufs/unsloth-dynamic-3.5-ggufs"
+    },
+    {
+      "label": "Strata",
+      "url": "https://github.com/Niko1221/Strata"
+    },
+    {
+      "label": "Qwen4 35B full settings: the eight-app test",
+      "url": "https://youtu.be/T95qu8sjOds"
+    }
+  ],
+  "demos": [
+    {
+      "title": "Kart game (12 GB, 4-bit file, run 1)",
+      "file": "kart_12gb_1.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 12 GB, 4-bit file",
+      "metrics": "10.2 min | 103,422 tok | 2 fixes",
+      "notes": "The first try was a blank white page. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Kart game (12 GB, 4-bit file, run 2)",
+      "file": "kart_12gb_2.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 12 GB, 4-bit file",
+      "metrics": "2.9 min | 29,932 tok | first try",
+      "notes": "The middle run, in the video. The big GO sign never goes away. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Kart game (12 GB, 4-bit file, run 3)",
+      "file": "kart_12gb_3.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 12 GB, 4-bit file",
+      "metrics": "2.1 min | 21,721 tok | first try",
+      "notes": "You can drive it, but the other three karts never leave the start line, and the self-driving mode jerks left and right. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Deep sea scene (12 GB, 4-bit file, run 1)",
+      "file": "coral_12gb_1.html",
+      "kind": "3D Scene",
+      "engine": "Qwen4 35B, 12 GB, 4-bit file",
+      "metrics": "1.0 min | 10,433 tok | first try",
+      "notes": "Three buttons: light, glow and camera."
+    },
+    {
+      "title": "Deep sea scene (12 GB, 4-bit file, run 2)",
+      "file": "coral_12gb_2.html",
+      "kind": "3D Scene",
+      "engine": "Qwen4 35B, 12 GB, 4-bit file",
+      "metrics": "0.9 min | 9,650 tok | first try",
+      "notes": "Three buttons: light, glow and camera."
+    },
+    {
+      "title": "Deep sea scene (12 GB, 4-bit file, run 3)",
+      "file": "coral_12gb_3.html",
+      "kind": "3D Scene",
+      "engine": "Qwen4 35B, 12 GB, 4-bit file",
+      "metrics": "0.9 min | 10,897 tok | 1 fix",
+      "notes": "Three buttons: light, glow and camera."
+    },
+    {
+      "title": "Flying game (12 GB, 4-bit file, run 1)",
+      "file": "flight_12gb_1.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 12 GB, 4-bit file",
+      "metrics": "2.8 min | 28,023 tok | first try",
+      "notes": "Fly through the gates. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Flying game (12 GB, 4-bit file, run 2)",
+      "file": "flight_12gb_2.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 12 GB, 4-bit file",
+      "metrics": "1.8 min | 17,659 tok | first try",
+      "notes": "Little pine trees, and it flies the whole course by itself. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Kart game (8 GB, same 4-bit file, run 1)",
+      "file": "kart_8gb_1.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, same 4-bit file",
+      "metrics": "4.1 min | 24,942 tok | first try",
+      "notes": "The middle run, in the video. Very dark. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Kart game (8 GB, same 4-bit file, run 2)",
+      "file": "kart_8gb_2.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, same 4-bit file",
+      "metrics": "5.5 min | 33,820 tok | first try",
+      "notes": "One of the best looking ones. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Kart game (8 GB, same 4-bit file, run 3)",
+      "file": "kart_8gb_3.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, same 4-bit file",
+      "metrics": "2.8 min | 18,170 tok | first try",
+      "notes": "Dark, with cranes over the water. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Deep sea scene (8 GB, same 4-bit file, run 1)",
+      "file": "coral_8gb_1.html",
+      "kind": "3D Scene",
+      "engine": "Qwen4 35B, 8 GB, same 4-bit file",
+      "metrics": "3.5 min | 23,205 tok | 2 fixes",
+      "notes": "Three buttons: light, glow and camera."
+    },
+    {
+      "title": "Deep sea scene (8 GB, same 4-bit file, run 2)",
+      "file": "coral_8gb_2.html",
+      "kind": "3D Scene",
+      "engine": "Qwen4 35B, 8 GB, same 4-bit file",
+      "metrics": "2.1 min | 12,127 tok | first try",
+      "notes": "Three buttons: light, glow and camera."
+    },
+    {
+      "title": "Deep sea scene (8 GB, same 4-bit file, run 3)",
+      "file": "coral_8gb_3.html",
+      "kind": "3D Scene",
+      "engine": "Qwen4 35B, 8 GB, same 4-bit file",
+      "metrics": "1.6 min | 9,889 tok | first try",
+      "notes": "Three buttons: light, glow and camera."
+    },
+    {
+      "title": "Flying game (8 GB, same 4-bit file, run 1)",
+      "file": "flight_8gb_1.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, same 4-bit file",
+      "metrics": "2.2 min | 12,841 tok | first try",
+      "notes": "A yellow marker sits on top of the plane. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Flying game (8 GB, same 4-bit file, run 2)",
+      "file": "flight_8gb_2.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, same 4-bit file",
+      "metrics": "3.9 min | 24,064 tok | 1 fix",
+      "notes": "The first try opened almost empty. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Kart game (8 GB, 2-bit file, run 1)",
+      "file": "kart_8gb_small_1.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, 2-bit file",
+      "metrics": "7.2 min | 34,456 tok | first try",
+      "notes": "The kerb stripes go straight across the road. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Kart game (8 GB, 2-bit file, run 2)",
+      "file": "kart_8gb_small_2.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, 2-bit file",
+      "metrics": "6.2 min | 28,641 tok | first try",
+      "notes": "Very dark, and the timer and speed are drawn twice, because it left two drafts of its code in one page. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Kart game (8 GB, 2-bit file, run 3)",
+      "file": "kart_8gb_small_3.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, 2-bit file",
+      "metrics": "6.9 min | 33,231 tok | first try",
+      "notes": "The middle run, in the video. Big finish arch and colored containers. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Deep sea scene (8 GB, 2-bit file, run 1)",
+      "file": "coral_8gb_small_1.html",
+      "kind": "3D Scene",
+      "engine": "Qwen4 35B, 8 GB, 2-bit file",
+      "metrics": "1.7 min | 8,040 tok | first try",
+      "notes": "Three buttons: light, glow and camera."
+    },
+    {
+      "title": "Deep sea scene (8 GB, 2-bit file, run 2)",
+      "file": "coral_8gb_small_2.html",
+      "kind": "3D Scene",
+      "engine": "Qwen4 35B, 8 GB, 2-bit file",
+      "metrics": "1.7 min | 8,128 tok | first try",
+      "notes": "Three buttons: light, glow and camera."
+    },
+    {
+      "title": "Deep sea scene (8 GB, 2-bit file, run 3)",
+      "file": "coral_8gb_small_3.html",
+      "kind": "3D Scene",
+      "engine": "Qwen4 35B, 8 GB, 2-bit file",
+      "metrics": "2.5 min | 12,002 tok | first try",
+      "notes": "Three buttons: light, glow and camera."
+    },
+    {
+      "title": "Flying game (8 GB, 2-bit file, run 1)",
+      "file": "flight_8gb_small_1.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, 2-bit file",
+      "metrics": "4.0 min | 19,224 tok | first try",
+      "notes": "Rivers and islands. When it flies itself, it circles the second ring. Add #demo to the address and it plays itself."
+    },
+    {
+      "title": "Flying game (8 GB, 2-bit file, run 2)",
+      "file": "flight_8gb_small_2.html",
+      "kind": "3D Game",
+      "engine": "Qwen4 35B, 8 GB, 2-bit file",
+      "metrics": "3.9 min | 18,796 tok | first try",
+      "notes": "Flies itself around the course. Add #demo to the address and it plays itself."
+    }
+  ],
+  "results": [
+    {
+      "job": "minilisp",
+      "model": "Qwen4 35B",
+      "setup": "Strata, 4-bit",
+      "tier": "12gb",
+      "runs": [
+        {
+          "passed": 56,
+          "of": 57,
+          "minutes": 32.7
+        },
+        {
+          "passed": 57,
+          "of": 57,
+          "minutes": 14.2
+        }
+      ],
+      "speed": 149.6
+    },
+    {
+      "job": "minilisp",
+      "model": "Qwen4 35B",
+      "setup": "Strata, 4-bit",
+      "tier": "8gb",
+      "runs": [
+        {
+          "passed": 57,
+          "of": 57,
+          "minutes": 27.3
+        },
+        {
+          "passed": 47,
+          "of": 57,
+          "minutes": 31.4
+        }
+      ],
+      "speed": 108.7
+    },
+    {
+      "job": "minilisp",
+      "model": "Qwen4 35B",
+      "setup": "llama.cpp, 2-bit",
+      "tier": "8gb",
+      "runs": [
+        {
+          "passed": 57,
+          "of": 57,
+          "minutes": 34.4
+        },
+        {
+          "passed": 54,
+          "of": 57,
+          "minutes": 70.8
+        }
+      ],
+      "speed": 73.6
+    },
+    {
+      "job": "bugfix",
+      "model": "Qwen4 35B",
+      "setup": "Strata, 4-bit",
+      "tier": "12gb",
+      "runs": [
+        {
+          "passed": 12,
+          "of": 12,
+          "minutes": 0.3
+        },
+        {
+          "passed": 12,
+          "of": 12,
+          "minutes": 0.2
+        }
+      ],
+      "speed": 149.6
+    },
+    {
+      "job": "bugfix",
+      "model": "Qwen4 35B",
+      "setup": "Strata, 4-bit",
+      "tier": "8gb",
+      "runs": [
+        {
+          "passed": 12,
+          "of": 12,
+          "minutes": 0.5
+        },
+        {
+          "passed": 12,
+          "of": 12,
+          "minutes": 0.4
+        }
+      ],
+      "speed": 108.7
+    },
+    {
+      "job": "bugfix",
+      "model": "Qwen4 35B",
+      "setup": "llama.cpp, 2-bit",
+      "tier": "8gb",
+      "runs": [
+        {
+          "passed": 12,
+          "of": 12,
+          "minutes": 0.7
+        },
+        {
+          "passed": 12,
+          "of": 12,
+          "minutes": 0.7
+        }
+      ],
+      "speed": 73.6
+    }
+  ]
+}
